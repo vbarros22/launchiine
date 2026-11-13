@@ -105,6 +105,8 @@ private:
     static const int32_t MAX_ROWS = 3;
     static const int32_t MAX_COLS = 5;
 
+    GuiImageData *backgroundData = nullptr;
+    GuiImage *backgroundImage    = nullptr;
     GuiParticleImage particleBgImage;
 
     GuiSound *buttonClickSound;
