@@ -231,6 +231,7 @@ void Application::executeThread() {
             //! update controller states
             mainWindow->update(i);
         }
+        OSTime inputDone = OSGetTime();
 
         //! start rendering DRC
         video->prepareDrcRendering();
