@@ -19,6 +19,9 @@ namespace WiiDisplay {
         GamePadOnly         = 3,
     };
 
+    //! Wii VC title or inject: Wii app type, or Wii mode firmware in the title's code folder
+    bool isWiiTitle(uint64_t titleId, uint32_t appType, const char *titlePath);
+
     //! the title uses the GamePad as a controller (meta.xml drc_use)
     bool supportsGamePad(uint64_t titleId);
 

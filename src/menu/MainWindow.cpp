@@ -1173,7 +1173,14 @@ void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t tit
 
 bool MainWindow::askWiiDisplay(uint64_t titleId) {
     gameInfo *info = gameList.getGameInfo(titleId);
-    if (info == nullptr || info->appType != MCP_APP_TYPE_GAME_WII || isHomebrewTitle(titleId)) {
+    if (info == nullptr || isHomebrewTitle(titleId) || isSystemTitleId(titleId)) {
+        return false;
+    }
+    char titlePath[sizeof(info->mcpInfo.path) + 1] = {};
+    memcpy(titlePath, info->mcpInfo.path, sizeof(info->mcpInfo.path));
+    bool isWii = WiiDisplay::isWiiTitle(titleId, (uint32_t) info->appType, titlePath);
+    DEBUG_FUNCTION_LINE("Launch %016llX: appType %08X, path \"%s\", Wii title %d", titleId, (uint32_t) info->appType, titlePath, isWii);
+    if (!isWii) {
         return false;
     }
     bool gamePad = WiiDisplay::supportsGamePad(titleId);

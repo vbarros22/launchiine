@@ -9,6 +9,7 @@
 #include <malloc.h>
 #include <map>
 #include <nn/acp/title.h>
+#include <sys/stat.h>
 
 namespace {
     constexpr const char *SETTINGS_DIR = "fs:/vol/external01/wiiu/launchiine";
@@ -71,6 +72,22 @@ namespace {
 } // namespace
 
 namespace WiiDisplay {
+    bool isWiiTitle(uint64_t titleId, uint32_t appType, const char *titlePath) {
+        constexpr uint32_t APP_TYPE_GAME_WII = 0x8000002E;
+        if (appType == APP_TYPE_GAME_WII) {
+            return true;
+        }
+        if (titlePath == nullptr || titlePath[0] == '\0') {
+            return false;
+        }
+        //! Wii VC titles (and injects made from them) start Wii mode with code/fw.img
+        std::string path = std::string("fs:") + titlePath + "/code/fw.img";
+        struct stat st {};
+        int32_t result = stat(path.c_str(), &st);
+        DEBUG_FUNCTION_LINE("%016" PRIX64 ": %s %s", titleId, path.c_str(), result == 0 ? "found" : "not found");
+        return result == 0;
+    }
+
     bool supportsGamePad(uint64_t titleId) {
         auto *meta = (ACPMetaXml *) memalign(0x40, META_XML_BUFFER_SIZE);
         if (!meta) {
