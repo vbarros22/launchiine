@@ -34,9 +34,9 @@ namespace {
             module = nullptr;
             return false;
         }
-        bool ok = OSDynLoad_FindExport(module, OS_DYNLOAD_EXPORT_FUNC, "CMPTAcctSetScreenType", (void **) &cmpt.setScreenType) == OS_DYNLOAD_OK &&
-                  OSDynLoad_FindExport(module, OS_DYNLOAD_EXPORT_FUNC, "CMPTAcctSetDrcCtrlEnabled", (void **) &cmpt.setDrcCtrlEnabled) == OS_DYNLOAD_OK &&
-                  OSDynLoad_FindExport(module, OS_DYNLOAD_EXPORT_FUNC, "CMPTCheckScreenState", (void **) &cmpt.checkScreenState) == OS_DYNLOAD_OK;
+        bool ok = OSDynLoad_FindExport(module, {} /* function export */, "CMPTAcctSetScreenType", (void **) &cmpt.setScreenType) == OS_DYNLOAD_OK &&
+                  OSDynLoad_FindExport(module, {} /* function export */, "CMPTAcctSetDrcCtrlEnabled", (void **) &cmpt.setDrcCtrlEnabled) == OS_DYNLOAD_OK &&
+                  OSDynLoad_FindExport(module, {} /* function export */, "CMPTCheckScreenState", (void **) &cmpt.checkScreenState) == OS_DYNLOAD_OK;
         if (!ok) {
             DEBUG_FUNCTION_LINE("nn_cmpt.rpl: missing exports");
         }
