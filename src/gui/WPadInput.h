@@ -11,8 +11,8 @@
  * Replaces libgui's WPadController, which read the Pro Controller's buttons with the Classic
  * Controller's bit layout, ignored the sticks and read the 3rd controller on the wrong channel.
  *
- * Wii Remote: D-pad, A, B, 1 = Y (move / new folder), 2 = X (switch screens), + and -,
- * HOME = ZL (menu). Nunchuk: stick moves, C = L and Z = R (pages).
+ * Wii Remote, like in the Wii U Menu: D-pad, A, B, 1 = X (switch screens), - and + = L and R
+ * (pages), 2 = Y (move / new folder), HOME = ZL (menu). Nunchuk: the stick moves too.
  */
 class WPadInput : public GuiController {
 public:
@@ -36,6 +36,8 @@ public:
 
         if (KPADRead(chan, &kpadData, 1) > 0) {
             heldButtons = mapButtons(kpadData);
+            remote      = kpadData.extensionType != WPAD_EXT_CLASSIC && kpadData.extensionType != WPAD_EXT_MPLUS_CLASSIC &&
+                     kpadData.extensionType != WPAD_EXT_PRO_CONTROLLER;
         }
 
         //! pressed / released computed from the held state, so the stick directions work too
@@ -58,6 +60,11 @@ public:
             }
         }
         return true;
+    }
+
+    //! Wii Remote (with or without Nunchuk): it has other buttons than the GamePad
+    bool isWiiRemote() const {
+        return remote;
     }
 
 private:
@@ -145,10 +152,10 @@ private:
                         {WPAD_BUTTON_RIGHT, GuiTrigger::BUTTON_RIGHT},
                         {WPAD_BUTTON_A, GuiTrigger::BUTTON_A},
                         {WPAD_BUTTON_B, GuiTrigger::BUTTON_B},
-                        {WPAD_BUTTON_1, GuiTrigger::BUTTON_Y},
-                        {WPAD_BUTTON_2, GuiTrigger::BUTTON_X},
-                        {WPAD_BUTTON_PLUS, GuiTrigger::BUTTON_PLUS},
-                        {WPAD_BUTTON_MINUS, GuiTrigger::BUTTON_MINUS},
+                        {WPAD_BUTTON_1, GuiTrigger::BUTTON_X},
+                        {WPAD_BUTTON_2, GuiTrigger::BUTTON_Y},
+                        {WPAD_BUTTON_MINUS, GuiTrigger::BUTTON_L},
+                        {WPAD_BUTTON_PLUS, GuiTrigger::BUTTON_R},
                         {WPAD_BUTTON_HOME, GuiTrigger::BUTTON_ZL},
                 };
                 uint32_t result = map(status.hold, remote);
@@ -158,8 +165,6 @@ private:
                             {WPAD_NUNCHUK_STICK_EMULATION_DOWN, GuiTrigger::STICK_L_DOWN},
                             {WPAD_NUNCHUK_STICK_EMULATION_LEFT, GuiTrigger::STICK_L_LEFT},
                             {WPAD_NUNCHUK_STICK_EMULATION_RIGHT, GuiTrigger::STICK_L_RIGHT},
-                            {WPAD_NUNCHUK_BUTTON_C, GuiTrigger::BUTTON_L},
-                            {WPAD_NUNCHUK_BUTTON_Z, GuiTrigger::BUTTON_R},
                     };
                     result |= map(status.nunchuck.hold, nunchuk);
                 }
@@ -170,4 +175,5 @@ private:
 
     KPADStatus kpadData;
     uint32_t heldButtons = 0;
+    bool remote          = false;
 };

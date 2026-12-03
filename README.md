@@ -65,18 +65,22 @@ To go back to the original menu, delete (or rename) `men.rpx`.
 - Works together with [Pretendo Network](https://pretendo.network) / Inkay.
 
 ### Controls
-| Button | Action |
-|---|---|
-| D-pad / left stick / touch | Select |
-| A (or tap the selected icon) | Start the title / open the folder |
-| B (or the back tab) | Leave the folder / close a dialog |
-| Y | Move the selected title (to a folder, the main grid or a new folder); on a folder: folder settings |
-| + | Search (empty search shows everything again) |
-| X (or the button top right) | Switch screens: icon grid on the TV, game info on the GamePad (remembered) |
-| - (or tap the Mii) | Choose the user |
-| L / R | Previous / next page |
-| ZL | System Settings / original Wii U Menu |
-| ZR | TV: game info or icon grid |
+There are no button hints on screen, like in the Wii U Menu – only the switch button shows its button (X, or 1 when a Wii Remote was used last).
+
+| GamePad / Pro Controller / Classic Controller | Wii Remote | Action |
+|---|---|---|
+| D-pad / left stick / touch | D-pad / Nunchuk stick / pointer | Select |
+| A (or tap the selected icon) | A | Start the title / open the folder |
+| B (or the back tab) | B | Leave the folder / close a dialog |
+| Y | 2 | Move the selected title (to a folder, the main grid or a new folder); on a folder: folder settings |
+| X (or the button top right) | 1 | Switch screens: icon grid on the TV, game info on the GamePad (remembered) |
+| L / R | - / + | Previous / next page |
+| + | – | Search (empty search shows everything again) |
+| - (or tap the Mii) | – | Choose the user |
+| ZL | HOME | System Settings / original Wii U Menu |
+| ZR | – | TV: game info or icon grid |
+
+Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
@@ -84,6 +88,8 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `icons.bin` – cached icons (rebuilt automatically)
 - `updates.txt` – latest update versions from the last check
 - `lastTitle.txt` – last started title
+- `wiidisplay.txt` – last display option of every Wii game
+- `screens.txt` – screen layout (X / ZR choices)
 - `folders.txt` – your folders, their colors and which titles were moved
 - `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
 - `gamedb4.txt` – GameTDB info of your games (rebuilt automatically)

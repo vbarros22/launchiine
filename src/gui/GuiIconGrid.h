@@ -39,6 +39,8 @@ public:
     void draw(CVideo *pVideo);
 
     void process();
+    //! GuiFrame::setVisible shows every child again: hide the folder bar again outside folders
+    void setVisible(bool v);
 
     void OnGameTitleListUpdated(GameList *list);
 
@@ -239,6 +241,7 @@ private:
     std::string messageText;
     std::string folderBarShown;
     bool folderBarVisible = true;
+    void applyFolderBar(bool inFolder);
     void OnFolderWrenchClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
 
     //! folder names on the folder icons and the update badges; drawn on top of the icons

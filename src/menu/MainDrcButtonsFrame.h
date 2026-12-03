@@ -52,7 +52,8 @@ public:
         hintText.setAlignment(ALIGN_CENTER | ALIGN_BOTTOM);
         hintText.setPosition(0, 10);
         hintText.setMaxWidth(w - 80, GuiText::DOTTED);
-        append(&hintText);
+        //! no button hints, like the Wii U Menu (the controls are in the README)
+        hintText.setVisible(false);
 
         gameListFilterButton.setClickable(true);
         gameListFilterButton.setSoundClick(buttonClickSound);

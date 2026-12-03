@@ -290,6 +290,17 @@ private:
     GuiFrame *swapTvFrame      = nullptr; // TV, while the grid is there: corner bottom right
     GuiImageData *swapTvData   = nullptr;
     GuiImage *swapTvImage      = nullptr;
+    //! the button that switches the screens, for the controller used last (X or 1), like the
+    //! Wii U Menu shows next to its switch button
+    GuiImageData *badgeData    = nullptr;
+    GuiImage *badgeImage       = nullptr;
+    GuiImage *badgeTvImage     = nullptr;
+    GuiText *badgeText         = nullptr;
+    GuiText *badgeTvText       = nullptr;
+    bool badgeWiiRemote        = false;
+    void setBadgeController(bool wiiRemote);
+    GuiFrame *makeBadge(GuiImage *&image, GuiText *&text, int32_t alignment, float x, float y);
+    std::vector<GuiFrame *> badgeFrames;
     GuiTrigger swapTouchTrigger{GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH};
     bool launchInProgress            = false;
     //! options of the open "Select a display option" menu (WiiDisplay::Option values)

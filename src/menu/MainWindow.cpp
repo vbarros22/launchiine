@@ -29,6 +29,7 @@
 #include "game/Updates.h"
 #include "game/GameDb.h"
 #include "game/WiiDisplay.h"
+#include "gui/WPadInput.h"
 #include "TvInfoFrame.h"
 #include <coreinit/title.h>
 #include <cinttypes>
@@ -427,6 +428,12 @@ void MainWindow::update(GuiController *controller) {
     //! dont read behind the initial elements in case one was added
     //uint32_t tvSize = tvElements.size();
 
+    //! the switch button badge follows the controller used last
+    if (controller->data.buttons_d != 0) {
+        bool wiiRemote = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
+        setBadgeController(wiiRemote);
+    }
+
     //! buttons for every controller (Pro Controller / Wii Remote too, without a GamePad)
     bool idle = accountFrame == nullptr && listMenu == nullptr && !isKeyboardOpen() && pendingKeyboardFrames == 0 && !launchInProgress && !isInputBlocked();
     if (idle && currentDrcFrame != nullptr && tvInfo != nullptr) {
@@ -626,6 +633,10 @@ void MainWindow::setupSwapButton() {
     swapButton->clicked.connect(this, &MainWindow::OnSwapButtonClicked);
     swapFrame = new GuiFrame(width, height);
     swapFrame->append(swapButton);
+
+    //! small round badge with the button, on the switch button's lower right edge
+    badgeData = Resources::GetImageData("buttonBadge.png");
+    swapFrame->append(makeBadge(badgeImage, badgeText, ALIGN_RIGHT | ALIGN_TOP, -2, -64));
     appendDrc(swapFrame);
 
     //! TV: corner piece bottom right while the grid is on the TV (a hint for the X button)
@@ -635,6 +646,32 @@ void MainWindow::setupSwapButton() {
     swapTvImage->setAlignment(ALIGN_RIGHT | ALIGN_BOTTOM);
     swapTvFrame = new GuiFrame(width, height);
     swapTvFrame->append(swapTvImage);
+    swapTvFrame->append(makeBadge(badgeTvImage, badgeTvText, ALIGN_RIGHT | ALIGN_BOTTOM, -10, 10));
+}
+
+GuiFrame *MainWindow::makeBadge(GuiImage *&image, GuiText *&text, int32_t alignment, float x, float y) {
+    auto *frame = new GuiFrame(36, 36);
+    frame->setAlignment(alignment);
+    frame->setPosition(x, y);
+    image = new GuiImage(badgeData);
+    image->setScale(1.0f / 1.5f);
+    image->setAlignment(ALIGN_CENTER | ALIGN_MIDDLE);
+    text = new GuiText(badgeWiiRemote ? "1" : "X", 22, glm::vec4(0.30f, 0.32f, 0.34f, 1.0f));
+    text->setAlignment(ALIGN_CENTER | ALIGN_MIDDLE);
+    text->setPosition(0, 1);
+    frame->append(image);
+    frame->append(text);
+    badgeFrames.push_back(frame);
+    return frame;
+}
+
+void MainWindow::setBadgeController(bool wiiRemote) {
+    if (wiiRemote == badgeWiiRemote || badgeText == nullptr || badgeTvText == nullptr) {
+        return;
+    }
+    badgeWiiRemote = wiiRemote;
+    badgeText->setText(wiiRemote ? "1" : "X");
+    badgeTvText->setText(wiiRemote ? "1" : "X");
 }
 
 void MainWindow::OnSwapButtonClicked(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {

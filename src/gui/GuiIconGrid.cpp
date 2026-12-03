@@ -1122,19 +1122,7 @@ void GuiIconGrid::process() {
     //! inside a folder the bottom bar replaces the message line
     bool inFolder = currentFolder != 0;
     if (inFolder != folderBarVisible) {
-        folderBarVisible = inFolder;
-        for (GuiElement *e : std::initializer_list<GuiElement *>{folderBarImage, &folderBarText, folderWrenchButton, folderBackButton}) {
-            e->setVisible(inFolder);
-        }
-        //! setState only adds state bits, enabling needs clearState
-        for (GuiButton *b : {folderWrenchButton, folderBackButton}) {
-            if (inFolder) {
-                b->clearState(GuiElement::STATE_DISABLED);
-            } else {
-                b->setState(GuiElement::STATE_DISABLED);
-            }
-        }
-        gameTitle.setVisible(!inFolder);
+        applyFolderBar(inFolder);
     }
     if (inFolder) {
         std::string barText = messageShown ? messageText : Folders::folderName(currentFolder);
@@ -1152,6 +1140,29 @@ void GuiIconGrid::process() {
     }
 
     GuiFrame::process();
+}
+
+void GuiIconGrid::applyFolderBar(bool inFolder) {
+    folderBarVisible = inFolder;
+    for (GuiElement *e : std::initializer_list<GuiElement *>{folderBarImage, &folderBarText, folderWrenchButton, folderBackButton}) {
+        e->setVisible(inFolder);
+    }
+    //! setState only adds state bits, enabling needs clearState
+    for (GuiButton *b : {folderWrenchButton, folderBackButton}) {
+        if (inFolder) {
+            b->clearState(GuiElement::STATE_DISABLED);
+        } else {
+            b->setState(GuiElement::STATE_DISABLED);
+        }
+    }
+    gameTitle.setVisible(!inFolder);
+}
+
+void GuiIconGrid::setVisible(bool v) {
+    GuiFrame::setVisible(v);
+    if (v) {
+        applyFolderBar(currentFolder != 0);
+    }
 }
 
 void GuiIconGrid::update(GuiController *c) {
