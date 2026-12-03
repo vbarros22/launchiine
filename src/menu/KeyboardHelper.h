@@ -46,4 +46,5 @@ private:
     bool keyboardCreated  = false;
     bool confirmed        = false;
     std::string resultStr = "";
+    bool wirelessCancel = false;
 };

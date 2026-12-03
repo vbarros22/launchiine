@@ -28,6 +28,8 @@ public:
     void showTitle(uint64_t titleId, const std::string &name, const std::string &gameDbId, GuiImageData *icon);
 
     void process() override;
+    //! GuiFrame::setVisible changes every child: keep the cover / icon / credit choice
+    void setVisible(bool v) override;
     void draw(CVideo *pVideo) override;
 
 private:
@@ -53,6 +55,8 @@ private:
     uint32_t seenGeneration  = 0;
     int32_t framesSinceShown = 0;
     void showIcon(bool show);
+    bool iconShown   = false;
+    bool creditShown = false;
     bool coverLoaded         = false;
     bool hasInfo             = false;
 

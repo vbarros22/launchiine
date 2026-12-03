@@ -147,6 +147,14 @@ bool KeyboardHelper::checkResult() {
         }
         if (KPADRead((WPADChan) i, &kpadStatus[i], 1) > 0) {
             controllerInfo.kpad[i] = &kpadStatus[i];
+            //! B on a wireless controller closes the keyboard, like on the GamePad
+            const KPADStatus &k = kpadStatus[i];
+            uint32_t bPressed   = k.extensionType == WPAD_EXT_PRO_CONTROLLER                                       ? (k.pro.trigger & WPAD_PRO_BUTTON_B)
+                                  : (k.extensionType == WPAD_EXT_CLASSIC || k.extensionType == WPAD_EXT_MPLUS_CLASSIC) ? (k.classic.trigger & WPAD_CLASSIC_BUTTON_B)
+                                                                                                                     : (k.trigger & WPAD_BUTTON_B);
+            if (bPressed) {
+                wirelessCancel = true;
+            }
         }
     }
     nn::swkbd::Calc(controllerInfo);
@@ -163,8 +171,9 @@ bool KeyboardHelper::checkResult() {
         return false;
     }
 
-    bool ok     = nn::swkbd::IsDecideOkButton(nullptr);
-    bool cancel = !ok && nn::swkbd::IsDecideCancelButton(nullptr);
+    bool ok        = nn::swkbd::IsDecideOkButton(nullptr);
+    bool cancel    = !ok && (nn::swkbd::IsDecideCancelButton(nullptr) || wirelessCancel);
+    wirelessCancel = false;
     if (!ok && !cancel) {
         return false;
     }

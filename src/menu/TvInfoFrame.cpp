@@ -107,7 +107,8 @@ bool TvInfoFrame::tryCover() {
         coverLoaded = coverImage != nullptr;
         showIcon(!coverLoaded);
         if (creditText.isVisible() != (hasInfo || coverLoaded)) {
-            creditText.setVisible(hasInfo || coverLoaded);
+            creditShown = hasInfo || coverLoaded;
+            creditText.setVisible(creditShown);
             layerDirty = true;
         }
         return true;
@@ -120,8 +121,23 @@ bool TvInfoFrame::tryCover() {
 }
 
 void TvInfoFrame::showIcon(bool show) {
+    iconShown = show;
     if (iconImage != nullptr) {
-        iconImage->setVisible(show);
+        iconImage->setVisible(show && isVisible());
+    }
+}
+
+void TvInfoFrame::setVisible(bool v) {
+    if (!v && isVisible()) {
+        creditShown = creditText.isVisible();
+    }
+    GuiFrame::setVisible(v);
+    if (v) {
+        creditText.setVisible(creditShown);
+        if (iconImage != nullptr) {
+            iconImage->setVisible(iconShown);
+        }
+        layerDirty = true;
     }
 }
 
@@ -200,6 +216,7 @@ void TvInfoFrame::refreshText() {
         y -= metaText.getTextHeight() + 26.0f;
     }
     synopsisText.setPosition(synopsisText.getOffsetX(), y);
+    creditShown = credit;
     creditText.setVisible(credit);
     layerDirty            = true;
     layerValid            = false; // no stale texts meanwhile

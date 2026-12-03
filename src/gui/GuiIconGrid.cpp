@@ -1161,7 +1161,9 @@ void GuiIconGrid::applyFolderBar(bool inFolder) {
 void GuiIconGrid::setVisible(bool v) {
     GuiFrame::setVisible(v);
     if (v) {
+        //! hide again what isn't on the current page / in the current folder
         applyFolderBar(currentFolder != 0);
+        updateButtonPositions();
     }
 }
 

@@ -325,8 +325,16 @@ void MainWindow::process() {
     }
     if (tvInfo != nullptr && currentTvFrame != nullptr) {
         //! grid on the TV: the info is on the GamePad
-        currentTvFrame->setVisible(gridOnTv || !tvInfoEnabled);
-        tvInfo->setVisible(gridOnTv || tvInfoEnabled);
+        //! only on changes: GuiFrame::setVisible shows every child again (icons inside
+        //! folders, the folder bar, the cover or the icon of the TV view)
+        bool gridVisible = gridOnTv || !tvInfoEnabled;
+        bool infoVisible = gridOnTv || tvInfoEnabled;
+        if (currentTvFrame->isVisible() != gridVisible) {
+            currentTvFrame->setVisible(gridVisible);
+        }
+        if (tvInfo->isVisible() != infoVisible) {
+            tvInfo->setVisible(infoVisible);
+        }
         if (currentDrcFrame != nullptr) {
             updateTvInfo(currentDrcFrame->getSelectedGame());
         }
@@ -439,6 +447,10 @@ void MainWindow::update(GuiController *controller) {
     bool idle = accountFrame == nullptr && listMenu == nullptr && !isKeyboardOpen() && pendingKeyboardFrames == 0 && !launchInProgress && !isInputBlocked();
     if (idle && currentDrcFrame != nullptr && tvInfo != nullptr) {
         if (controller->data.buttons_d & GuiTrigger::BUTTON_X) {
+            //! back to the GamePad: the TV shows the game info again (not the ZR mirror)
+            if (gridOnTv && !tvInfoEnabled) {
+                tvInfoEnabled = true;
+            }
             setGridOnTv(!gridOnTv);
             return;
         }
@@ -677,6 +689,9 @@ void MainWindow::setBadgeController(bool wiiRemote) {
 
 void MainWindow::OnSwapButtonClicked(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
     if (listMenu == nullptr && accountFrame == nullptr && !launchInProgress) {
+        if (gridOnTv && !tvInfoEnabled) {
+            tvInfoEnabled = true;
+        }
         setGridOnTv(!gridOnTv);
     }
 }
