@@ -4,6 +4,8 @@
 #include <nn/swkbd.h>
 #include <string.h>
 #include <vpad/input.h>
+#include <padscore/kpad.h>
+#include <padscore/wpad.h>
 
 namespace {
     //! Input form text is UTF-16. Convert to UTF-8 so non ASCII names (é, ã, Japanese...) survive.
@@ -89,12 +91,15 @@ KeyboardHelper::~KeyboardHelper() {
     }
 }
 
-bool KeyboardHelper::openKeyboard(int32_t maxTextLength) {
+bool KeyboardHelper::openKeyboard(int32_t maxTextLength, int32_t wpadChannel) {
     if (!keyboardCreated || keyboardOpen) {
         return false;
     }
     nn::swkbd::AppearArg appearArg;
     appearArg.keyboardArg.configArg.languageType = nn::swkbd::LanguageType::English;
+    //! controller type (0x04): Wii Remote / Pro Controller 0-3, or 4 for the GamePad
+    appearArg.keyboardArg.configArg.unk_0x04 = (wpadChannel >= 0 && wpadChannel <= 3) ? (uint32_t) wpadChannel : 4;
+    DEBUG_FUNCTION_LINE("Keyboard for %s", wpadChannel >= 0 ? "a wireless controller" : "the GamePad");
     appearArg.inputFormArg.maxTextLength         = maxTextLength;
     if (!nn::swkbd::AppearInputForm(appearArg)) {
         DEBUG_FUNCTION_LINE("nn::swkbd::AppearInputForm failed");
@@ -131,10 +136,19 @@ bool KeyboardHelper::checkResult() {
 
     nn::swkbd::ControllerInfo controllerInfo;
     controllerInfo.vpad    = &vpadStatus;
-    controllerInfo.kpad[0] = nullptr;
-    controllerInfo.kpad[1] = nullptr;
-    controllerInfo.kpad[2] = nullptr;
-    controllerInfo.kpad[3] = nullptr;
+    //! wireless controllers: Wii Remote pointer, Pro / Classic Controller buttons
+    static KPADStatus kpadStatus[4];
+    for (int32_t i = 0; i < 4; i++) {
+        controllerInfo.kpad[i] = nullptr;
+        WPADExtensionType type;
+        //! closed: the menu reads them (WPadInput), reading here would steal button presses
+        if (!keyboardOpen || WPADProbe((WPADChan) i, &type) != 0) {
+            continue;
+        }
+        if (KPADRead((WPADChan) i, &kpadStatus[i], 1) > 0) {
+            controllerInfo.kpad[i] = &kpadStatus[i];
+        }
+    }
     nn::swkbd::Calc(controllerInfo);
 
     if (nn::swkbd::IsNeedCalcSubThreadFont()) {

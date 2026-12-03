@@ -298,6 +298,8 @@ private:
     GuiText *badgeText         = nullptr;
     GuiText *badgeTvText       = nullptr;
     bool badgeWiiRemote        = false;
+    //! controller used last: -1 GamePad, 0-3 wireless (the keyboard follows it)
+    int32_t lastWpadChannel    = -1;
     void setBadgeController(bool wiiRemote);
     GuiFrame *makeBadge(GuiImage *&image, GuiText *&text, int32_t alignment, float x, float y);
     std::vector<GuiFrame *> badgeFrames;

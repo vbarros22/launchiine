@@ -430,6 +430,7 @@ void MainWindow::update(GuiController *controller) {
 
     //! the switch button badge follows the controller used last
     if (controller->data.buttons_d != 0) {
+        lastWpadChannel = (controller->chan & GuiTrigger::CHANNEL_1) ? -1 : controller->chanIdx - 1;
         bool wiiRemote = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
         setBadgeController(wiiRemote);
     }
@@ -808,7 +809,7 @@ void MainWindow::openTextKeyboard(int32_t maxTextLength) {
         keyboardInstance = new KeyboardHelper();
     }
     if (keyboardInstance->isReady() && !keyboardInstance->isOpen()) {
-        if (keyboardInstance->openKeyboard(maxTextLength)) {
+        if (keyboardInstance->openKeyboard(maxTextLength, lastWpadChannel)) {
             currentTvFrame->setState(GuiElement::STATE_DISABLED);
             currentDrcFrame->setState(GuiElement::STATE_DISABLED);
             mainSwitchButtonFrame->setState(GuiElement::STATE_DISABLED);

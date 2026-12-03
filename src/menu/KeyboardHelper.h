@@ -21,7 +21,8 @@ public:
     static void drawDRC();
 
     //! maxTextLength: -1 for unlimited
-    bool openKeyboard(int32_t maxTextLength = -1);
+    //! wpadChannel: 0-3 for the wireless controller that opened it, -1 for the GamePad
+    bool openKeyboard(int32_t maxTextLength = -1, int32_t wpadChannel = -1);
 
     bool isReady() const {
         return keyboardCreated;
