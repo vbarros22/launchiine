@@ -80,7 +80,8 @@ namespace WiiDisplay {
         if (titlePath == nullptr || titlePath[0] == '\0') {
             return false;
         }
-        //! diagnostics: only meta/ can be read, so log meta.xml without the translated names
+        //! Wii VC titles and injects keep the Wii game id in reserved_flag2 ("SX4E" as hex) and
+        //! set reserved_flag6/7; Wii U games leave them 0. Only meta/ is readable for us.
         std::string path = std::string("fs:") + titlePath + "/meta/meta.xml";
         uint8_t *buffer  = nullptr;
         uint32_t size    = 0;
@@ -90,24 +91,27 @@ namespace WiiDisplay {
         }
         std::string text((const char *) buffer, size);
         free(buffer);
-        size_t pos = 0;
-        while (pos < text.size()) {
-            size_t end = text.find('\n', pos);
-            if (end == std::string::npos) {
-                end = text.size();
+        auto value = [&text](const char *tag) -> uint32_t {
+            std::string open = std::string("<") + tag;
+            size_t a         = text.find(open + ">");
+            if (a == std::string::npos) {
+                a = text.find(open + " ");
             }
-            std::string line = text.substr(pos, end - pos);
-            pos              = end + 1;
-            if (line.find("name_") != std::string::npos || line.find("publisher_") != std::string::npos) {
-                continue;
+            if (a == std::string::npos) {
+                return 0;
             }
-            size_t first = line.find_first_not_of(" \t\r");
-            if (first == std::string::npos) {
-                continue;
+            size_t b = text.find('>', a);
+            if (b == std::string::npos) {
+                return 0;
             }
-            DEBUG_FUNCTION_LINE("%016" PRIX64 " meta: %s", titleId, line.c_str() + first);
-        }
-        return false;
+            return (uint32_t) strtoul(text.c_str() + b + 1, nullptr, 16);
+        };
+        uint32_t flag2 = value("reserved_flag2");
+        uint32_t flag6 = value("reserved_flag6");
+        uint32_t flag7 = value("reserved_flag7");
+        bool isWii     = flag2 != 0 && flag6 != 0;
+        DEBUG_FUNCTION_LINE("%016" PRIX64 ": reserved_flag2 %08X, flag6 %X, flag7 %X -> Wii %d", titleId, flag2, flag6, flag7, isWii);
+        return isWii;
     }
 
     bool supportsGamePad(uint64_t titleId) {
