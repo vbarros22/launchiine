@@ -151,6 +151,9 @@ private:
     void OnGameLaunchSplashScreenFinished(GuiElement *element, gameInfo *info, bool launchGame);
 
     void OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleId);
+    //! Wii games: ask for the display option first, like the Wii U Menu
+    bool askWiiDisplay(uint64_t titleId);
+    void startLaunch(uint64_t titleId);
 
     void OnGameSelectionChange(GuiTitleBrowser *element, uint64_t titleId);
 
@@ -235,7 +238,7 @@ private:
 
     AccountSelectFrame *accountFrame = nullptr;
 
-    enum class MenuKind { None, MoveTitle, FolderOptions, FolderColor, ConfirmDelete, Settings };
+    enum class MenuKind { None, MoveTitle, FolderOptions, FolderColor, ConfirmDelete, Settings, WiiDisplay };
     enum class KeyboardPurpose { Search, NewFolder, RenameFolder };
     //! special destination in the "Move to" menu
     static constexpr uint64_t NEW_FOLDER = 1;
@@ -289,6 +292,8 @@ private:
     GuiImage *swapTvImage      = nullptr;
     GuiTrigger swapTouchTrigger{GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH};
     bool launchInProgress            = false;
+    //! options of the open "Select a display option" menu (WiiDisplay::Option values)
+    std::vector<int32_t> wiiDisplayOptions;
     uint32_t inputCooldown           = 0;
 };
 

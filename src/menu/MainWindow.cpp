@@ -28,6 +28,7 @@
 #include "game/Folders.h"
 #include "game/Updates.h"
 #include "game/GameDb.h"
+#include "game/WiiDisplay.h"
 #include "TvInfoFrame.h"
 #include <coreinit/title.h>
 #include <cinttypes>
@@ -1052,6 +1053,18 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
             }
             break;
         }
+        case MenuKind::WiiDisplay: {
+            if (index < 0 || index >= (int32_t) wiiDisplayOptions.size()) {
+                return;
+            }
+            auto option = (WiiDisplay::Option) wiiDisplayOptions[index];
+            if (!WiiDisplay::apply(option)) {
+                DEBUG_FUNCTION_LINE("Could not set the display option, launching anyway");
+            }
+            WiiDisplay::saveChoice(menuTarget, option);
+            startLaunch(menuTarget);
+            break;
+        }
         case MenuKind::Settings:
             if (index == 0) {
                 openSystemSettings();
@@ -1147,9 +1160,49 @@ void MainWindow::OnGameSelectionChange(GuiTitleBrowser *element, uint64_t select
 }
 
 void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleID) {
-    if (launchInProgress) {
-        //! A pressed twice, or touch + button in the same frame
+    if (launchInProgress || listMenu != nullptr) {
+        //! A pressed twice, or touch + button in the same frame, or a menu is open
         DEBUG_FUNCTION_LINE("Launch already in progress, ignoring %016llX", titleID);
+        return;
+    }
+    if (askWiiDisplay(titleID)) {
+        return;
+    }
+    startLaunch(titleID);
+}
+
+bool MainWindow::askWiiDisplay(uint64_t titleId) {
+    gameInfo *info = gameList.getGameInfo(titleId);
+    if (info == nullptr || info->appType != MCP_APP_TYPE_GAME_WII || isHomebrewTitle(titleId)) {
+        return false;
+    }
+    bool gamePad = WiiDisplay::supportsGamePad(titleId);
+    auto options = WiiDisplay::optionsFor(gamePad);
+    std::vector<std::string> labels;
+    wiiDisplayOptions.clear();
+    int32_t selection = 0;
+    WiiDisplay::Option last;
+    bool hasLast = WiiDisplay::lastChoice(titleId, last);
+    for (size_t i = 0; i < options.size(); i++) {
+        labels.push_back(WiiDisplay::label(options[i]));
+        wiiDisplayOptions.push_back((int32_t) options[i]);
+        if (hasLast && options[i] == last) {
+            selection = (int32_t) i;
+        }
+    }
+    DEBUG_FUNCTION_LINE("Wii title %016llX (GamePad %d): asking for the display option", titleId, gamePad);
+    menuKind   = MenuKind::WiiDisplay;
+    menuTarget = titleId;
+    closeListMenu();
+    listMenu = new ListMenuFrame(width, height, "Select a display option", labels, selection);
+    listMenu->optionChosen.connect(this, &MainWindow::OnListMenuChosen);
+    listMenu->cancelled.connect(this, &MainWindow::OnListMenuCancelled);
+    append(listMenu);
+    return true;
+}
+
+void MainWindow::startLaunch(uint64_t titleID) {
+    if (launchInProgress) {
         return;
     }
     gameInfo *info = gameList.getGameInfo(titleID);
