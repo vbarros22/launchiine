@@ -80,40 +80,34 @@ namespace WiiDisplay {
         if (titlePath == nullptr || titlePath[0] == '\0') {
             return false;
         }
-        //! diagnostics: which files of the title can be seen
-        const char *files[] = {"/meta/meta.xml", "/code/app.xml", "/code/cos.xml", "/code/fw.img", "/code/htk.bin", "/content"};
-        bool hasFw = false;
-        for (auto *file : files) {
-            std::string path = std::string("fs:") + titlePath + file;
-            struct stat st {};
-            int32_t result = stat(path.c_str(), &st);
-            DEBUG_FUNCTION_LINE("%016" PRIX64 ": %s -> %d (size %d)", titleId, file, result, result == 0 ? (int) st.st_size : -1);
-            if (result == 0 && strcmp(file, "/code/fw.img") == 0) {
-                hasFw = true;
-            }
+        //! diagnostics: only meta/ can be read, so log meta.xml without the translated names
+        std::string path = std::string("fs:") + titlePath + "/meta/meta.xml";
+        uint8_t *buffer  = nullptr;
+        uint32_t size    = 0;
+        if (FSUtils::LoadFileToMem(path.c_str(), &buffer, &size) <= 0 || buffer == nullptr) {
+            DEBUG_FUNCTION_LINE("%016" PRIX64 ": meta.xml not readable", titleId);
+            return false;
         }
-        //! the program the title starts (Wii VC: fw.img instead of an .rpx)
-        bool argFw      = false;
-        std::string cos = std::string("fs:") + titlePath + "/code/cos.xml";
-        uint8_t *buffer = nullptr;
-        uint32_t size   = 0;
-        if (FSUtils::LoadFileToMem(cos.c_str(), &buffer, &size) > 0 && buffer != nullptr) {
-            std::string text((const char *) buffer, size);
-            free(buffer);
-            size_t a = text.find("<argstr");
-            if (a != std::string::npos) {
-                size_t b = text.find('>', a);
-                size_t c = text.find('<', b);
-                if (b != std::string::npos && c != std::string::npos) {
-                    std::string arg = text.substr(b + 1, c - b - 1);
-                    DEBUG_FUNCTION_LINE("%016" PRIX64 ": cos.xml argstr \"%s\"", titleId, arg.c_str());
-                    argFw = arg.find("fw.img") != std::string::npos;
-                }
+        std::string text((const char *) buffer, size);
+        free(buffer);
+        size_t pos = 0;
+        while (pos < text.size()) {
+            size_t end = text.find('\n', pos);
+            if (end == std::string::npos) {
+                end = text.size();
             }
-        } else {
-            DEBUG_FUNCTION_LINE("%016" PRIX64 ": cos.xml not readable", titleId);
+            std::string line = text.substr(pos, end - pos);
+            pos              = end + 1;
+            if (line.find("name_") != std::string::npos || line.find("publisher_") != std::string::npos) {
+                continue;
+            }
+            size_t first = line.find_first_not_of(" \t\r");
+            if (first == std::string::npos) {
+                continue;
+            }
+            DEBUG_FUNCTION_LINE("%016" PRIX64 " meta: %s", titleId, line.c_str() + first);
         }
-        return hasFw || argFw;
+        return false;
     }
 
     bool supportsGamePad(uint64_t titleId) {

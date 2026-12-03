@@ -463,10 +463,30 @@ void MainWindow::update(GuiController *controller) {
             pad->data.validPointer = validPointer;
         }
     } else {
-        uint32_t tvSize = tvElements.size();
-
-        for (uint32_t i = 0; (i < tvSize) && (i < tvElements.size()); ++i) {
-            tvElements[i]->update(controller);
+        //! wireless controllers (Pro Controller, Wii Remote, Classic Controller) drive the grid
+        //! wherever it is. Their pointer only makes sense on the TV.
+        auto *pad              = const_cast<GuiController *>(controller);
+        bool validPointer      = pad->data.validPointer;
+        bool tvShowsInfo       = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
+        if (tvShowsInfo) {
+            //! grid on the GamePad, game info on the TV
+            pad->data.validPointer = false;
+            uint32_t drcSize       = drcElements.size();
+            for (uint32_t i = 0; (i < drcSize) && (i < drcElements.size()); ++i) {
+                drcElements[i]->update(controller);
+            }
+            pad->data.validPointer = validPointer;
+        } else {
+            uint32_t tvSize = tvElements.size();
+            for (uint32_t i = 0; (i < tvSize) && (i < tvElements.size()); ++i) {
+                tvElements[i]->update(controller);
+            }
+            //! the menu buttons (ZL, ZR, +) stay on the GamePad
+            if (gridOnTv && mainSwitchButtonFrame != nullptr) {
+                pad->data.validPointer = false;
+                mainSwitchButtonFrame->update(controller);
+                pad->data.validPointer = validPointer;
+            }
         }
     }
 

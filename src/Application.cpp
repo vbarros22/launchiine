@@ -25,7 +25,7 @@
 #include <coreinit/title.h>
 #include <gui/FreeTypeGX.h>
 #include <gui/VPadController.h>
-#include <gui/WPadController.h>
+#include "gui/WPadInput.h"
 #include <gui/memory.h>
 #include <gui/sounds/SoundHandler.hpp>
 #include <proc_ui/procui.h>
@@ -42,11 +42,17 @@ bool Application::quitRequest                 = false;
 
 Application::Application()
     : CThread(CThread::eAttributeAffCore1 | CThread::eAttributePinnedAff, 0, 0x800000), bgMusic(nullptr), video(nullptr), mainWindow(nullptr), fontSystem(nullptr), exitCode(0) {
+    //! wireless controllers: the Wii U Menu enables them itself, so we have to as well.
+    //! WPADEnableURCC turns on the Wii U Pro Controller.
+    KPADInit();
+    WPADEnableURCC(1);
+    WPADEnableWiiRemote(1);
+
     controller[0] = new VPadController(GuiTrigger::CHANNEL_1);
-    controller[1] = new WPadController(GuiTrigger::CHANNEL_2);
-    controller[2] = new WPadController(GuiTrigger::CHANNEL_3);
-    controller[3] = new WPadController(GuiTrigger::CHANNEL_4);
-    controller[4] = new WPadController(GuiTrigger::CHANNEL_5);
+    controller[1] = new WPadInput(GuiTrigger::CHANNEL_2);
+    controller[2] = new WPadInput(GuiTrigger::CHANNEL_3);
+    controller[3] = new WPadInput(GuiTrigger::CHANNEL_4);
+    controller[4] = new WPadInput(GuiTrigger::CHANNEL_5);
 
     //! create bgMusic
     bgMusic = new GuiSound(Resources::GetFile("bgMusic.ogg"), Resources::GetFileSize("bgMusic.ogg"));
