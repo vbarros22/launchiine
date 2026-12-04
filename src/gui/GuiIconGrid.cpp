@@ -352,6 +352,17 @@ bool GuiIconGrid::folderHasTitles(uint64_t folder) {
     return false;
 }
 
+void GuiIconGrid::logLayout(const char *why) {
+    auto layout = currentLayout();
+    std::string ids;
+    for (size_t i = 0; i < layout.size() && i < 12; i++) {
+        char buf[20];
+        snprintf(buf, sizeof(buf), " %08X", (uint32_t) layout[i]);
+        ids += buf;
+    }
+    DEBUG_FUNCTION_LINE("[grid %p visible %d] %s: folder %016llX, %d entries:%s%s", this, isVisible(), why, currentFolder, (int) layout.size(), ids.c_str(), layout.size() > 12 ? " ..." : "");
+}
+
 void GuiIconGrid::afterFolderChange(uint64_t preferredSelection) {
     //! a folder that became empty closes
     if (currentFolder != 0 && !folderHasTitles(currentFolder)) {
@@ -370,6 +381,7 @@ void GuiIconGrid::afterFolderChange(uint64_t preferredSelection) {
 
     int32_t offset = offsetForTitleId(selectedGame);
     curPage        = offset >= 0 ? offset / (MAX_COLS * MAX_ROWS) : 0;
+    logLayout("after folder change");
 }
 
 void GuiIconGrid::openFolder(uint64_t folder) {

@@ -1194,6 +1194,7 @@ void MainWindow::moveTitle(uint64_t titleId, uint64_t folder) {
 }
 
 void MainWindow::refreshFolderViews(const std::vector<uint64_t> &preferred, const std::string &message) {
+    DEBUG_FUNCTION_LINE("Refresh folders: DRC grid %p, TV grid %p, grid on TV %d", currentDrcFrame, currentTvFrame, gridOnTv);
     currentDrcFrame->refreshFolders(preferred);
     if (currentTvFrame != currentDrcFrame) {
         currentTvFrame->refreshFolders(preferred);
