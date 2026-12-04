@@ -487,15 +487,28 @@ void MainWindow::update(GuiController *controller) {
         //! wherever it is. Their pointer only makes sense on the TV.
         auto *pad              = const_cast<GuiController *>(controller);
         bool validPointer      = pad->data.validPointer;
+        int32_t pointerX       = pad->data.x;
+        int32_t pointerY       = pad->data.y;
+        //! the TV pointer must not click anything on the GamePad screen
+        auto pointerOff = [pad]() {
+            pad->data.validPointer = false;
+            pad->data.x            = WPadInput::OFF_SCREEN;
+            pad->data.y            = WPadInput::OFF_SCREEN;
+        };
+        auto pointerBack = [pad, validPointer, pointerX, pointerY]() {
+            pad->data.validPointer = validPointer;
+            pad->data.x            = pointerX;
+            pad->data.y            = pointerY;
+        };
         bool tvShowsInfo       = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
         if (tvShowsInfo) {
             //! grid on the GamePad, game info on the TV
-            pad->data.validPointer = false;
-            uint32_t drcSize       = drcElements.size();
+            pointerOff();
+            uint32_t drcSize = drcElements.size();
             for (uint32_t i = 0; (i < drcSize) && (i < drcElements.size()); ++i) {
                 drcElements[i]->update(controller);
             }
-            pad->data.validPointer = validPointer;
+            pointerBack();
         } else {
             uint32_t tvSize = tvElements.size();
             for (uint32_t i = 0; (i < tvSize) && (i < tvElements.size()); ++i) {
@@ -503,9 +516,9 @@ void MainWindow::update(GuiController *controller) {
             }
             //! the menu buttons (ZL, ZR, +) stay on the GamePad
             if (gridOnTv && mainSwitchButtonFrame != nullptr) {
-                pad->data.validPointer = false;
+                pointerOff();
                 mainSwitchButtonFrame->update(controller);
-                pad->data.validPointer = validPointer;
+                pointerBack();
             }
         }
     }

@@ -31,6 +31,7 @@ public:
             heldButtons    = 0;
             data.buttons_h = data.buttons_d = data.buttons_r = 0;
             data.validPointer = false;
+            data.x = data.y = OFF_SCREEN;
             return false;
         }
 
@@ -50,7 +51,12 @@ public:
                         kpadData.extensionType != WPAD_EXT_PRO_CONTROLLER;
         data.validPointer = pointing && (kpadData.posValid == 1 || kpadData.posValid == 2) &&
                             kpadData.pos.x >= -1.0f && kpadData.pos.x <= 1.0f && kpadData.pos.y >= -1.0f && kpadData.pos.y <= 1.0f;
-        if (data.validPointer) {
+        if (!data.validPointer) {
+            //! libgui clicks a button when A is pressed and (x, y) is inside it, even without a
+            //! valid pointer: keep it off the screen (the centre would click the middle icon)
+            data.x = OFF_SCREEN;
+            data.y = OFF_SCREEN;
+        } else {
             data.x = (width >> 1) * kpadData.pos.x;
             data.y = (height >> 1) * (-kpadData.pos.y);
             if (kpadData.angle.y > 0.0f) {
@@ -63,6 +69,8 @@ public:
     }
 
     //! Wii Remote (with or without Nunchuk): it has other buttons than the GamePad
+    static constexpr int32_t OFF_SCREEN = -100000;
+
     bool isWiiRemote() const {
         return remote;
     }
