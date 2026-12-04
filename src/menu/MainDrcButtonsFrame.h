@@ -41,11 +41,7 @@ public:
         settingsButton.clicked.connect(this, &MainDrcButtonsFrame::OnSettingsButtonClick);
         append(&settingsButton);
 
-        //! ZR: the TV between the game info and the icon grid (no icon on screen)
-        switchLayoutButton.setClickable(true);
-        switchLayoutButton.setTrigger(&switchLayoutTrigger);
-        switchLayoutButton.clicked.connect(this, &MainDrcButtonsFrame::OnLayoutSwithClick);
-        append(&switchLayoutButton);
+        //! no ZR mirror mode: like the Wii U Menu, X alone switches what the screens show
 
         //! controls, the A/B/Y/+ actions are not discoverable otherwise. At the bottom:
         //! the top holds the page indicator, like in the Wii U Menu.

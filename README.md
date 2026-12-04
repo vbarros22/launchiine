@@ -24,7 +24,7 @@ The original was published as an unfinished work in progress; this fork picks it
 - The TV is rendered at the console resolution (1080p when set).
 - **TV view:** the selected game's cover, publisher, year, genre, players and official description
   from [GameTDB](https://www.gametdb.com) (console language, English where there is no translation).
-  Downloaded once and kept on the SD card. ZR switches the TV back to the icon grid.
+  Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
 - **Switch screens** (X or the button top right), like the Wii U Menu: the icon grid on the TV and the game info
   on the GamePad, for playing with a Pro Controller or Wii Remote. The choice is remembered.
@@ -78,7 +78,6 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
 | ZL | HOME | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
-| ZR | – | TV: game info or icon grid |
 
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
@@ -89,7 +88,7 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `updates.txt` – latest update versions from the last check
 - `lastTitle.txt` – last started title
 - `wiidisplay.txt` – last display option of every Wii game
-- `screens.txt` – screen layout (X / ZR choices)
+- `screens.txt` – screen layout (X choice)
 - `folders.txt` – your folders, their colors and which titles were moved
 - `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
 - `gamedb4.txt` – GameTDB info of your games (rebuilt automatically)

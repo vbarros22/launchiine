@@ -740,7 +740,8 @@ void MainWindow::loadScreenSettings() {
     }
     std::string text((const char *) buffer, size);
     free(buffer);
-    tvInfoEnabled = text.find("tvInfo=0") == std::string::npos;
+    //! the ZR mirror mode is gone: the TV always shows the game info when the grid is on the GamePad
+    tvInfoEnabled = true;
     if (text.find("gridOnTv=1") != std::string::npos) {
         setGridOnTv(true);
     }
