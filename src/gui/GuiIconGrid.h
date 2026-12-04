@@ -41,6 +41,9 @@ public:
     void process();
     //! GuiFrame::setVisible shows every child again: hide the folder bar again outside folders
     void setVisible(bool v);
+    uint64_t getCurrentFolder() override {
+        return currentFolder;
+    }
 
     void OnGameTitleListUpdated(GameList *list);
 

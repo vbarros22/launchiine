@@ -77,7 +77,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | L / R | - / + | Previous / next page |
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
-| ZL | HOME | System Settings / original Wii U Menu |
+| ZL | HOME | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
 | ZR | – | TV: game info or icon grid |
 
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.

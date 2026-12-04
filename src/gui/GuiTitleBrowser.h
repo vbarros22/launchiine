@@ -37,6 +37,11 @@ public:
     //! show the content of a folder (0: main grid) without emitting folderOpened
     virtual void openFolder(uint64_t folder) {}
 
+    //! the open folder, 0 on the main grid
+    virtual uint64_t getCurrentFolder() {
+        return 0;
+    }
+
     //! folders or their content changed; select the first of preferred that is visible
     virtual void refreshFolders(const std::vector<uint64_t> &preferred = {}) {}
 

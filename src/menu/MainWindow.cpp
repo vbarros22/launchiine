@@ -906,7 +906,14 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
         return;
     }
     menuKind = MenuKind::Settings;
-    openListMenu("launchiine", {"System Settings", "Original Wii U Menu"});
+    //! inside a folder: its settings too, for controllers that can't tap the wrench
+    GuiTitleBrowser *grid = gridOnTv ? currentTvFrame : currentDrcFrame;
+    menuFolder            = grid != nullptr ? grid->getCurrentFolder() : 0;
+    if (menuFolder != 0) {
+        openListMenu("launchiine", {"Folder settings", "System Settings", "Original Wii U Menu"});
+    } else {
+        openListMenu("launchiine", {"System Settings", "Original Wii U Menu"});
+    }
 }
 
 namespace {
@@ -1152,6 +1159,13 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
             break;
         }
         case MenuKind::Settings:
+            if (menuFolder != 0) {
+                if (index == 0) {
+                    OnFolderMenuRequested(gridOnTv ? currentTvFrame : currentDrcFrame, menuFolder);
+                    break;
+                }
+                index--;
+            }
             if (index == 0) {
                 openSystemSettings();
             } else if (index == 1) {

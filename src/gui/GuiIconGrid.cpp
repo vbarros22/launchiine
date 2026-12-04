@@ -360,7 +360,20 @@ void GuiIconGrid::logLayout(const char *why) {
         snprintf(buf, sizeof(buf), " %08X", (uint32_t) layout[i]);
         ids += buf;
     }
-    DEBUG_FUNCTION_LINE("[grid %p visible %d] %s: folder %016llX, %d entries:%s%s", this, isVisible(), why, currentFolder, (int) layout.size(), ids.c_str(), layout.size() > 12 ? " ..." : "");
+    int32_t missing = 0, noIcon = 0;
+    {
+        std::lock_guard<std::recursive_mutex> containerLock(containerMutex);
+        for (auto titleId : layout) {
+            auto it = gameInfoContainers.find(titleId);
+            if (it == gameInfoContainers.end() || it->second->button == nullptr) {
+                missing++;
+            } else if (it->second->info == nullptr || it->second->info->imageData == nullptr) {
+                noIcon++;
+            }
+        }
+    }
+    DEBUG_FUNCTION_LINE("[grid %p visible %d] %s: folder %016llX, page %d, %d entries (%d without button, %d without icon):%s%s", this, isVisible(), why, currentFolder, curPage, (int) layout.size(), missing, noIcon, ids.c_str(),
+                        layout.size() > 12 ? " ..." : "");
 }
 
 void GuiIconGrid::afterFolderChange(uint64_t preferredSelection) {
