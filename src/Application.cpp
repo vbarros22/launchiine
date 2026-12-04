@@ -212,6 +212,11 @@ bool Application::procUI() {
                     if (mainWindow == nullptr) {
                         DEBUG_FUNCTION_LINE("Initialize main window");
                         mainWindow = new MainWindow(LAYOUT_WIDTH, LAYOUT_HEIGHT);
+                        mainWindow->stopMusic = [this] {
+                            if (bgMusic) {
+                                bgMusic->SetVolume(0);
+                            }
+                        };
                     }
                 }
                 executeProcess = true;
