@@ -23,7 +23,8 @@ namespace Sounds {
         loaded    = true;
         int users = 0;
         for (int i = 0; i < (int) Id::Count; i++) {
-            for (const char *ext : {".wav", ".mp3", ".ogg"}) {
+            //! .mp3 / .ogg first: libgui plays a .wav only once (it doesn't rewind it right)
+            for (const char *ext : {".mp3", ".ogg", ".wav"}) {
                 std::string path = std::string(USER_DIR) + NAMES[i] + ext;
                 struct stat st {};
                 if (stat(path.c_str(), &st) != 0 || st.st_size <= 0) {
@@ -38,7 +39,7 @@ namespace Sounds {
                 break;
             }
             if (sounds[i] == nullptr) {
-                std::string builtIn = std::string("sfx_") + NAMES[i] + ".wav";
+                std::string builtIn = std::string("sfx_") + NAMES[i] + ".mp3";
                 sounds[i]           = Resources::GetSound(builtIn.c_str());
             }
         }

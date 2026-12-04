@@ -83,7 +83,7 @@ Wii games (Wii Virtual Console and injects) ask for the display option before th
 
 ### Music and sounds
 - **Music:** put your own `music.mp3`, `music.ogg` or `music.wav` in `sd:/wiiu/launchiine/`. It loops while the menu is open. At most 5 MB (bigger files are ignored); `.ogg` is the lightest to play.
-- **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/sounds/` (`.wav`, `.mp3` or `.ogg`, at most 2 MB each):
+- **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/sounds/` (`.mp3` or `.ogg`, at most 2 MB each; `.wav` may only play once):
 
 | File | Plays when |
 |---|---|
