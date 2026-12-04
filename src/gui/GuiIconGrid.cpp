@@ -1293,6 +1293,9 @@ void GuiIconGrid::updateButtonPositions() {
             float posX = pageX + (col - (MAX_COLS * 0.5f - 0.5f)) * colStride;
             float posY = -row * rowStride + (MAX_ROWS * 0.5f - 0.5f) * rowStride + 30.0f;
             element->setPosition(posX, posY);
+            //! GuiFrame::setVisible(false) hid the icons that were on the grid back then; one
+            //! that comes back (another page, a folder) has to be shown again
+            element->setVisible(true);
             append(element);
             positionButtons[i] = element;
         }
