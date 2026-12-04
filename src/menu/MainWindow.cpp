@@ -1382,6 +1382,14 @@ void MainWindow::startLaunch(uint64_t titleID) {
         //! render thread and the file system for themselves
         gameList.setPaused(true);
         DEBUG_FUNCTION_LINE("Launch requested for %016llX, loader paused", titleID);
+        if (!isHomebrewTitle(titleID)) {
+            //! no splash screen of our own: the system shows the game's intro (ours in front
+            //! of it made it appear twice, with a cut in between)
+            stopMusic();
+            OnGameLaunchSplashScreenFinished(nullptr, info, true);
+            return;
+        }
+        Sounds::play(Sounds::Id::Launch);
         auto *splashScreenDRC = new GameSplashScreen(width, height, info, false);
         splashScreenDRC->setEffect(EFFECT_FADE, 15, 255);
         splashScreenDRC->setState(GuiElement::STATE_DISABLED);
@@ -1395,7 +1403,6 @@ void MainWindow::startLaunch(uint64_t titleID) {
         splashScreenTV->effectFinished.connect(this, &MainWindow::OnOpenEffectFinish);
         splashScreenTV->gameGameSplashScreenFinished.connect(this, &MainWindow::OnGameLaunchSplashScreenFinished);
         appendTv(splashScreenTV);
-        playBootSound(info);
     } else {
         DEBUG_FUNCTION_LINE("Failed to find gameInfo for titleId %016llX", titleID);
     }
@@ -1530,7 +1537,9 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         DEBUG_FUNCTION_LINE("Launching %016llX", titleId);
         //! NoSplash: our splash screen already shows the boot image and plays the boot sound
         //! (SYSLaunchTitle showed the system's white loading screen and the intro a second time)
-        _SYSLaunchTitleWithStdArgsInNoSplash(titleId, nullptr);
+        //! like the Wii U Menu: the system shows the game's boot image (with its animation)
+        //! and plays the whole boot sound while the game loads
+        SYSLaunchTitle(titleId);
         return true;
     }
 

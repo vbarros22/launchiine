@@ -998,7 +998,6 @@ void GuiIconGrid::OnLaunchClick(GuiButton *button, const GuiController *controll
         return;
     }
     DEBUG_FUNCTION_LINE("Tried to launch %s (%016llX)", it->second->info->name.c_str(), titleId);
-    Sounds::play(Sounds::Id::Launch);
     gameLaunchClicked(this, titleId);
 }
 

@@ -57,13 +57,27 @@ namespace {
 
     //! JPEG -> RGB565 at most COVER_MAX_W wide. File: "LCV1", width, height (u16), pixels.
     constexpr int COVER_MAX_W = 480;
-    std::shared_ptr<GameDb::Cover> jpegToCover(const std::string &jpeg) {
+    //! frontOnly: a full box (back, spine, front side by side) is cut to its front, the right
+    //! part (GameCube case: 136 mm front, 14 mm spine)
+    std::shared_ptr<GameDb::Cover> jpegToCover(const std::string &jpeg, bool frontOnly = false) {
         bool png       = jpeg.size() > 4 && (uint8_t) jpeg[0] == 0x89 && jpeg[1] == 'P';
         gdImagePtr src = png ? gdImageCreateFromPngPtr((int) jpeg.size(), (void *) jpeg.data()) : gdImageCreateFromJpegPtr((int) jpeg.size(), (void *) jpeg.data());
         if (src == nullptr) {
             return nullptr;
         }
         int w = gdImageSX(src), h = gdImageSY(src);
+        if (frontOnly && w > h) {
+            int frontW      = (int) (w * 136 / 286);
+            gdImagePtr part = gdImageCreateTrueColor(frontW, h);
+            if (part == nullptr) {
+                gdImageDestroy(src);
+                return nullptr;
+            }
+            gdImageCopy(part, src, 0, 0, w - frontW, 0, frontW, h);
+            gdImageDestroy(src);
+            src = part;
+            w   = frontW;
+        }
         gdImagePtr img = src;
         if (w > COVER_MAX_W) {
             int nh = (int) ((int64_t) h * COVER_MAX_W / w);
@@ -800,14 +814,21 @@ namespace {
         } else {
             regions = {"US", "EN"};
         }
-        for (const char *kind : {"coverHQ", "coverM", "cover"}) {
+        //! GameCube games only have small fronts: try the full box in high quality before
+        bool gameCube = wii && !id.empty() && (id[0] == 'G' || id[0] == 'D');
+        std::vector<const char *> kinds = {"coverHQ", "coverM"};
+        if (gameCube) {
+            kinds.push_back("coverfullHQ");
+        }
+        kinds.push_back("cover");
+        for (const char *kind : kinds) {
             for (auto &r : regions) {
                 if (stopRequested) {
                     return nullptr;
                 }
                 std::string data;
                 if (download(std::string(wii ? WII_COVER_URL : COVER_URL) + kind + "/" + r + "/" + id + (wii ? ".png" : ".jpg"), data)) {
-                    auto cover = jpegToCover(data);
+                    auto cover = jpegToCover(data, strcmp(kind, "coverfullHQ") == 0);
                     if (cover == nullptr) {
                         DEBUG_FUNCTION_LINE("Could not decode the cover of %s", id.c_str());
                         return nullptr;
