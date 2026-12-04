@@ -25,7 +25,7 @@
 namespace {
     constexpr const char *DIR_PATH     = "fs:/vol/external01/wiiu/launchiine";
     constexpr const char *COVER_DIR    = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb4.txt";
+    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb5.txt";
     constexpr const char *MANUAL_ZIP   = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
     constexpr const char *DB_URL       = "http://www.gametdb.com/wiiutdb.zip?LANG=";
     constexpr const char *COVER_URL    = "http://art.gametdb.com/wiiu/";
@@ -544,45 +544,118 @@ namespace {
         return info;
     }
 
-    //! injects: their product code is the one of the Wii U title they were built from, so
-    //! they are found by name in the Wii / GameCube database
-    void matchWiiByName(std::map<std::string, GameDb::Info> &out) {
-        auto names = namesToMatch(out);
-        if (names.empty() || stopRequested) {
-            return;
+    //! words for comparing names: "Zero" = "0", roman numbers = digits, without "the"
+    std::vector<std::string> matchWords(const std::string &name) {
+        static const std::map<std::string, std::string> same = {{"zero", "0"}, {"one", "1"}, {"two", "2"}, {"three", "3"}, {"ii", "2"}, {"iii", "3"}, {"iv", "4"}, {"vi", "6"}, {"vii", "7"}, {"viii", "8"}};
+        std::vector<std::string> words;
+        for (auto &w : nameWords(name)) {
+            if (w == "the") {
+                continue;
+            }
+            auto it = same.find(w);
+            words.push_back(it != same.end() ? it->second : w);
         }
-        for (auto &n : names) {
-            DEBUG_FUNCTION_LINE("Looking for \"%s\" (%s) in the Wii/GameCube database", wantedNames[n.second].c_str(), n.first.c_str());
+        return words;
+    }
+
+    //! 0..1, how well two names fit; 0 when their numbers differ (Resident Evil 2 / 4)
+    float nameScore(const std::vector<std::string> &a, const std::vector<std::string> &b) {
+        if (a.empty() || b.empty()) {
+            return 0.0f;
+        }
+        auto numbers = [](const std::vector<std::string> &words) {
+            std::set<std::string> n;
+            for (auto &w : words) {
+                if (isdigit((unsigned char) w[0])) {
+                    n.insert(w);
+                }
+            }
+            return n;
+        };
+        if (numbers(a) != numbers(b)) {
+            return 0.0f;
+        }
+        int common = 0;
+        for (auto &w : a) {
+            common += std::find(b.begin(), b.end(), w) != b.end();
+        }
+        return (float) common / (float) std::max(a.size(), b.size());
+    }
+
+    //! injects: their product code is the one of the Wii U title they were built from, so
+    //! they are found by name in the Wii / GameCube database (GameCube games are in it too)
+    void matchWiiByName(std::map<std::string, GameDb::Info> &out) {
+        constexpr float MIN_SCORE = 0.6f;
+        struct Wanted {
+            std::string key, name;
+            std::vector<std::string> words;
+            float score = 0.0f;
+            int rank    = -1;
+            std::string title;
+            GameDb::Info info;
+        };
+        std::vector<Wanted> wanted;
+        for (auto &x : wantedNames) {
+            if (out.count(x.first) != 0) {
+                continue;
+            }
+            Wanted w;
+            w.key   = x.first;
+            w.name  = x.second;
+            w.words = matchWords(x.second);
+            if (!w.words.empty()) {
+                DEBUG_FUNCTION_LINE("Looking for \"%s\" in the Wii/GameCube database", x.second.c_str());
+                wanted.push_back(std::move(w));
+            }
+        }
+        if (wanted.empty() || stopRequested) {
+            return;
         }
         std::string zip;
         if (!download(WII_DB_URL, zip)) {
             return;
         }
-        std::map<std::string, int> rank;
-        int found = 0;
+        int games = 0;
         bool ok   = forEachGameInZip(zip, [&](const std::string &game) {
+            games++;
             size_t end       = game.size();
             size_t en        = game.find("<locale lang=\"EN\">");
             std::string name = en == std::string::npos ? "" : tagText(game, "title", en, game.find("</locale>", en));
-            auto match       = names.find(normalizeName(name));
-            if (match == names.end()) {
+            if (name.empty()) {
                 return;
             }
-            std::string tdbId = tagText(game, "id", 0, end);
-            int r             = regionRank(tdbId);
-            auto previous     = rank.find(match->second);
-            if (previous != rank.end() && previous->second >= r) {
-                return;
+            auto words = matchWords(name);
+            std::string tdbId;
+            for (auto &w : wanted) {
+                float score = nameScore(w.words, words);
+                if (score < MIN_SCORE || score < w.score) {
+                    continue;
+                }
+                if (tdbId.empty()) {
+                    tdbId = tagText(game, "id", 0, end);
+                }
+                int rank = regionRank(tdbId);
+                if (score == w.score && rank <= w.rank) {
+                    continue;
+                }
+                w.score      = score;
+                w.rank       = rank;
+                w.title      = name;
+                w.info       = readGame(game, 0, end, "<locale lang=\"EN\">");
+                w.info.tdbId = "wii/" + tdbId;
             }
-            rank[match->second] = r;
-            GameDb::Info info   = readGame(game, 0, end, "<locale lang=\"EN\">");
-            info.tdbId          = "wii/" + tdbId;
-            if (previous == rank.end()) {
-                found++;
-            }
-            out[match->second] = info;
         });
-        DEBUG_FUNCTION_LINE("GameTDB Wii/GameCube: %d of %d found by name%s", found, (int) names.size(), ok ? "" : " (database incomplete)");
+        int found = 0;
+        for (auto &w : wanted) {
+            if (w.score > 0.0f) {
+                found++;
+                out[w.key] = w.info;
+                DEBUG_FUNCTION_LINE("\"%s\" -> %s \"%s\" (%d%%)", w.name.c_str(), w.info.tdbId.c_str(), w.title.c_str(), (int) (w.score * 100));
+            } else {
+                DEBUG_FUNCTION_LINE("\"%s\": not in the Wii/GameCube database", w.name.c_str());
+            }
+        }
+        DEBUG_FUNCTION_LINE("GameTDB Wii/GameCube: %d of %d found by name in %d games%s", found, (int) wanted.size(), games, ok ? "" : " (database incomplete)");
     }
 
     //! Reads the games we want from one database download. The locale is the language of the

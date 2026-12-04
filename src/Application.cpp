@@ -28,6 +28,7 @@
 #include "gui/WPadInput.h"
 #include <gui/memory.h>
 #include <gui/sounds/SoundHandler.hpp>
+#include <sys/stat.h>
 #include <proc_ui/procui.h>
 #include <sysapp/launch.h>
 #include <thread>
@@ -54,8 +55,21 @@ Application::Application()
     controller[3] = new WPadInput(GuiTrigger::CHANNEL_4);
     controller[4] = new WPadInput(GuiTrigger::CHANNEL_5);
 
-    //! create bgMusic
-    bgMusic = new GuiSound(Resources::GetFile("bgMusic.ogg"), Resources::GetFileSize("bgMusic.ogg"));
+    //! menu music: your own file on the SD card if there is one, otherwise the built-in loop
+    const char *userMusic[] = {"fs:/vol/external01/wiiu/launchiine/music.ogg", "fs:/vol/external01/wiiu/launchiine/music.mp3", "fs:/vol/external01/wiiu/launchiine/music.wav"};
+    bgMusic = nullptr;
+    for (auto *path : userMusic) {
+        struct stat st {};
+        if (stat(path, &st) == 0 && st.st_size > 0) {
+            bgMusic = new GuiSound(path);
+            DEBUG_FUNCTION_LINE("Music: %s (%d bytes)", path, (int) st.st_size);
+            break;
+        }
+    }
+    if (bgMusic == nullptr) {
+        bgMusic = new GuiSound(Resources::GetFile("bgMusic.ogg"), Resources::GetFileSize("bgMusic.ogg"));
+        DEBUG_FUNCTION_LINE("Music: built-in bgMusic.ogg (%d bytes)", (int) Resources::GetFileSize("bgMusic.ogg"));
+    }
     bgMusic->SetLoop(true);
     bgMusic->Play();
     bgMusic->SetVolume(50);
@@ -283,6 +297,10 @@ void Application::executeThread() {
         AsyncExecutor::processDeletes();
 
         //! heartbeat: tells a frozen render thread apart from a stuck loader in the logs
+        if (renderedFrames == 180 && bgMusic != nullptr) {
+            //! diagnostics: does the sound system run in the Wii U Menu's place?
+            DEBUG_FUNCTION_LINE("Music playing: %d", bgMusic->IsPlaying());
+        }
         if (++renderedFrames % 30 == 0) {
             DEBUG_FUNCTION_LINE_VERBOSE("render thread alive, frame %u", renderedFrames);
         }
