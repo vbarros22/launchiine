@@ -26,6 +26,7 @@
 #include <gui/FreeTypeGX.h>
 #include <gui/VPadController.h>
 #include "gui/WPadInput.h"
+#include "game/Sounds.h"
 #include <gui/memory.h>
 #include <gui/sounds/SoundHandler.hpp>
 #include <sys/stat.h>
@@ -70,6 +71,7 @@ Application::Application()
         bgMusic = new GuiSound(Resources::GetFile("bgMusic.ogg"), Resources::GetFileSize("bgMusic.ogg"));
         DEBUG_FUNCTION_LINE("Music: built-in bgMusic.ogg (%d bytes)", (int) Resources::GetFileSize("bgMusic.ogg"));
     }
+    Sounds::init();
     bgMusic->SetLoop(true);
     bgMusic->Play();
     bgMusic->SetVolume(50);

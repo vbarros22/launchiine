@@ -18,6 +18,7 @@
 #include "common/common.h"
 #include "gui/GameIcon.h"
 #include "game/Folders.h"
+#include "game/Sounds.h"
 #include "game/Updates.h"
 #include "utils/logger.h"
 #include <algorithm>
@@ -80,7 +81,6 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     this->append(&upButton);
 
     launchButton.setTrigger(&buttonATrigger);
-    launchButton.setSoundClick(buttonClickSound);
     launchButton.clicked.connect(this, &GuiIconGrid::OnLaunchClick);
     this->append(&launchButton);
 
@@ -102,7 +102,6 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     arrowLeftButton.setTrigger(&touchTrigger);
     arrowLeftButton.setTrigger(&wpadTouchTrigger);
     arrowLeftButton.setTrigger(&buttonLTrigger);
-    arrowLeftButton.setSoundClick(buttonClickSound);
     arrowLeftButton.clicked.connect(this, &GuiIconGrid::OnLeftArrowClick);
 
     append(&arrowLeftButton);
@@ -114,7 +113,6 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     arrowRightButton.setTrigger(&touchTrigger);
     arrowRightButton.setTrigger(&wpadTouchTrigger);
     arrowRightButton.setTrigger(&buttonRTrigger);
-    arrowRightButton.setSoundClick(buttonClickSound);
     arrowRightButton.clicked.connect(this, &GuiIconGrid::OnRightArrowClick);
     append(&arrowRightButton);
 
@@ -441,6 +439,7 @@ void GuiIconGrid::OnBackClick(GuiButton *button, const GuiController *controller
     if (currentFolder == 0) {
         return;
     }
+    Sounds::play(Sounds::Id::Back);
     openFolder(0);
     folderOpened(this, 0);
 }
@@ -851,6 +850,7 @@ void GuiIconGrid::changePage(int32_t delta) {
     if (newPage < 0 || newPage > lastPage) {
         return;
     }
+    Sounds::play(Sounds::Id::Page);
 
     //! keep the selection in the same slot (row/column) on the new page. If that slot is
     //! empty, take the closest title before it, then after it.
@@ -899,8 +899,10 @@ void GuiIconGrid::OnLeftClick(GuiButton *button, const GuiController *controller
     }
     uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
+        int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
+        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
     }
 }
 
@@ -920,8 +922,10 @@ void GuiIconGrid::OnRightClick(GuiButton *button, const GuiController *controlle
     }
     uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
+        int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
+        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
     }
 }
 
@@ -942,8 +946,10 @@ void GuiIconGrid::OnDownClick(GuiButton *button, const GuiController *controller
     }
     uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
+        int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
+        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
     }
 }
 
@@ -964,8 +970,10 @@ void GuiIconGrid::OnUpClick(GuiButton *button, const GuiController *controller, 
     }
     uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
+        int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
+        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
     }
 }
 
@@ -976,6 +984,7 @@ void GuiIconGrid::OnLaunchClick(GuiButton *button, const GuiController *controll
     }
     uint64_t titleId = getSelectedGame();
     if (Folders::isFolder(titleId)) {
+        Sounds::play(Sounds::Id::Folder);
         openFolder(titleId);
         folderOpened(this, titleId);
         return;
@@ -989,6 +998,7 @@ void GuiIconGrid::OnLaunchClick(GuiButton *button, const GuiController *controll
         return;
     }
     DEBUG_FUNCTION_LINE("Tried to launch %s (%016llX)", it->second->info->name.c_str(), titleId);
+    Sounds::play(Sounds::Id::Launch);
     gameLaunchClicked(this, titleId);
 }
 
@@ -1036,7 +1046,6 @@ void GuiIconGrid::OnGameTitleAdded(gameInfo *info) {
     button->setEffectGrow();
     button->setTrigger(&touchTrigger);
     button->setTrigger(&wpadTouchTrigger);
-    button->setSoundClick(buttonClickSound);
     //button->setClickable( (idx < gameList->size()) );
     //button->setSelectable( (idx < gameList->size()) );
     button->clicked.connect(this, &GuiIconGrid::OnGameButtonClick);

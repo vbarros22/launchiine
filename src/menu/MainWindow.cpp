@@ -29,6 +29,7 @@
 #include "game/Updates.h"
 #include "game/GameDb.h"
 #include "game/WiiDisplay.h"
+#include "game/Sounds.h"
 #include "gui/WPadInput.h"
 #include "TvInfoFrame.h"
 #include <coreinit/title.h>
@@ -1534,5 +1535,6 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
     }
 
     DEBUG_FUNCTION_LINE("Failed launch titleId %016llX", titleId);
+    Sounds::play(Sounds::Id::Error);
     return false;
 }

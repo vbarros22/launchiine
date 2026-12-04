@@ -81,6 +81,23 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
+### Music and sounds
+- **Music:** put your own `music.mp3`, `music.ogg` or `music.wav` in `sd:/wiiu/launchiine/`. It loops while the menu is open (keep it small, a few MB: it is loaded completely).
+- **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/sounds/` (`.wav`, `.mp3` or `.ogg`, at most 2 MB each):
+
+| File | Plays when |
+|---|---|
+| `select` | the selection moves |
+| `page` | the page changes |
+| `folder` | a folder opens |
+| `back` | a folder closes / a dialog is cancelled |
+| `launch` | a title is started |
+| `menu` | a dialog opens |
+| `open` | a dialog option is chosen |
+| `error` | something didn't work |
+
+- **Games:** like the Wii U Menu, a game starts with its own boot image and boot sound.
+
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `names.txt` – cached title names (rebuilt automatically)

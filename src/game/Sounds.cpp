@@ -1,0 +1,57 @@
+#include "Sounds.h"
+#include "resources/Resources.h"
+#include "utils/logger.h"
+#include <gui/GuiSound.h>
+#include <string>
+#include <sys/stat.h>
+
+namespace {
+    constexpr const char *NAMES[] = {"select", "page", "open", "folder", "back", "launch", "menu", "error"};
+    constexpr const char *USER_DIR = "fs:/vol/external01/wiiu/launchiine/sounds/";
+    //! a sound effect is short; a big file would only eat memory (it is loaded completely)
+    constexpr off_t MAX_USER_SIZE = 2 * 1024 * 1024;
+
+    GuiSound *sounds[(int) Sounds::Id::Count] = {};
+    bool loaded                                = false;
+} // namespace
+
+namespace Sounds {
+    void init() {
+        if (loaded) {
+            return;
+        }
+        loaded    = true;
+        int users = 0;
+        for (int i = 0; i < (int) Id::Count; i++) {
+            for (const char *ext : {".wav", ".mp3", ".ogg"}) {
+                std::string path = std::string(USER_DIR) + NAMES[i] + ext;
+                struct stat st {};
+                if (stat(path.c_str(), &st) != 0 || st.st_size <= 0) {
+                    continue;
+                }
+                if (st.st_size > MAX_USER_SIZE) {
+                    DEBUG_FUNCTION_LINE("Sound %s: %d bytes, too big (max %d), using the built-in one", path.c_str(), (int) st.st_size, (int) MAX_USER_SIZE);
+                    break;
+                }
+                sounds[i] = new GuiSound(path.c_str());
+                users++;
+                break;
+            }
+            if (sounds[i] == nullptr) {
+                std::string builtIn = std::string("sfx_") + NAMES[i] + ".wav";
+                sounds[i]           = Resources::GetSound(builtIn.c_str());
+            }
+        }
+        DEBUG_FUNCTION_LINE("Sounds: %d of %d from the SD card", users, (int) Id::Count);
+    }
+
+    void play(Id id) {
+        if (!loaded) {
+            init();
+        }
+        GuiSound *sound = sounds[(int) id];
+        if (sound != nullptr) {
+            sound->Play();
+        }
+    }
+} // namespace Sounds

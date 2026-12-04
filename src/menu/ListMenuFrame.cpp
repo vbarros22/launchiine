@@ -1,4 +1,5 @@
 #include "ListMenuFrame.h"
+#include "game/Sounds.h"
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include <algorithm>
@@ -111,6 +112,7 @@ ListMenuFrame::ListMenuFrame(int32_t w, int32_t h, const std::string &title, con
     append(&cancelButton);
 
     select(initialSelection);
+    Sounds::play(Sounds::Id::Menu);
 }
 
 ListMenuFrame::~ListMenuFrame() {
@@ -172,7 +174,11 @@ void ListMenuFrame::OnOptionClick(GuiButton *button, const GuiController *contro
 }
 
 void ListMenuFrame::OnMove(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
+    int32_t before = selected;
     select(button == &upButton ? selected - 1 : selected + 1);
+    if (selected != before) {
+        Sounds::play(Sounds::Id::Select);
+    }
 }
 
 void ListMenuFrame::OnConfirm(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
@@ -184,6 +190,7 @@ void ListMenuFrame::OnConfirm(GuiButton *button, const GuiController *controller
         return;
     }
     done = true;
+    Sounds::play(Sounds::Id::Open);
     optionChosen(this, selected);
 }
 
@@ -192,5 +199,6 @@ void ListMenuFrame::OnCancel(GuiButton *button, const GuiController *controller,
         return;
     }
     done = true;
+    Sounds::play(Sounds::Id::Back);
     cancelled(this);
 }
