@@ -25,7 +25,7 @@
 namespace {
     constexpr const char *DIR_PATH     = "fs:/vol/external01/wiiu/launchiine";
     constexpr const char *COVER_DIR    = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb6.txt";
+    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb7.txt";
     constexpr const char *MANUAL_ZIP   = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
     constexpr const char *DB_URL       = "http://www.gametdb.com/wiiutdb.zip?LANG=";
     constexpr const char *COVER_URL    = "http://art.gametdb.com/wiiu/";
@@ -636,6 +636,16 @@ namespace {
             size_t en        = game.find("<locale lang=\"EN\">");
             std::string name = en == std::string::npos ? "" : tagText(game, "title", en, game.find("</locale>", en));
             if (name.empty()) {
+                //! games released only in Japan have no English title: the game's main name
+                size_t a = game.find("name=\"");
+                if (a != std::string::npos) {
+                    size_t b = game.find('"', a + 6);
+                    if (b != std::string::npos) {
+                        name = game.substr(a + 6, b - a - 6);
+                    }
+                }
+            }
+            if (name.empty()) {
                 return;
             }
             auto words = matchWords(name);
@@ -656,6 +666,9 @@ namespace {
                 w.rank       = rank;
                 w.title      = name;
                 w.info       = readGame(game, 0, end, "<locale lang=\"EN\">");
+                if (w.info.title.empty()) {
+                    w.info.title = name;
+                }
                 w.info.tdbId = "wii/" + tdbId;
             }
         });

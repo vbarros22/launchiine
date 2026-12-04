@@ -1537,9 +1537,17 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         DEBUG_FUNCTION_LINE("Launching %016llX", titleId);
         //! NoSplash: our splash screen already shows the boot image and plays the boot sound
         //! (SYSLaunchTitle showed the system's white loading screen and the intro a second time)
-        //! like the Wii U Menu: the system shows the game's boot image (with its animation)
-        //! and plays the whole boot sound while the game loads
-        SYSLaunchTitle(titleId);
+        char titlePath[sizeof(titleInfo.path) + 1] = {};
+        memcpy(titlePath, titleInfo.path, sizeof(titleInfo.path));
+        if (WiiDisplay::isWiiTitle(titleId, (uint32_t) titleInfo.appType, titlePath)) {
+            //! Wii VC titles and injects (also GameCube via Nintendont) don't start this way
+            //! ("The software could not be started"): no system intro for them
+            _SYSLaunchTitleWithStdArgsInNoSplash(titleId, nullptr);
+        } else {
+            //! like the Wii U Menu: the system shows the game's boot image (with its
+            //! animation) and plays the whole boot sound while the game loads
+            SYSLaunchTitle(titleId);
+        }
         return true;
     }
 
