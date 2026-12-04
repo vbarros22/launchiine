@@ -25,12 +25,12 @@
 namespace {
     constexpr const char *DIR_PATH     = "fs:/vol/external01/wiiu/launchiine";
     constexpr const char *COVER_DIR    = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb5.txt";
+    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb6.txt";
     constexpr const char *MANUAL_ZIP   = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
     constexpr const char *DB_URL       = "http://www.gametdb.com/wiiutdb.zip?LANG=";
     constexpr const char *COVER_URL    = "http://art.gametdb.com/wiiu/";
     //! Wii and GameCube games, for injects (Virtual Console titles made from a Wii/GC game)
-    constexpr const char *WII_DB_URL    = "http://www.gametdb.com/wiitdb.zip?LANG=EN";
+    constexpr const char *WII_DB_URL    = "http://www.gametdb.com/wiitdb.zip?LANG=EN&FALLBACK=TRUE&WIIWARE=TRUE&GAMECUBE=TRUE";
     constexpr const char *WII_COVER_URL = "http://art.gametdb.com/wii/";
     //! the database changes slowly; look again for missing games after a week
     constexpr int64_t RECHECK_SECONDS = 7 * 24 * 60 * 60;
@@ -549,7 +549,7 @@ namespace {
         static const std::map<std::string, std::string> same = {{"zero", "0"}, {"one", "1"}, {"two", "2"}, {"three", "3"}, {"ii", "2"}, {"iii", "3"}, {"iv", "4"}, {"vi", "6"}, {"vii", "7"}, {"viii", "8"}};
         std::vector<std::string> words;
         for (auto &w : nameWords(name)) {
-            if (w == "the") {
+            if (w == "the" || w == "and" || w == "of" || w == "an") {
                 continue;
             }
             auto it = same.find(w);
@@ -585,7 +585,7 @@ namespace {
     //! injects: their product code is the one of the Wii U title they were built from, so
     //! they are found by name in the Wii / GameCube database (GameCube games are in it too)
     void matchWiiByName(std::map<std::string, GameDb::Info> &out) {
-        constexpr float MIN_SCORE = 0.6f;
+        constexpr float MIN_SCORE = 0.75f;
         struct Wanted {
             std::string key, name;
             std::vector<std::string> words;

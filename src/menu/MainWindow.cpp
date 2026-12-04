@@ -1454,7 +1454,9 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         }
         ACPAssignTitlePatch(&titleInfo);
         DEBUG_FUNCTION_LINE("Launching %016llX", titleId);
-        _SYSLaunchTitleWithStdArgsInNoSplash(titleId, nullptr);
+        //! like the Wii U Menu: with the title's boot image and boot sound (the NoSplash
+        //! variant skipped the intro of every game)
+        SYSLaunchTitle(titleId);
         return true;
     }
 
