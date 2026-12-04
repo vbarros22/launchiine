@@ -62,6 +62,13 @@ Application::Application()
     for (auto *path : userMusic) {
         struct stat st {};
         if (stat(path, &st) == 0 && st.st_size > 0) {
+            //! a big file froze the console with a continuous buzz (decoded while the
+            //! GameTDB covers were downloaded): only up to MAX_MUSIC_SIZE
+            constexpr off_t MAX_MUSIC_SIZE = 5 * 1024 * 1024;
+            if (st.st_size > MAX_MUSIC_SIZE) {
+                DEBUG_FUNCTION_LINE("Music: %s is %d bytes, more than %d, not played", path, (int) st.st_size, (int) MAX_MUSIC_SIZE);
+                continue;
+            }
             bgMusic = new GuiSound(path);
             DEBUG_FUNCTION_LINE("Music: %s (%d bytes)", path, (int) st.st_size);
             break;
