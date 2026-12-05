@@ -179,16 +179,7 @@ bool Application::procUI() {
         }
         case PROCUI_STATUS_RELEASE_FOREGROUND: {
             DEBUG_FUNCTION_LINE("PROCUI_STATUS_RELEASE_FOREGROUND");
-            if (video != nullptr && mainWindow != nullptr && mainWindow->isLaunching()) {
-                //! a game starts: like the Wii U Menu, the last menu frame stays on the screens
-                //! while the game loads (deleting the video shut GX2 down, and the system showed
-                //! its white loading screen instead). The video is left to the process exit.
-                DEBUG_FUNCTION_LINE("Launching: keeping the last frame on the screens");
-                keptVideo = video;
-                video     = nullptr;
-                libgui_memoryRelease();
-                ProcUIDrawDoneRelease();
-            } else if (video != nullptr) {
+            if (video != nullptr) {
                 // we can turn ofF the screen but we don't need to and it will display the last image
                 video->tvEnable(true);
                 video->drcEnable(true);

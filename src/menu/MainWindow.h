@@ -118,11 +118,6 @@ public:
 
     void process();
 
-    //! a title is being started (the process is about to exit)
-    bool isLaunching() const {
-        return launchInProgress;
-    }
-
     bool isKeyboardOpen() const;
 
     bool isInputBlocked() const {
