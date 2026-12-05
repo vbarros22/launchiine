@@ -3,7 +3,7 @@
 A Wii U Menu replacement for [Aroma](https://aroma.foryour.cafe/), based on [launchiine by Maschell](https://github.com/wiiu-env/launchiine).
 The original was published as an unfinished work in progress; this fork picks it up and makes it usable day to day.
 
-> **Beta.** It has been tested on one console with ~190 titles (Wii U games, Virtual Console, Wii injects and 30+ homebrew apps).
+> **Beta.** It has been tested on one console with ~190 titles (Wii U games, Virtual Console, Wii and GameCube injects and 30+ homebrew apps).
 > Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
 ### Screenshots
@@ -37,7 +37,10 @@ The original was published as an unfinished work in progress; this fork picks it
 **Works like a day-to-day menu**
 - **Stability:** fixed the random freezes and crashes (threading in the icon loader, GPU commands sent from a second thread,
   GUI objects deleted on another thread, file reads overwriting neighbouring memory, a hang on exit).
-- **Gamepad and touch controls:** D-pad / left stick / touch to select, A or a tap on the selected icon to start, L/R to change pages.
+- **Every controller:** GamePad (buttons and touch), Wii U Pro Controller, Classic Controller and Wii Remote (with or without Nunchuk, pointer on the TV) – they control the grid wherever it is. The keyboard (search, folder names) works with them too. See [Controls](#controls).
+- **Wii and GameCube games:** Wii Virtual Console titles and injects (also GameCube through Nintendont) ask for the display option before they start, like the Wii U Menu; GameCube injects get high quality covers and info from GameTDB.
+- **Games start with their own intro** (boot image and sound), like in the Wii U Menu.
+- **Menu sounds** (own ones, each replaceable) and your own background music – see [Music and sounds](#music-and-sounds).
 - **Alphabetical order** by full name, system apps first.
 - **Folders:** fixed *System* and *Homebrew* folders plus your own folders (create, move titles, rename, delete, change color).
 - **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
@@ -122,10 +125,15 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - The GamePad's Quick Start Menu and external storage handling rely on Aroma's [AutobootModule](https://github.com/wiiu-env/AutobootModule)
   (use a 2024 or newer Aroma, older versions had problems with the Quick Start Menu).
 - No Wara Wara Plaza; the TV shows the selected game's info instead.
-- Some games have no cover or description on GameTDB, especially eShop titles. Virtual Console injects
-  are looked up by name in GameTDB's Wii / GameCube database, which does not find all of them yet.
-- No menu music or splash sound from the original menu.
+- Some games have no cover or description on GameTDB, especially eShop titles. Wii / GameCube injects
+  are looked up by their name, so a name far from the GameTDB title is not found.
+- The Wii U Menu's own music and sounds are not included (no Nintendo files) – you can add your own.
+- Starting a Wii U game shows the system's loading screen before the game's intro.
+- More than 300 titles: there is no limit in the code, but it hasn't been tested with that many yet.
 - Leaving System Settings or Wii titles reboots the system and Aroma has to load again; that takes a moment, like with the original menu.
+
+### Roadmap
+Planned and requested features are in [ROADMAP.md](ROADMAP.md).
 
 ### Reporting problems
 Launchiine logs over the network (UDP port 4405, the usual Aroma logging). Please attach the log when reporting a freeze.
