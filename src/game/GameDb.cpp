@@ -25,7 +25,7 @@
 namespace {
     constexpr const char *DIR_PATH     = "fs:/vol/external01/wiiu/launchiine";
     constexpr const char *COVER_DIR    = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb7.txt";
+    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb8.txt";
     constexpr const char *MANUAL_ZIP   = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
     constexpr const char *DB_URL       = "http://www.gametdb.com/wiiutdb.zip?LANG=";
     constexpr const char *COVER_URL    = "http://art.gametdb.com/wiiu/";
@@ -598,7 +598,13 @@ namespace {
         for (auto &w : a) {
             common += std::find(b.begin(), b.end(), w) != b.end();
         }
-        return (float) common / (float) std::max(a.size(), b.size());
+        float score = (float) common / (float) std::max(a.size(), b.size());
+        //! every word of the inject's name in the database title ("Winning Eleven 6 Final
+        //! Evolution" in "World Soccer Winning Eleven 6 Final Evolution"): good enough
+        if (common == (int) a.size() && a.size() >= 3) {
+            score = std::max(score, 0.8f);
+        }
+        return score;
     }
 
     //! injects: their product code is the one of the Wii U title they were built from, so
