@@ -19,9 +19,10 @@
 //!  - the TV is rendered at the console's output resolution (1080p when set), while the
 //!    layout stays in 1280x720 units (scale factors), so everything is drawn sharper
 //!  - the TV buffers fall back to MEM2 when they do not fit in MEM1 anymore
+#include <gui/video/CVideo.h>
+
 #include "utils/utils.h"
 #include <gui/memory.h>
-#include <gui/video/CVideo.h>
 #include <gui/video/shaders/ColorShader.h>
 #include <gui/video/shaders/FXAAShader.h>
 #include <gui/video/shaders/Shader3D.h>
