@@ -72,6 +72,8 @@ private:
 
     GuiSound *bgMusic;
     CVideo *video;
+    //! the video of the last frame shown while a game loads; never deleted
+    CVideo *keptVideo = nullptr;
     MainWindow *mainWindow;
     FreeTypeGX *fontSystem;
     GuiController *controller[5]{};
