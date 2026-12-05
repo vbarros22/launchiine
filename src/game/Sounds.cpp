@@ -6,13 +6,13 @@
 #include <sys/stat.h>
 
 namespace {
-    constexpr const char *NAMES[] = {"select", "page", "open", "folder", "back", "launch", "menu", "error"};
+    constexpr const char *NAMES[]  = {"select", "page", "open", "folder", "back", "launch", "menu", "error"};
     constexpr const char *USER_DIR = "fs:/vol/external01/wiiu/launchiine/sounds/";
     //! a sound effect is short; a big file would only eat memory (it is loaded completely)
     constexpr off_t MAX_USER_SIZE = 2 * 1024 * 1024;
 
     GuiSound *sounds[(int) Sounds::Id::Count] = {};
-    bool loaded                                = false;
+    bool loaded                               = false;
 } // namespace
 
 namespace Sounds {

@@ -12,8 +12,8 @@
 #include <sys/stat.h>
 
 namespace {
-    constexpr const char *SETTINGS_DIR = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *CHOICES_FILE = "fs:/vol/external01/wiiu/launchiine/wiidisplay.txt";
+    constexpr const char *SETTINGS_DIR      = "fs:/vol/external01/wiiu/launchiine";
+    constexpr const char *CHOICES_FILE      = "fs:/vol/external01/wiiu/launchiine/wiidisplay.txt";
     constexpr uint32_t META_XML_BUFFER_SIZE = 0x4000;
 
     //! values of the compat library's screen type

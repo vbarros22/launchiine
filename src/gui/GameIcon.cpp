@@ -159,7 +159,7 @@ bool GameIcon::checkRayIntersection(const glm::vec3 &rayOrigin, const glm::vec3 
 namespace {
     //! Light theme tile, shared by every icon. The textures are 256 px and the icon model
     //! (about +-0.93) covers the middle ~164 px, so the quad is the icon scaled by this:
-    constexpr float cfTileScale = 1.45f;
+    constexpr float cfTileScale       = 1.45f;
     GuiImageData *tileData            = nullptr;
     GuiImageData *tileSelectedData    = nullptr;
     GuiImageData *tileSelectedOverlay = nullptr;

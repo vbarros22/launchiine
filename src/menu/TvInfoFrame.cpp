@@ -145,11 +145,11 @@ void TvInfoFrame::showTitle(uint64_t id, const std::string &titleName, const std
     if (id == titleId && dbId == gameDbId && titleIcon == icon && titleName == name) {
         return;
     }
-    bool sameTitle   = id == titleId && dbId == gameDbId;
-    titleId          = id;
-    name             = titleName;
-    gameDbId         = dbId;
-    icon             = titleIcon;
+    bool sameTitle = id == titleId && dbId == gameDbId;
+    titleId        = id;
+    name           = titleName;
+    gameDbId       = dbId;
+    icon           = titleIcon;
     if (!sameTitle) {
         framesSinceShown = 0;
         coverLoaded      = false;

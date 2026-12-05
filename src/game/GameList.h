@@ -2,10 +2,10 @@
 #define GAME_LIST_H_
 
 #include <atomic>
-#include <cstdio>
-#include <deque>
 #include <coreinit/cache.h>
 #include <coreinit/mcp.h>
+#include <cstdio>
+#include <deque>
 #include <gui/GuiImageData.h>
 #include <gui/sigslot.h>
 #include <mutex>
@@ -16,8 +16,8 @@
 typedef struct _gameInfo {
     uint64_t titleId;
     MCPAppType appType;
-    std::string name;     // short name, shown in the menu
-    std::string longName; // full name, only used for search ("The Legend of Zelda: ...")
+    std::string name;        // short name, shown in the menu
+    std::string longName;    // full name, only used for search ("The Legend of Zelda: ...")
     std::string productCode; // "WUP-P-ALZE/0001": product code / company code (GameTDB id "ALZE01")
     std::string gamePath;
     GuiImageData *imageData;

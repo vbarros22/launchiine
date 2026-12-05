@@ -16,18 +16,18 @@
  ****************************************************************************/
 #include "Application.h"
 #include "common/common.h"
-#include "gui/GameIcon.h"
 #include "game/Folders.h"
 #include "game/Sounds.h"
 #include "game/Updates.h"
+#include "gui/GameIcon.h"
 #include "utils/logger.h"
 #include <algorithm>
-#include <set>
 #include <coreinit/cache.h>
 #include <gui/GuiController.h>
 #include <gui/GuiIconGrid.h>
 #include <gui/video/CVideo.h>
 #include <map>
+#include <set>
 
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
@@ -136,8 +136,8 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     const char *bubbleFiles[5] = {"bubbleLeft.png", "bubbleMid.png", "bubbleRight.png", "bubblePointerDown.png", "bubblePointerUp.png"};
     GuiImage **bubbleImages[5] = {&bubbleLeft, &bubbleMid, &bubbleRight, &bubblePtrDown, &bubblePtrUp};
     for (int i = 0; i < 5; i++) {
-        bubbleData[i]     = Resources::GetImageData(bubbleFiles[i]);
-        *bubbleImages[i]  = new GuiImage(bubbleData[i]);
+        bubbleData[i]    = Resources::GetImageData(bubbleFiles[i]);
+        *bubbleImages[i] = new GuiImage(bubbleData[i]);
         (*bubbleImages[i])->setParent(this);
         (*bubbleImages[i])->setScale(1.0f / 1.5f);
     }
@@ -965,8 +965,8 @@ void GuiIconGrid::OnLaunchClick(GuiButton *button, const GuiController *controll
         return;
     }
     containerMutex.lock();
-    auto it          = gameInfoContainers.find(titleId);
-    bool valid       = it != gameInfoContainers.end() && it->second->info != nullptr;
+    auto it    = gameInfoContainers.find(titleId);
+    bool valid = it != gameInfoContainers.end() && it->second->info != nullptr;
     containerMutex.unlock();
     if (!valid) {
         DEBUG_FUNCTION_LINE("Nothing selected (%016llX), ignoring launch", titleId);
@@ -1400,20 +1400,20 @@ void GuiIconGrid::drawNameBubble(CVideo *pVideo) {
     constexpr float PADDING   = 28.0f;
     constexpr float TIP_DIST  = 87.0f;
     constexpr float BODY_DIST = TIP_DIST + 49.0f;
-    float textW = std::min(bubbleText.getTextWidth(), 700);
-    float bodyW = std::max(textW + PADDING * 2.0f, 120.0f);
-    bool below  = cy > 150.0f; // top row: no room above
-    float bodyX = std::max(-halfW + bodyW * 0.5f + 8.0f, std::min(halfW - bodyW * 0.5f - 8.0f, cx));
-    float bodyY = below ? cy - BODY_DIST : cy + BODY_DIST;
-    float left  = bodyX - bodyW * 0.5f;
-    float right = bodyX + bodyW * 0.5f;
+    float textW               = std::min(bubbleText.getTextWidth(), 700);
+    float bodyW               = std::max(textW + PADDING * 2.0f, 120.0f);
+    bool below                = cy > 150.0f; // top row: no room above
+    float bodyX               = std::max(-halfW + bodyW * 0.5f + 8.0f, std::min(halfW - bodyW * 0.5f - 8.0f, cx));
+    float bodyY               = below ? cy - BODY_DIST : cy + BODY_DIST;
+    float left                = bodyX - bodyW * 0.5f;
+    float right               = bodyX + bodyW * 0.5f;
 
     bubbleLeft->setPosition(left + 10.0f, bodyY);
     bubbleRight->setPosition(right - 10.0f, bodyY);
     bubbleMid->setScaleX((bodyW - RADIUS * 2.0f + 2.0f) / bubbleMid->getWidth());
     bubbleMid->setPosition(bodyX, bodyY);
-    float ptrX       = std::max(left + 40.0f, std::min(right - 40.0f, cx));
-    GuiImage *ptr    = below ? bubblePtrUp : bubblePtrDown;
+    float ptrX    = std::max(left + 40.0f, std::min(right - 40.0f, cx));
+    GuiImage *ptr = below ? bubblePtrUp : bubblePtrDown;
     ptr->setPosition(ptrX, below ? bodyY + BODY_H * 0.5f + 7.0f : bodyY - BODY_H * 0.5f - 7.0f);
     bubbleText.setPosition(bodyX, bodyY);
 

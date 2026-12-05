@@ -49,8 +49,8 @@ bool sanitizeTga(const uint8_t *in, uint32_t inSize, std::vector<uint8_t> &out) 
     hdr[16]      = 32;
     hdr[17]      = (descriptor & 0x30) | 8; // keep the origin, 8 alpha bits
 
-    uint8_t *dst   = out.data() + 18;
-    auto putPixel  = [&](const uint8_t *src) {
+    uint8_t *dst  = out.data() + 18;
+    auto putPixel = [&](const uint8_t *src) {
         dst[0] = src[0]; // B
         dst[1] = src[1]; // G
         dst[2] = src[2]; // R

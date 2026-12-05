@@ -129,8 +129,8 @@ private:
     GuiSound *buttonClickSound;
 
     GuiText gameTitle;
-    GuiText updateNotice; // "Update available" under the selected title
-    GuiText bubbleText;   // name of the selected title, in the bubble
+    GuiText updateNotice;  // "Update available" under the selected title
+    GuiText bubbleText;    // name of the selected title, in the bubble
     GuiText folderBarText; // inside a folder: its name (or a message) in the bottom bar
     GuiTrigger touchTrigger;
     GuiTrigger wpadTouchTrigger;
@@ -186,8 +186,8 @@ private:
     int32_t offsetForTitleId(uint64_t titleId);
 
 
-    int32_t curPage = 0;
-    uint32_t pageCount = 1;
+    int32_t curPage                 = 0;
+    uint32_t pageCount              = 1;
     GuiImageData *pageDotData       = nullptr;
     GuiImageData *pageDotActiveData = nullptr;
     GuiImage *pageDot               = nullptr;
@@ -198,7 +198,7 @@ private:
     int32_t currentLeftPosition;
     int32_t targetLeftPosition;
     uint32_t gameLaunchTimer;
-    bool bUpdatePositions         = false;
+    bool bUpdatePositions = false;
 
     class GameInfoContainer {
     public:
@@ -255,11 +255,11 @@ private:
     //! name bubble above (top row: below) the selected icon, like the Wii U Menu
     void drawNameBubble(CVideo *pVideo);
     GuiImageData *bubbleData[5] = {};
-    GuiImage *bubbleLeft     = nullptr;
-    GuiImage *bubbleMid      = nullptr;
-    GuiImage *bubbleRight    = nullptr;
-    GuiImage *bubblePtrDown  = nullptr;
-    GuiImage *bubblePtrUp    = nullptr;
+    GuiImage *bubbleLeft        = nullptr;
+    GuiImage *bubbleMid         = nullptr;
+    GuiImage *bubbleRight       = nullptr;
+    GuiImage *bubblePtrDown     = nullptr;
+    GuiImage *bubblePtrUp       = nullptr;
     std::string bubbleName;      // what the bubble should show
     std::string bubbleShownName; // what bubbleText holds
 
@@ -267,9 +267,9 @@ private:
     void setUpdateBadge(GameInfoContainer *container, bool show);
 
     GuiImageData *updateBadgeData = nullptr;
-    uint32_t updatesSeen = 0;
-    bool noticeShown     = false;
-    bool messageShown    = false;
+    uint32_t updatesSeen          = 0;
+    bool noticeShown              = false;
+    bool messageShown             = false;
 
     std::recursive_mutex positionMutex;
     std::recursive_mutex containerMutex;

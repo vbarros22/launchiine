@@ -49,7 +49,9 @@ namespace GameDb {
         std::vector<uint16_t> pixels;
     };
 
-    enum class CoverState { Pending, Ready, None };
+    enum class CoverState { Pending,
+                            Ready,
+                            None };
     //! Ready: the cover is in memory. Pending: the worker loads it (from the SD card or
     //! GameTDB), ask again in the next frames. None: the game has no cover. Render thread.
     CoverState getCover(const std::string &id, std::shared_ptr<const Cover> &out);

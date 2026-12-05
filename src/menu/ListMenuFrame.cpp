@@ -6,16 +6,16 @@
 
 namespace {
     //! layout units; the textures are 1.5x for 1080p
-    constexpr float TEX_SCALE   = 1.0f / 1.5f;
-    constexpr int32_t ROW_W     = 560;
-    constexpr int32_t ROW_H     = 62;
-    constexpr int32_t ROW_GAP   = 14;
-    constexpr int32_t MAX_ROWS  = 6; // more than that does not fit, the list scrolls with the selection
-    constexpr int32_t HEADER_H  = 64;
-    constexpr int32_t BOTTOM_H  = 40;
-    constexpr int32_t BACK_H    = 56;
-    constexpr int32_t PADDING   = 24;
-    constexpr int32_t BACK_GAP  = 30;
+    constexpr float TEX_SCALE  = 1.0f / 1.5f;
+    constexpr int32_t ROW_W    = 560;
+    constexpr int32_t ROW_H    = 62;
+    constexpr int32_t ROW_GAP  = 14;
+    constexpr int32_t MAX_ROWS = 6; // more than that does not fit, the list scrolls with the selection
+    constexpr int32_t HEADER_H = 64;
+    constexpr int32_t BOTTOM_H = 40;
+    constexpr int32_t BACK_H   = 56;
+    constexpr int32_t PADDING  = 24;
+    constexpr int32_t BACK_GAP = 30;
 
     GX2Color rgba(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
         GX2Color c;
