@@ -2,11 +2,33 @@
 Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
 ### Installation
-Extract `launchiine-v0.3.1.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
-Coming from v0.2.1: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
+Extract `launchiine-v0.3.2.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
+Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
 
-## What's new since v0.2.1
-v0.3.1 includes everything from v0.3 – this is the full list of changes since v0.2.1.
+## New in v0.3.2
+### Wii and GameCube games
+- **Display option like the Wii U Menu:** Wii Virtual Console titles and injects (also GameCube games through Nintendont) ask how to play before they start – GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
+- **Covers and info for injects:** GameCube games are found on GameTDB now (the database is downloaded with GameCube and WiiWare games), with high quality covers; names are compared word by word, so small differences ("Zero" / "0", roman numbers, missing words) don't matter.
+
+### Pro Controller, Classic Controller and Wii Remote
+- **Wii U Pro Controller and Classic Controller:** all buttons and both sticks work, everywhere – the grid, folders, dialogs, the keyboard.
+- **Wii Remote** (with or without Nunchuk), buttons like in the Wii U Menu: 1 switches the screens, 2 moves a title / creates a folder, - and + change the page, HOME opens the menu. The pointer works on the TV (new pointer graphics).
+- The wireless controllers control the grid wherever it is (GamePad or TV).
+- The **keyboard** (search, folder names) can be used with the controller that opened it, on the TV; B closes it.
+- **Folder settings** are in the ZL menu inside a folder, for controllers that can't tap the wrench.
+- No button hints on screen anymore, like in the Wii U Menu – the switch button shows its button (X, or 1 for the Wii Remote). The controls are in the README.
+
+### Sounds and starting games
+- **Menu sounds:** own, synthesized sounds for moving the selection, changing pages, folders, dialogs. Each one can be replaced with your own file in `sd:/wiiu/launchiine/sounds/`.
+- **Your own music:** `music.mp3`, `music.ogg` or `music.wav` (up to 5 MB) in `sd:/wiiu/launchiine/`.
+- **Games start with their own intro** like in the Wii U Menu: boot image with its animation and the boot sound.
+
+### Fixes
+- On the TV the folder bar stayed on screen, folders opened and closed again with the Pro Controller, a moved title stayed outside its folder and the Homebrew folder looked empty – all fixed.
+- X (switch screens) always brings the game info back to the TV; the ZR mirror mode is gone.
+- The Wii / GameCube database download is no longer cut off after 2 minutes.
+
+## Changes in v0.3 / v0.3.1 (since v0.2.1)
 
 ### Looks like the Wii U Menu
 All graphics are new drawings, no Nintendo files are included.
@@ -25,11 +47,10 @@ All graphics are new drawings, no Nintendo files are included.
 - eShop games are found by their short GameTDB id; Virtual Console injects are looked up by name.
 - Homebrew, system apps and games without a cover show their icon instead.
 - Smooth: the background and texts are drawn once and reused, no stutter while browsing or changing pages.
-- **ZR** switches the TV between game info and the mirrored icon grid.
 
 ### Switch screens (new)
 - **X** or the new button in the top right corner swaps the screens like the Wii U Menu: the icon grid on the TV and the game info on the GamePad – for playing with a Pro Controller or Wii Remote.
-- The choice (and the ZR choice) is remembered across restarts.
+- The choice is remembered across restarts.
 
 ### New features
 - **User folders:** create your own folders, move titles in and out with Y, rename, delete and **change the folder color**. The fixed *System* and *Homebrew* folders stay.
@@ -56,9 +77,10 @@ All graphics are new drawings, no Nintendo files are included.
 - Names cached on the SD card; opens on the last started title; names in the console language.
 
 ### Known limitations
-- No splash screen sound, no menu music from the original menu.
+- The Wii U Menu's own music and sounds are not included (no Nintendo files) – you can add your own.
+- Starting a Wii U game shows the system's loading screen before the game's intro.
 - No Wara Wara Plaza.
-- Some games have no cover or description on GameTDB; not every Virtual Console inject is found yet (e.g. some GameCube injects).
+- Some games have no cover or description on GameTDB; injects are found by their name, so a name far from the GameTDB title is not found.
 - Updates are only announced, not downloaded.
 
 Tested on a Wii U with the latest system update and the latest Aroma (November 2026), also together with Pretendo Network / Inkay.

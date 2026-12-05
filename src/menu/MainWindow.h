@@ -155,16 +155,6 @@ private:
     bool askWiiDisplay(uint64_t titleId);
     void startLaunch(uint64_t titleId);
 
-    //! the game's boot sound with the splash screen, like the Wii U Menu
-    void playBootSound(gameInfo *info);
-    static constexpr uint32_t BOOT_SOUND_MAX_MS = 2500;
-    std::vector<uint8_t> bootSoundWav;
-    GuiSound *bootSound            = nullptr; // never deleted: the process exits with it
-    uint32_t bootSoundMs           = 0;
-    OSTime bootSoundStart          = 0;
-    GuiElement *pendingLaunchElement = nullptr;
-    gameInfo *pendingLaunchInfo    = nullptr;
-    OSTime pendingLaunchAt         = 0;
 
 public:
     //! set by the Application: fades out the menu music

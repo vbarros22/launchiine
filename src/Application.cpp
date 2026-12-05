@@ -311,10 +311,6 @@ void Application::executeThread() {
         AsyncExecutor::processDeletes();
 
         //! heartbeat: tells a frozen render thread apart from a stuck loader in the logs
-        if (renderedFrames == 180 && bgMusic != nullptr) {
-            //! diagnostics: does the sound system run in the Wii U Menu's place?
-            DEBUG_FUNCTION_LINE("Music playing: %d", bgMusic->IsPlaying());
-        }
         if (++renderedFrames % 30 == 0) {
             DEBUG_FUNCTION_LINE_VERBOSE("render thread alive, frame %u", renderedFrames);
         }

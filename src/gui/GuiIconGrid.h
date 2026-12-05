@@ -245,7 +245,6 @@ private:
     std::string folderBarShown;
     bool folderBarVisible = true;
     void applyFolderBar(bool inFolder);
-    void logLayout(const char *why);
     void OnFolderWrenchClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
 
     //! folder names on the folder icons and the update badges; drawn on top of the icons

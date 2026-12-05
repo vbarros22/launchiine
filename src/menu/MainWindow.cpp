@@ -273,66 +273,7 @@ void MainWindow::updateEffects() {
     }
 }
 
-void MainWindow::playBootSound(gameInfo *info) {
-    //! bootSound.btsnd: 8 byte header, then 16 bit big endian stereo PCM at 48 kHz. It is
-    //! played as a WAV made in memory (the game's own file, read from its meta folder).
-    std::string path = metaDirectoryFor(info) + "/bootSound.btsnd";
-    std::vector<uint8_t> raw;
-    if (isHomebrewTitle(info->titleId)) {
-        if (!FSUtils::LoadFileRawFS(path.c_str(), raw)) {
-            raw.clear();
-        }
-    } else {
-        uint8_t *buffer = nullptr;
-        uint32_t size   = 0;
-        if (FSUtils::LoadFileToMem(("fs:" + path).c_str(), &buffer, &size) > 0 && buffer != nullptr) {
-            raw.assign(buffer, buffer + size);
-            free(buffer);
-        }
-    }
-    if (raw.size() <= 8 + 4) {
-        DEBUG_FUNCTION_LINE("%016llX: no boot sound", info->titleId);
-        return;
-    }
-    uint32_t dataSize = (uint32_t) (raw.size() - 8) & ~3u;
-    bootSoundWav.resize(44 + dataSize);
-    uint8_t *w   = bootSoundWav.data();
-    auto le32put = [](uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; };
-    auto le16put = [](uint8_t *p, uint16_t v) { p[0] = v; p[1] = v >> 8; };
-    memcpy(w, "RIFF", 4);
-    le32put(w + 4, 36 + dataSize);
-    memcpy(w + 8, "WAVEfmt ", 8);
-    le32put(w + 16, 16);
-    le16put(w + 20, 1);          // PCM
-    le16put(w + 22, 2);          // stereo
-    le32put(w + 24, 48000);      // sample rate
-    le32put(w + 28, 48000 * 4);  // bytes per second
-    le16put(w + 32, 4);          // block align
-    le16put(w + 34, 16);         // bits per sample
-    memcpy(w + 36, "data", 4);
-    le32put(w + 40, dataSize);
-    for (uint32_t i = 0; i < dataSize; i += 2) {
-        //! big endian -> little endian
-        w[44 + i]     = raw[8 + i + 1];
-        w[44 + i + 1] = raw[8 + i];
-    }
-    bootSoundMs    = dataSize / (48000 * 4 / 1000);
-    bootSoundStart = OSGetTime();
-    bootSound      = new GuiSound(bootSoundWav.data(), (int32_t) bootSoundWav.size());
-    bootSound->SetVolume(100);
-    bootSound->Play();
-    stopMusic(); // the menu music makes room for the game's sound
-    DEBUG_FUNCTION_LINE("%016llX: boot sound, %u ms", info->titleId, bootSoundMs);
-}
-
 void MainWindow::process() {
-    if (pendingLaunchInfo != nullptr && OSGetTime() >= pendingLaunchAt) {
-        GuiElement *element  = pendingLaunchElement;
-        gameInfo *info       = pendingLaunchInfo;
-        pendingLaunchInfo    = nullptr;
-        OnGameLaunchSplashScreenFinished(element, info, true);
-        pendingLaunchElement = nullptr;
-    }
     //! apply results of the background title loader on this (the render) thread
     gameList.pollEvents();
 
@@ -1283,7 +1224,6 @@ void MainWindow::moveTitle(uint64_t titleId, uint64_t folder) {
 }
 
 void MainWindow::refreshFolderViews(const std::vector<uint64_t> &preferred, const std::string &message) {
-    DEBUG_FUNCTION_LINE("Refresh folders: DRC grid %p, TV grid %p, grid on TV %d", currentDrcFrame, currentTvFrame, gridOnTv);
     currentDrcFrame->refreshFolders(preferred);
     if (currentTvFrame != currentDrcFrame) {
         currentTvFrame->refreshFolders(preferred);
@@ -1411,18 +1351,6 @@ void MainWindow::startLaunch(uint64_t titleID) {
 void MainWindow::OnGameLaunchSplashScreenFinished(GuiElement *element, gameInfo *info, bool launchGame) {
     if (info == nullptr) {
         return;
-    }
-    if (launchGame && bootSound != nullptr && pendingLaunchElement == nullptr) {
-        //! like the Wii U Menu: the boot sound plays over the boot image before the game takes
-        //! over (at most BOOT_SOUND_MAX_MS, so the start isn't delayed much)
-        uint32_t elapsed = (uint32_t) OSTicksToMilliseconds(OSGetTime() - bootSoundStart);
-        uint32_t wait    = std::min(bootSoundMs, BOOT_SOUND_MAX_MS);
-        if (elapsed < wait) {
-            pendingLaunchElement = element;
-            pendingLaunchInfo    = info;
-            pendingLaunchAt      = bootSoundStart + OSMillisecondsToTicks(wait);
-            return;
-        }
     }
     if (launchGame) {
         //! when a full title launch was started this process is about to exit.

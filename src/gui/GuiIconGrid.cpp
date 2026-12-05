@@ -350,30 +350,6 @@ bool GuiIconGrid::folderHasTitles(uint64_t folder) {
     return false;
 }
 
-void GuiIconGrid::logLayout(const char *why) {
-    auto layout = currentLayout();
-    std::string ids;
-    for (size_t i = 0; i < layout.size() && i < 12; i++) {
-        char buf[20];
-        snprintf(buf, sizeof(buf), " %08X", (uint32_t) layout[i]);
-        ids += buf;
-    }
-    int32_t missing = 0, noIcon = 0;
-    {
-        std::lock_guard<std::recursive_mutex> containerLock(containerMutex);
-        for (auto titleId : layout) {
-            auto it = gameInfoContainers.find(titleId);
-            if (it == gameInfoContainers.end() || it->second->button == nullptr) {
-                missing++;
-            } else if (it->second->info == nullptr || it->second->info->imageData == nullptr) {
-                noIcon++;
-            }
-        }
-    }
-    DEBUG_FUNCTION_LINE("[grid %p visible %d] %s: folder %016llX, page %d, %d entries (%d without button, %d without icon):%s%s", this, isVisible(), why, currentFolder, curPage, (int) layout.size(), missing, noIcon, ids.c_str(),
-                        layout.size() > 12 ? " ..." : "");
-}
-
 void GuiIconGrid::afterFolderChange(uint64_t preferredSelection) {
     //! a folder that became empty closes
     if (currentFolder != 0 && !folderHasTitles(currentFolder)) {
@@ -392,7 +368,6 @@ void GuiIconGrid::afterFolderChange(uint64_t preferredSelection) {
 
     int32_t offset = offsetForTitleId(selectedGame);
     curPage        = offset >= 0 ? offset / (MAX_COLS * MAX_ROWS) : 0;
-    logLayout("after folder change");
 }
 
 void GuiIconGrid::openFolder(uint64_t folder) {

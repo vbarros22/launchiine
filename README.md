@@ -1,4 +1,4 @@
-## Launchiine (community continuation, v0.3.1 beta)
+## Launchiine (community continuation, v0.3.2 beta)
 
 A Wii U Menu replacement for [Aroma](https://aroma.foryour.cafe/), based on [launchiine by Maschell](https://github.com/wiiu-env/launchiine).
 The original was published as an unfinished work in progress; this fork picks it up and makes it usable day to day.
