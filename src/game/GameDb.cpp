@@ -46,6 +46,7 @@ namespace {
     std::string coverRequest;           // the TV waits for this one
     std::deque<std::string> prefetch;   // then these
     std::set<std::string> coverMissing; // no cover on GameTDB (this run)
+    bool wiiIncomplete = false;          // the Wii / GameCube download failed
     std::atomic<uint32_t> changeCounter{0};
     std::atomic<bool> stopRequested{false};
     std::future<void> worker;
@@ -290,7 +291,11 @@ namespace {
         curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
         curl_easy_setopt(curl, CURLOPT_PROGRESSFUNCTION, onProgress);
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
-        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 120L);
+        //! the Wii / GameCube database is ~3.3 MB: no fixed limit for the whole transfer (it
+        //! cut it off at 120 s), only for a stalled one
+        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 900L);
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 512L);
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
         curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
         curl_easy_setopt(curl, CURLOPT_USERAGENT, "launchiine (Wii U)");
         CURLcode res  = curl_easy_perform(curl);
@@ -627,6 +632,7 @@ namespace {
         }
         std::string zip;
         if (!download(WII_DB_URL, zip)) {
+            wiiIncomplete = true;
             return;
         }
         int games = 0;
@@ -683,6 +689,9 @@ namespace {
             }
         }
         DEBUG_FUNCTION_LINE("GameTDB Wii/GameCube: %d of %d found by name in %d games%s", found, (int) wanted.size(), games, ok ? "" : " (database incomplete)");
+        if (!ok) {
+            wiiIncomplete = true;
+        }
     }
 
     //! Reads the games we want from one database download. The locale is the language of the
@@ -882,7 +891,11 @@ namespace {
                 for (auto &x : fresh) {
                     cached[x.first] = x.second;
                 }
-                saveCache(cached, now);
+                //! the Wii / GameCube part failed: try again at the next start
+                saveCache(cached, wiiIncomplete ? 0 : now);
+                if (wiiIncomplete) {
+                    DEBUG_FUNCTION_LINE("Wii/GameCube database incomplete, trying again at the next start");
+                }
                 std::lock_guard<std::mutex> guard(lock);
                 infos = cached;
                 changeCounter++;
