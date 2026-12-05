@@ -20,14 +20,14 @@
 #include "AccountSelectFrame.h"
 #include "KeyboardHelper.h"
 #include "ListMenuFrame.h"
-#include "game/Accounts.h"
 #include "MainDrcButtonsFrame.h"
+#include "game/Accounts.h"
 #include "game/GameList.h"
 #include "gui/GuiTitleBrowser.h"
-#include <gui/Gui.h>
 #include <future>
-#include <queue>
+#include <gui/Gui.h>
 #include <map>
+#include <queue>
 #include <vector>
 
 class CVideo;
@@ -161,7 +161,6 @@ public:
     std::function<void()> stopMusic = [] {};
 
 private:
-
     void OnGameSelectionChange(GuiTitleBrowser *element, uint64_t titleId);
 
     void connectFolderSignals();
@@ -245,8 +244,16 @@ private:
 
     AccountSelectFrame *accountFrame = nullptr;
 
-    enum class MenuKind { None, MoveTitle, FolderOptions, FolderColor, ConfirmDelete, Settings, WiiDisplay };
-    enum class KeyboardPurpose { Search, NewFolder, RenameFolder };
+    enum class MenuKind { None,
+                          MoveTitle,
+                          FolderOptions,
+                          FolderColor,
+                          ConfirmDelete,
+                          Settings,
+                          WiiDisplay };
+    enum class KeyboardPurpose { Search,
+                                 NewFolder,
+                                 RenameFolder };
     //! special destination in the "Move to" menu
     static constexpr uint64_t NEW_FOLDER = 1;
     //! actions of the folder settings menu (kept in menuDestinations)
@@ -254,18 +261,18 @@ private:
     static constexpr uint64_t FOLDER_ACTION_RENAME = 2;
     static constexpr uint64_t FOLDER_ACTION_DELETE = 3;
 
-    ListMenuFrame *listMenu          = nullptr;
-    //! TV: cover and description of the selected game (ZR switches to the icon grid)
-    class TvInfoFrame *tvInfo        = nullptr;
-    bool tvInfoEnabled               = true;
-    bool gameDbStarted               = false;
+    ListMenuFrame *listMenu = nullptr;
+    //! TV: cover and description of the selected game (X puts the icon grid on the TV instead)
+    class TvInfoFrame *tvInfo = nullptr;
+    bool tvInfoEnabled        = true;
+    bool gameDbStarted        = false;
     std::map<uint64_t, std::string> gameDbKeys; // title -> GameTDB key (games only)
-    int32_t loaderDoneFrames         = 0;
-    int64_t prefetchKey              = -1; // display order version and page of the last cover prefetch
+    int32_t loaderDoneFrames = 0;
+    int64_t prefetchKey      = -1; // display order version and page of the last cover prefetch
     void updateTvInfo(uint64_t titleId);
-    MenuKind menuKind                = MenuKind::None;
-    uint64_t menuTarget              = 0; // the title or folder the menu is about
-    uint64_t menuNeighbor            = 0; // selected after the title moved away
+    MenuKind menuKind     = MenuKind::None;
+    uint64_t menuTarget   = 0; // the title or folder the menu is about
+    uint64_t menuNeighbor = 0; // selected after the title moved away
     std::vector<uint64_t> menuDestinations;
     KeyboardPurpose keyboardPurpose  = KeyboardPurpose::Search;
     int32_t pendingKeyboardFrames    = 0; // open the keyboard after the A press is released
@@ -290,33 +297,33 @@ private:
     void saveScreenSettings();
     void setupSwapButton();
     void OnSwapButtonClicked(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
-    GuiFrame *swapFrame        = nullptr; // GamePad: round button top right
-    GuiButton *swapButton      = nullptr;
-    GuiImageData *swapData     = nullptr;
-    GuiImage *swapImage        = nullptr;
-    GuiFrame *swapTvFrame      = nullptr; // TV, while the grid is there: corner bottom right
-    GuiImageData *swapTvData   = nullptr;
-    GuiImage *swapTvImage      = nullptr;
+    GuiFrame *swapFrame      = nullptr; // GamePad: round button top right
+    GuiButton *swapButton    = nullptr;
+    GuiImageData *swapData   = nullptr;
+    GuiImage *swapImage      = nullptr;
+    GuiFrame *swapTvFrame    = nullptr; // TV, while the grid is there: corner bottom right
+    GuiImageData *swapTvData = nullptr;
+    GuiImage *swapTvImage    = nullptr;
     //! the button that switches the screens, for the controller used last (X or 1), like the
     //! Wii U Menu shows next to its switch button
-    GuiImageData *badgeData    = nullptr;
-    GuiImage *badgeImage       = nullptr;
-    GuiImage *badgeTvImage     = nullptr;
-    GuiText *badgeText         = nullptr;
-    GuiText *badgeTvText       = nullptr;
-    bool badgeWiiRemote        = false;
+    GuiImageData *badgeData = nullptr;
+    GuiImage *badgeImage    = nullptr;
+    GuiImage *badgeTvImage  = nullptr;
+    GuiText *badgeText      = nullptr;
+    GuiText *badgeTvText    = nullptr;
+    bool badgeWiiRemote     = false;
     //! controller used last: -1 GamePad, 0-3 wireless (the keyboard follows it)
-    int32_t lastWpadChannel    = -1;
+    int32_t lastWpadChannel = -1;
     //! folder open when the ZL menu was opened (it offers the folder settings)
-    uint64_t menuFolder        = 0;
+    uint64_t menuFolder = 0;
     void setBadgeController(bool wiiRemote);
     GuiFrame *makeBadge(GuiImage *&image, GuiText *&text, int32_t alignment, float x, float y);
     std::vector<GuiFrame *> badgeFrames;
     GuiTrigger swapTouchTrigger{GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH};
-    bool launchInProgress            = false;
+    bool launchInProgress = false;
     //! options of the open "Select a display option" menu (WiiDisplay::Option values)
     std::vector<int32_t> wiiDisplayOptions;
-    uint32_t inputCooldown           = 0;
+    uint32_t inputCooldown = 0;
 };
 
 #endif //_MAIN_WINDOW_H_

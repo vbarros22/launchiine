@@ -35,7 +35,7 @@ namespace {
     std::atomic<bool> stopRequested{false};
 
     struct Installed {
-        std::set<uint32_t> games;                  // lower title id of installed games
+        std::set<uint32_t> games;                   // lower title id of installed games
         std::map<uint32_t, uint16_t> updateVersion; // lower title id -> installed update version
     };
 
@@ -133,7 +133,7 @@ namespace {
             if (latest == cache.latest.end()) {
                 continue;
             }
-            auto have          = installed.updateVersion.find(lower);
+            auto have           = installed.updateVersion.find(lower);
             uint16_t installedV = have != installed.updateVersion.end() ? have->second : 0;
             if (latest->second > installedV) {
                 found.insert(((uint64_t) GAME_UPPER << 32) | lower);

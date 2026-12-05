@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include <map>
 #include <malloc.h>
+#include <map>
 #include <set>
 
 namespace {
@@ -255,8 +255,16 @@ std::string Folders::folderName(uint64_t folder) {
 
 const std::vector<Folders::ColorChoice> &Folders::colorChoices() {
     static const std::vector<ColorChoice> choices = {
-            {"Blue", 0x3A7BD5},   {"Light blue", 0x29B6F6}, {"Green", 0x4CAF50}, {"Yellow", 0xFDD835}, {"Orange", 0xE8892B},
-            {"Red", 0xE53935},    {"Pink", 0xEC6FA8},       {"Purple", 0xAB47BC}, {"Brown", 0x8D6E63}, {"Gray", 0x8A939C},
+            {"Blue", 0x3A7BD5},
+            {"Light blue", 0x29B6F6},
+            {"Green", 0x4CAF50},
+            {"Yellow", 0xFDD835},
+            {"Orange", 0xE8892B},
+            {"Red", 0xE53935},
+            {"Pink", 0xEC6FA8},
+            {"Purple", 0xAB47BC},
+            {"Brown", 0x8D6E63},
+            {"Gray", 0x8A939C},
     };
     return choices;
 }
@@ -307,7 +315,7 @@ std::vector<uint8_t> Folders::makeFolderIconTga(uint32_t rgb) {
     };
 
     //! Wii U Menu style: a light tile in the folder color with a 3x3 grid of small squares
-    auto mix = [](int c, int with, float t) { return (uint8_t) (c + (with - c) * t); };
+    auto mix           = [](int c, int with, float t) { return (uint8_t) (c + (with - c) * t); };
     constexpr int CELL = 34, GAP = 7, MARGIN = (SIZE - 3 * CELL - 2 * GAP) / 2;
     for (int y = 0; y < SIZE; y++) {
         for (int x = 0; x < SIZE; x++) {

@@ -1,15 +1,15 @@
 #pragma once
 
+#include "gui/GameIcon.h"
+#include "gui/RawImage.h"
 #include <gui/GuiFrame.h>
 #include <gui/GuiImage.h>
 #include <gui/GuiImageData.h>
 #include <gui/GuiText.h>
 #include <gx2/context.h>
+#include <gx2/sampler.h>
 #include <gx2/surface.h>
 #include <gx2/texture.h>
-#include <gx2/sampler.h>
-#include "gui/GameIcon.h"
-#include "gui/RawImage.h"
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,8 +40,8 @@ private:
     GuiImageData *backgroundData = nullptr;
     GuiImage *background         = nullptr;
 
-    RawImage *coverImage    = nullptr;
-    GameIcon *iconImage     = nullptr; // when there is no cover: the icon, rounded like on the grid
+    RawImage *coverImage = nullptr;
+    GameIcon *iconImage  = nullptr; // when there is no cover: the icon, rounded like on the grid
 
     GuiText titleText;
     GuiText metaText;
@@ -57,20 +57,20 @@ private:
     void showIcon(bool show);
     bool iconShown   = false;
     bool creditShown = false;
-    bool coverLoaded         = false;
-    bool hasInfo             = false;
+    bool coverLoaded = false;
+    bool hasInfo     = false;
 
     //! The background and the texts are drawn once into a texture ("static layer") and that is
     //! shown every frame: drawing a description letter by letter took 50-80 ms per frame.
     void renderStaticLayer(CVideo *pVideo);
     void drawStaticLayer(CVideo *pVideo);
-    CVideo *video                  = nullptr;
-    GX2ContextState *layerContext  = nullptr;
+    CVideo *video                 = nullptr;
+    GX2ContextState *layerContext = nullptr;
     GX2ColorBuffer layerBuffer{};
     GX2Texture layerTexture{};
     GX2Sampler layerSampler{};
-    bool layerValid                = false; // layerBuffer shows the current texts
-    bool layerDirty                = true;
-    int32_t framesSinceTextChange  = 0;
+    bool layerValid               = false; // layerBuffer shows the current texts
+    bool layerDirty               = true;
+    int32_t framesSinceTextChange = 0;
     std::string shownTitle, shownMeta, shownSynopsis;
 };

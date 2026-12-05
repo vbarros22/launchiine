@@ -89,7 +89,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
 ### Music and sounds
-- **Music:** put your own `music.mp3`, `music.ogg` or `music.wav` in `sd:/wiiu/launchiine/`. It loops while the menu is open. At most 5 MB (bigger files are ignored); `.ogg` is the lightest to play.
+- **Music:** put your own `music.ogg`, `music.mp3` or `music.wav` in `sd:/wiiu/launchiine/` (if there are several, they are tried in that order). It loops while the menu is open. At most 5 MB (bigger files are ignored); `.ogg` is the lightest to play.
 - **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/sounds/` (`.mp3` or `.ogg`, at most 2 MB each; `.wav` and sounds shorter than about half a second may only play once – add some silence at the end):
 
 | File | Plays when |
@@ -114,6 +114,7 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `wiidisplay.txt` – last display option of every Wii game
 - `screens.txt` – screen layout (X choice)
 - `folders.txt` – your folders, their colors and which titles were moved
+- `accountChosen.txt` – remembers that the user was already chosen since the console was turned on
 - `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
 - `gamedb8.txt` – GameTDB info of your games (rebuilt automatically)
 - `covers/` – downloaded covers (about 600 KB each)

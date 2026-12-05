@@ -20,30 +20,30 @@
 #include "utils/logger.h"
 
 #include "GameSplashScreen.h"
+#include "TvInfoFrame.h"
+#include "fs/FSUtils.h"
+#include "game/Folders.h"
+#include "game/GameDb.h"
+#include "game/Sounds.h"
+#include "game/Updates.h"
+#include "game/WiiDisplay.h"
 #include "gui/GuiIconGrid.h"
 #include "gui/GuiTitleBrowser.h"
-#include "resources/Resources.h"
-#include "fs/FSUtils.h"
-#include "utils/AsyncExecutor.h"
-#include "game/Folders.h"
-#include "game/Updates.h"
-#include "game/GameDb.h"
-#include "game/WiiDisplay.h"
-#include "game/Sounds.h"
 #include "gui/WPadInput.h"
-#include "TvInfoFrame.h"
-#include <coreinit/title.h>
-#include <cinttypes>
-#include <cstdio>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <malloc.h>
+#include "resources/Resources.h"
+#include "utils/AsyncExecutor.h"
 #include <algorithm>
 #include <chrono>
-#include <future>
-#include <nn/acp/title.h>
-#include <sysapp/launch.h>
+#include <cinttypes>
 #include <coreinit/time.h>
+#include <coreinit/title.h>
+#include <cstdio>
+#include <dirent.h>
+#include <future>
+#include <malloc.h>
+#include <nn/acp/title.h>
+#include <sys/stat.h>
+#include <sysapp/launch.h>
 
 MainWindow::MainWindow(int32_t w, int32_t h)
     : width(w), height(h), gameClickSound(Resources::GetSound("game_click.mp3")), mainSwitchButtonFrame(nullptr), currentTvFrame(nullptr), currentDrcFrame(nullptr) {
@@ -441,7 +441,7 @@ void MainWindow::update(GuiController *controller) {
     //! the switch button badge follows the controller used last
     if (controller->data.buttons_d != 0) {
         lastWpadChannel = (controller->chan & GuiTrigger::CHANNEL_1) ? -1 : controller->chanIdx - 1;
-        bool wiiRemote = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
+        bool wiiRemote  = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
         setBadgeController(wiiRemote);
     }
 
@@ -487,10 +487,10 @@ void MainWindow::update(GuiController *controller) {
     } else {
         //! wireless controllers (Pro Controller, Wii Remote, Classic Controller) drive the grid
         //! wherever it is. Their pointer only makes sense on the TV.
-        auto *pad              = const_cast<GuiController *>(controller);
-        bool validPointer      = pad->data.validPointer;
-        int32_t pointerX       = pad->data.x;
-        int32_t pointerY       = pad->data.y;
+        auto *pad         = const_cast<GuiController *>(controller);
+        bool validPointer = pad->data.validPointer;
+        int32_t pointerX  = pad->data.x;
+        int32_t pointerY  = pad->data.y;
         //! the TV pointer must not click anything on the GamePad screen
         auto pointerOff = [pad]() {
             pad->data.validPointer = false;
@@ -502,7 +502,7 @@ void MainWindow::update(GuiController *controller) {
             pad->data.x            = pointerX;
             pad->data.y            = pointerY;
         };
-        bool tvShowsInfo       = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
+        bool tvShowsInfo = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
         if (tvShowsInfo) {
             //! grid on the GamePad, game info on the TV
             pointerOff();
@@ -764,17 +764,17 @@ void MainWindow::updateTvInfo(uint64_t titleId) {
     } else {
         gameInfo *info = gameList.getGameInfo(titleId);
         if (info != nullptr) {
-            name = info->longName.empty() ? info->name : info->longName;
+            name     = info->longName.empty() ? info->name : info->longName;
             auto key = gameDbKeys.find(titleId);
             dbId     = key != gameDbKeys.end() ? key->second : "";
-            icon = info->imageData;
+            icon     = info->imageData;
         }
     }
     tvInfo->showTitle(titleId, name, dbId, icon); // cheap when nothing changed
 
     //! load the covers of this page and the ones next to it, so paging with L/R shows them at once
     if (gameDbStarted && currentDrcFrame != nullptr) {
-        constexpr int32_t PER_PAGE = 15;
+        constexpr int32_t PER_PAGE  = 15;
         std::vector<uint64_t> order = currentDrcFrame->getDisplayOrder();
         auto it                     = std::find(order.begin(), order.end(), titleId);
         int32_t page                = it == order.end() ? 0 : (int32_t) (it - order.begin()) / PER_PAGE;
@@ -800,7 +800,7 @@ void MainWindow::OnLayoutSwitchClicked(GuiElement *element) {
     if (!currentTvFrame || !currentDrcFrame || !mainSwitchButtonFrame) {
         return;
     }
-    //! ZR: TV between the game info and the icon grid
+    //! switch button: TV between the game info and the icon grid
     if (tvInfo != nullptr) {
         if (!gridOnTv) {
             tvInfoEnabled = !tvInfoEnabled;
@@ -1043,7 +1043,7 @@ void MainWindow::OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleI
 
     if (Folders::isFolder(titleId)) {
         //! like the Wii U Menu's folder settings; the built-in folders only change color
-        menuKind = MenuKind::FolderOptions;
+        menuKind                        = MenuKind::FolderOptions;
         std::vector<std::string> labels = {"Change color"};
         menuDestinations.push_back(FOLDER_ACTION_COLOR);
         if (Folders::isUserFolder(titleId)) {

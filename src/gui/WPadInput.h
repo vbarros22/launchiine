@@ -22,7 +22,7 @@ public:
     }
 
     bool update(int32_t width, int32_t height) override {
-        lastData = data;
+        lastData  = data;
         auto chan = (WPADChan) (chanIdx - 1); // CHANNEL_2..5 -> WPAD_CHAN_0..3
 
         WPADExtensionType type;
@@ -30,7 +30,7 @@ public:
             //! disconnected: release everything
             heldButtons    = 0;
             data.buttons_h = data.buttons_d = data.buttons_r = 0;
-            data.validPointer = false;
+            data.validPointer                                = false;
             data.x = data.y = OFF_SCREEN;
             return false;
         }
@@ -47,7 +47,7 @@ public:
         data.buttons_d    = heldButtons & ~previous;
         data.buttons_r    = previous & ~heldButtons;
 
-        bool pointing     = kpadData.extensionType != WPAD_EXT_CLASSIC && kpadData.extensionType != WPAD_EXT_MPLUS_CLASSIC &&
+        bool pointing = kpadData.extensionType != WPAD_EXT_CLASSIC && kpadData.extensionType != WPAD_EXT_MPLUS_CLASSIC &&
                         kpadData.extensionType != WPAD_EXT_PRO_CONTROLLER;
         data.validPointer = pointing && (kpadData.posValid == 1 || kpadData.posValid == 2) &&
                             kpadData.pos.x >= -1.0f && kpadData.pos.x <= 1.0f && kpadData.pos.y >= -1.0f && kpadData.pos.y <= 1.0f;
@@ -81,7 +81,7 @@ private:
         uint32_t to;
     };
 
-    template <size_t N>
+    template<size_t N>
     static uint32_t map(uint32_t buttons, const Mapping (&table)[N]) {
         uint32_t result = 0;
         for (auto &entry : table) {

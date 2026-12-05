@@ -16,6 +16,8 @@
  ****************************************************************************/
 #include "Application.h"
 #include "common/common.h"
+#include "game/Sounds.h"
+#include "gui/WPadInput.h"
 #include "resources/Resources.h"
 #include "utils/AsyncExecutor.h"
 #include "utils/logger.h"
@@ -25,12 +27,10 @@
 #include <coreinit/title.h>
 #include <gui/FreeTypeGX.h>
 #include <gui/VPadController.h>
-#include "gui/WPadInput.h"
-#include "game/Sounds.h"
 #include <gui/memory.h>
 #include <gui/sounds/SoundHandler.hpp>
-#include <sys/stat.h>
 #include <proc_ui/procui.h>
+#include <sys/stat.h>
 #include <sysapp/launch.h>
 #include <thread>
 
@@ -58,7 +58,7 @@ Application::Application()
 
     //! menu music: your own file on the SD card if there is one, otherwise the built-in loop
     const char *userMusic[] = {"fs:/vol/external01/wiiu/launchiine/music.ogg", "fs:/vol/external01/wiiu/launchiine/music.mp3", "fs:/vol/external01/wiiu/launchiine/music.wav"};
-    bgMusic = nullptr;
+    bgMusic                 = nullptr;
     for (auto *path : userMusic) {
         struct stat st {};
         if (stat(path, &st) == 0 && st.st_size > 0) {
@@ -220,7 +220,7 @@ bool Application::procUI() {
 
                     if (mainWindow == nullptr) {
                         DEBUG_FUNCTION_LINE("Initialize main window");
-                        mainWindow = new MainWindow(LAYOUT_WIDTH, LAYOUT_HEIGHT);
+                        mainWindow            = new MainWindow(LAYOUT_WIDTH, LAYOUT_HEIGHT);
                         mainWindow->stopMusic = [this] {
                             if (bgMusic) {
                                 bgMusic->SetVolume(0);

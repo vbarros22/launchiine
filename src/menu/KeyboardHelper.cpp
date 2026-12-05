@@ -2,10 +2,10 @@
 #include "utils/logger.h"
 #include <coreinit/memdefaultheap.h>
 #include <nn/swkbd.h>
-#include <string.h>
-#include <vpad/input.h>
 #include <padscore/kpad.h>
 #include <padscore/wpad.h>
+#include <string.h>
+#include <vpad/input.h>
 
 namespace {
     //! Input form text is UTF-16. Convert to UTF-8 so non ASCII names (é, ã, Japanese...) survive.
@@ -100,7 +100,7 @@ bool KeyboardHelper::openKeyboard(int32_t maxTextLength, int32_t wpadChannel) {
     //! controller type (0x04): Wii Remote / Pro Controller 0-3, or 4 for the GamePad
     appearArg.keyboardArg.configArg.unk_0x04 = (wpadChannel >= 0 && wpadChannel <= 3) ? (uint32_t) wpadChannel : 4;
     DEBUG_FUNCTION_LINE("Keyboard for %s", wpadChannel >= 0 ? "a wireless controller" : "the GamePad");
-    appearArg.inputFormArg.maxTextLength         = maxTextLength;
+    appearArg.inputFormArg.maxTextLength = maxTextLength;
     if (!nn::swkbd::AppearInputForm(appearArg)) {
         DEBUG_FUNCTION_LINE("nn::swkbd::AppearInputForm failed");
         return false;
@@ -135,7 +135,7 @@ bool KeyboardHelper::checkResult() {
     }
 
     nn::swkbd::ControllerInfo controllerInfo;
-    controllerInfo.vpad    = &vpadStatus;
+    controllerInfo.vpad = &vpadStatus;
     //! wireless controllers: Wii Remote pointer, Pro / Classic Controller buttons
     static KPADStatus kpadStatus[4];
     for (int32_t i = 0; i < 4; i++) {
@@ -149,9 +149,9 @@ bool KeyboardHelper::checkResult() {
             controllerInfo.kpad[i] = &kpadStatus[i];
             //! B on a wireless controller closes the keyboard, like on the GamePad
             const KPADStatus &k = kpadStatus[i];
-            uint32_t bPressed   = k.extensionType == WPAD_EXT_PRO_CONTROLLER                                       ? (k.pro.trigger & WPAD_PRO_BUTTON_B)
+            uint32_t bPressed   = k.extensionType == WPAD_EXT_PRO_CONTROLLER                                           ? (k.pro.trigger & WPAD_PRO_BUTTON_B)
                                   : (k.extensionType == WPAD_EXT_CLASSIC || k.extensionType == WPAD_EXT_MPLUS_CLASSIC) ? (k.classic.trigger & WPAD_CLASSIC_BUTTON_B)
-                                                                                                                     : (k.trigger & WPAD_BUTTON_B);
+                                                                                                                       : (k.trigger & WPAD_BUTTON_B);
             if (bPressed) {
                 wirelessCancel = true;
             }

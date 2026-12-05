@@ -39,7 +39,7 @@ All graphics are new drawings, no Nintendo files are included.
 - **Dialogs like the original:** white panel, dark header, glossy options with selection brackets and a *Back* button; light user picker.
 - **Your Mii** in the top left corner in a glass tile, with a badge for accounts linked to an online network (Nintendo Network / Pretendo).
 - **Sharper on the TV:** rendered at the console's resolution (1080p when set) with higher resolution tiles; the GamePad layout stays the same.
-- Button hints at the bottom of the GamePad: *A Open · B Back · Y Move / New folder · + Search · X Screens · - User · L/R Pages · ZL Menu*.
+- Button hints at the bottom of the GamePad: *A Open · B Back · Y Move / New folder · + Search · X Screens · - User · L/R Pages · ZL Menu* (removed again in v0.3.2, like the Wii U Menu).
 
 ### TV view with game info (new)
 - The TV shows the selected game's **cover, title, publisher, year, genre, players and official description** from [GameTDB](https://www.gametdb.com), in the console language with English filling in missing translations.
@@ -71,7 +71,7 @@ All graphics are new drawings, no Nintendo files are included.
 
 ## Already in v0.2.1 (since Maschell's WIP)
 - Fixed the random freezes and crashes (icon loader threading, GPU commands from a second thread, GUI objects deleted on another thread, file reads overwriting neighbouring memory, hangs on exit).
-- GamePad, Pro Controller and Wii Remote controls; alphabetical order by full name, system apps first.
+- GamePad controls (D-pad / left stick, A, L/R pages); alphabetical order by full name, system apps first.
 - Fixed *System* and *Homebrew* folders; homebrew from `sd:/wiiu/apps` (`.rpx` / `.wuhb`) via Aroma's homebrew_on_menu plugin.
 - Search (+): short and full names, ignores case, accents and punctuation, also finds titles inside folders.
 - Names cached on the SD card; opens on the last started title; names in the console language.

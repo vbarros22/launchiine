@@ -1,7 +1,7 @@
 #include "fs/FSUtils.h"
-#include <coreinit/filesystem.h>
 #include "fs/CFile.hpp"
 #include "utils/logger.h"
+#include <coreinit/filesystem.h>
 #include <fcntl.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -154,11 +154,11 @@ int32_t FSUtils::saveBufferToFile(const char *path, void *buffer, uint32_t size)
 
 bool FSUtils::LoadFileRawFS(const char *path, std::vector<uint8_t> &out) {
     out.clear();
-    auto *client = (FSClient *) memalign(0x40, sizeof(FSClient));
-    auto *block  = (FSCmdBlock *) memalign(0x40, sizeof(FSCmdBlock));
+    auto *client             = (FSClient *) memalign(0x40, sizeof(FSClient));
+    auto *block              = (FSCmdBlock *) memalign(0x40, sizeof(FSCmdBlock));
     constexpr uint32_t CHUNK = 0x4000;
-    auto *chunk  = (uint8_t *) memalign(0x40, CHUNK);
-    bool result  = false;
+    auto *chunk              = (uint8_t *) memalign(0x40, CHUNK);
+    bool result              = false;
     if (client && block && chunk) {
         FSInit();
         if (FSAddClient(client, FS_ERROR_FLAG_ALL) == FS_STATUS_OK) {

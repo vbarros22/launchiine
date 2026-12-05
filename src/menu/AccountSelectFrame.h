@@ -27,12 +27,12 @@ public:
 
 private:
     struct Entry {
-        uint8_t slot           = 0;
-        GuiImageData *miiData  = nullptr;
-        GuiImage *miiImage     = nullptr;
-        GuiImage *placeholder  = nullptr;
-        GuiText *nameText      = nullptr;
-        GuiButton *button      = nullptr;
+        uint8_t slot          = 0;
+        GuiImageData *miiData = nullptr;
+        GuiImage *miiImage    = nullptr;
+        GuiImage *placeholder = nullptr;
+        GuiText *nameText     = nullptr;
+        GuiButton *button     = nullptr;
     };
 
     void select(int32_t index);

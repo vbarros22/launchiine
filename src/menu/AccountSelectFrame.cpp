@@ -2,8 +2,8 @@
 #include "utils/logger.h"
 
 namespace {
-    constexpr int32_t ENTRY_W = 170;
-    constexpr int32_t ENTRY_H = 210;
+    constexpr int32_t ENTRY_W  = 170;
+    constexpr int32_t ENTRY_H  = 210;
     constexpr int32_t MII_SIZE = 128;
 
     GX2Color backgroundColor() {
@@ -78,11 +78,11 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
         entry.nameText->setMaxWidth(ENTRY_W, GuiText::DOTTED);
         entry.button->setLabel(entry.nameText);
 
-        int32_t row     = i / COLUMNS;
-        int32_t col     = i % COLUMNS;
-        int32_t inRow   = std::min(COLUMNS, count - row * COLUMNS);
-        float x         = (col - (inRow - 1) / 2.0f) * (ENTRY_W + 20);
-        float y         = ((rows - 1) / 2.0f - row) * (ENTRY_H + 30) - 10;
+        int32_t row   = i / COLUMNS;
+        int32_t col   = i % COLUMNS;
+        int32_t inRow = std::min(COLUMNS, count - row * COLUMNS);
+        float x       = (col - (inRow - 1) / 2.0f) * (ENTRY_W + 20);
+        float y       = ((rows - 1) / 2.0f - row) * (ENTRY_H + 30) - 10;
         entry.button->setAlignment(ALIGN_CENTER | ALIGN_MIDDLE);
         entry.button->setPosition(x, y);
         entry.button->setTrigger(&touchTrigger);

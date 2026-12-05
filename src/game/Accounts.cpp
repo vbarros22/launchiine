@@ -97,7 +97,7 @@ std::vector<Accounts::Account> Accounts::list() {
             DCInvalidateRange(imageBuffer, IMAGE_BUFFER_SIZE);
             if (res.IsSuccess() && imageSize > 0 && imageSize <= IMAGE_BUFFER_SIZE) {
                 DEBUG_FUNCTION_LINE_VERBOSE("Slot %u: Mii TGA header %02X %02X %02X | %ux%u %u bpp, descriptor %02X", slot, imageBuffer[0], imageBuffer[1], imageBuffer[2],
-                                    imageBuffer[12] | (imageBuffer[13] << 8), imageBuffer[14] | (imageBuffer[15] << 8), imageBuffer[16], imageBuffer[17]);
+                                            imageBuffer[12] | (imageBuffer[13] << 8), imageBuffer[14] | (imageBuffer[15] << 8), imageBuffer[16], imageBuffer[17]);
                 if (!sanitizeTga(imageBuffer, imageSize, account.miiTga)) {
                     DEBUG_FUNCTION_LINE("Slot %u: Mii image is not a supported TGA (%u bytes)", slot, (uint32_t) imageSize);
                     account.miiTga.clear();

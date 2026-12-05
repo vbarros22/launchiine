@@ -2,6 +2,7 @@
 #include "fs/FSUtils.h"
 #include "utils/logger.h"
 
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <coreinit/time.h>
@@ -10,11 +11,10 @@
 #include <cstring>
 #include <ctime>
 #include <curl/curl.h>
-#include <algorithm>
 #include <deque>
 #include <functional>
-#include <gd.h>
 #include <future>
+#include <gd.h>
 #include <map>
 #include <mutex>
 #include <nn/ac.h>
@@ -23,12 +23,12 @@
 #include <zlib.h>
 
 namespace {
-    constexpr const char *DIR_PATH     = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *COVER_DIR    = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/gamedb8.txt";
-    constexpr const char *MANUAL_ZIP   = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
-    constexpr const char *DB_URL       = "http://www.gametdb.com/wiiutdb.zip?LANG=";
-    constexpr const char *COVER_URL    = "http://art.gametdb.com/wiiu/";
+    constexpr const char *DIR_PATH   = "fs:/vol/external01/wiiu/launchiine";
+    constexpr const char *COVER_DIR  = "fs:/vol/external01/wiiu/launchiine/covers";
+    constexpr const char *CACHE_FILE = "fs:/vol/external01/wiiu/launchiine/gamedb8.txt";
+    constexpr const char *MANUAL_ZIP = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
+    constexpr const char *DB_URL     = "http://www.gametdb.com/wiiutdb.zip?LANG=";
+    constexpr const char *COVER_URL  = "http://art.gametdb.com/wiiu/";
     //! Wii and GameCube games, for injects (Virtual Console titles made from a Wii/GC game)
     constexpr const char *WII_DB_URL    = "http://www.gametdb.com/wiitdb.zip?LANG=EN&FALLBACK=TRUE&WIIWARE=TRUE&GAMECUBE=TRUE";
     constexpr const char *WII_COVER_URL = "http://art.gametdb.com/wii/";
@@ -46,7 +46,7 @@ namespace {
     std::string coverRequest;           // the TV waits for this one
     std::deque<std::string> prefetch;   // then these
     std::set<std::string> coverMissing; // no cover on GameTDB (this run)
-    bool wiiIncomplete = false;          // the Wii / GameCube download failed
+    bool wiiIncomplete = false;         // the Wii / GameCube download failed
     std::atomic<uint32_t> changeCounter{0};
     std::atomic<bool> stopRequested{false};
     std::future<void> worker;
@@ -143,8 +143,8 @@ namespace {
     //! GameTDB language code of the console language
     const char *languageCode() {
         static const char *codes[12] = {"JA", "EN", "FR", "DE", "IT", "ES", "ZHCN", "KO", "NL", "PT", "RU", "ZHTW"};
-        uint32_t language = 1;
-        int32_t handle    = UCOpen();
+        uint32_t language            = 1;
+        int32_t handle               = UCOpen();
         if (handle >= 0) {
             alignas(0x40) uint32_t value = 1;
             alignas(0x40) UCSysConfig config;
@@ -424,7 +424,7 @@ namespace {
         if (start == std::string::npos || start >= to) {
             return "";
         }
-        size_t close = xml.find('>', start);
+        size_t close    = xml.find('>', start);
         std::string key = std::string(attr) + "=\"";
         size_t a        = xml.find(key, start);
         if (a == std::string::npos || a > close) {
@@ -483,7 +483,9 @@ namespace {
     //! when a name matches several releases: US, then Europe, then the rest
     int regionRank(const std::string &tdbId) {
         char r = tdbId.size() >= 4 ? tdbId[3] : '?';
-        return r == 'E' ? 3 : r == 'P' ? 2 : r == 'J' ? 1 : 0;
+        return r == 'E' ? 3 : r == 'P' ? 2
+                      : r == 'J'       ? 1
+                                       : 0;
     }
 
     //! name -> key for the games still without info
@@ -674,16 +676,16 @@ namespace {
                 if (score == w.score && rank <= w.rank) {
                     continue;
                 }
-                w.score      = score;
-                w.rank       = rank;
-                w.title      = name;
-                w.info       = readGame(game, 0, end, "<locale lang=\"EN\">");
+                w.score = score;
+                w.rank  = rank;
+                w.title = name;
+                w.info  = readGame(game, 0, end, "<locale lang=\"EN\">");
                 if (w.info.title.empty()) {
                     w.info.title = name;
                 }
                 w.info.tdbId = "wii/" + tdbId;
             }
-        });
+          });
         int found = 0;
         for (auto &w : wanted) {
             if (w.score > 0.0f) {
@@ -709,8 +711,8 @@ namespace {
         for (auto &id : ids) {
             shortIds.emplace(id.substr(0, 4), id);
         }
-        size_t pos               = 0;
-        int found                = 0;
+        size_t pos = 0;
+        int found  = 0;
         std::set<std::string> rejected;
         std::string localeWanted = std::string("<locale lang=\"") + lang + "\">";
         while ((pos = xml.find("<game ", pos)) != std::string::npos) {
@@ -727,7 +729,7 @@ namespace {
             }
             if (!ours.empty() && !names.empty()) {
                 //! English pass: the code must also fit the name, or it is an inject
-                size_t en = xml.find("<locale lang=\"EN\">", pos);
+                size_t en         = xml.find("<locale lang=\"EN\">", pos);
                 std::string title = en != std::string::npos && en < end ? tagText(xml, "title", en, xml.find("</locale>", en)) : "";
                 auto ourName      = wantedNames.find(ours);
                 if (ourName != wantedNames.end() && !namesFit(ourName->second, title)) {
@@ -816,7 +818,7 @@ namespace {
             if (out.count(x.first) == 0) {
                 continue; // e.g. an inject: its code points at another game
             }
-            GameDb::Info &target = out[x.first];
+            GameDb::Info &target  = out[x.first];
             const GameDb::Info &l = x.second;
             for (auto field : {&GameDb::Info::title, &GameDb::Info::synopsis, &GameDb::Info::developer, &GameDb::Info::publisher,
                                &GameDb::Info::year, &GameDb::Info::genre, &GameDb::Info::players, &GameDb::Info::tdbId}) {
@@ -833,7 +835,7 @@ namespace {
         //! "wii/G2RE08": a Wii / GameCube cover (PNG), otherwise a Wii U one (JPEG)
         bool wii       = fullId.rfind("wii/", 0) == 0;
         std::string id = wii ? fullId.substr(4) : fullId;
-        char region = id.size() >= 4 ? id[3] : 'E';
+        char region    = id.size() >= 4 ? id[3] : 'E';
         std::vector<std::string> regions;
         if (region == 'J') {
             regions = {"JA", "US"};
@@ -843,7 +845,7 @@ namespace {
             regions = {"US", "EN"};
         }
         //! GameCube games only have small fronts: try the full box in high quality before
-        bool gameCube = wii && !id.empty() && (id[0] == 'G' || id[0] == 'D');
+        bool gameCube                   = wii && !id.empty() && (id[0] == 'G' || id[0] == 'D');
         std::vector<const char *> kinds = {"coverHQ", "coverM"};
         if (gameCube) {
             kinds.push_back("coverfullHQ");

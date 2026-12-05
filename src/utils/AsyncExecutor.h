@@ -2,9 +2,9 @@
 
 #include "utils/logger.h"
 #include <coreinit/cache.h>
+#include <deque>
 #include <future>
 #include <gui/GuiElement.h>
-#include <deque>
 #include <queue>
 #include <thread>
 #include <vector>

@@ -43,8 +43,6 @@ public:
 
         //! no ZR mirror mode: like the Wii U Menu, X alone switches what the screens show
 
-        //! controls, the A/B/Y/+ actions are not discoverable otherwise. At the bottom:
-        //! the top holds the page indicator, like in the Wii U Menu.
         hintText.setAlignment(ALIGN_CENTER | ALIGN_BOTTOM);
         hintText.setPosition(0, 10);
         hintText.setMaxWidth(w - 80, GuiText::DOTTED);

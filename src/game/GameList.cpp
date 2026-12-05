@@ -6,8 +6,8 @@
 #include <coreinit/thread.h>
 #include <coreinit/time.h>
 #include <coreinit/userconfig.h>
-#include <map>
 #include <malloc.h>
+#include <map>
 #include <nn/acp/nn_acp_types.h>
 #include <nn/acp/title.h>
 #include <string.h>
@@ -70,7 +70,7 @@ namespace {
         int32_t acpResult = isHomebrewTitle(titleId)
                                     ? ACPGetTitleMetaXmlByDevice((uint32_t) (titleId >> 32), (uint32_t) titleId, meta, 0, 0)
                                     : ACPGetTitleMetaXml(titleId, meta);
-        bool result = false;
+        bool result       = false;
         if (acpResult >= 0) {
             const char *names[12] = {
                     meta->shortname_ja, meta->shortname_en, meta->shortname_fr,
@@ -98,9 +98,9 @@ namespace {
             if (longName[0] == '\0') {
                 longName = meta->longname_en;
             }
-            outLongName    = fixedString(longName, sizeof(meta->longname_en));
+            outLongName = fixedString(longName, sizeof(meta->longname_en));
             //! "WUP-P-AMKE/0001": product and company code, together they give the GameTDB id
-            outProductCode = fixedString(meta->product_code, sizeof(meta->product_code));
+            outProductCode      = fixedString(meta->product_code, sizeof(meta->product_code));
             std::string company = fixedString(meta->company_code, sizeof(meta->company_code));
             if (!company.empty()) {
                 outProductCode += "/" + company;
@@ -271,10 +271,10 @@ namespace {
         //! (no MEMGetTotalFreeSizeForExpHeap here: walking the heap from this thread while
         //! others allocate is not safe)
         DEBUG_FUNCTION_LINE_VERBOSE("%016llX: icon %u bytes, type %u, %ux%u, %u bpp", titleId, bufferSize,
-                            bufferSize >= 18 ? buffer[2] : 0,
-                            bufferSize >= 18 ? (buffer[12] | (buffer[13] << 8)) : 0,
-                            bufferSize >= 18 ? (buffer[14] | (buffer[15] << 8)) : 0,
-                            bufferSize >= 18 ? buffer[16] : 0);
+                                    bufferSize >= 18 ? buffer[2] : 0,
+                                    bufferSize >= 18 ? (buffer[12] | (buffer[13] << 8)) : 0,
+                                    bufferSize >= 18 ? (buffer[14] | (buffer[15] << 8)) : 0,
+                                    bufferSize >= 18 ? buffer[16] : 0);
 
         bool valid = sanitizeTga(buffer, bufferSize, outTga);
         free(buffer);
@@ -602,13 +602,13 @@ void GameList::loadTitleDetails(uint64_t priorityTitleId) {
             }
         }
 
-        OSTime t1    = OSGetTime();
-        bool hasIcon = false;
+        OSTime t1       = OSGetTime();
+        bool hasIcon    = false;
         auto cachedIcon = cachedIcons.find(job.titleId);
         if (cachedIcon != cachedIcons.end()) {
             //! checked against the real file in the background (pass 3)
-            event.iconTga      = cachedIcon->second;
-            hasIcon            = true;
+            event.iconTga       = cachedIcon->second;
+            hasIcon             = true;
             iconFromCache[next] = true;
             iconCacheHits++;
         } else {

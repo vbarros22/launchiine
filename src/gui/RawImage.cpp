@@ -24,7 +24,7 @@ RawImage::RawImage(uint32_t w, uint32_t h, const uint16_t *rgb565) : GuiElement(
         for (uint32_t x = 0; x < w; x++) {
             uint16_t c = src[x];
             uint32_t r = (c >> 11) & 0x1F, g = (c >> 5) & 0x3F, b = c & 0x1F;
-            row[x]     = (((r << 3) | (r >> 2)) << 24) | (((g << 2) | (g >> 4)) << 16) | (((b << 3) | (b >> 2)) << 8) | 0xFF;
+            row[x] = (((r << 3) | (r >> 2)) << 24) | (((g << 2) | (g >> 4)) << 16) | (((b << 3) | (b >> 2)) << 8) | 0xFF;
         }
     }
     GX2Invalidate(GX2_INVALIDATE_MODE_CPU_TEXTURE, texture.surface.image, texture.surface.imageSize);

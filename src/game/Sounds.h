@@ -4,7 +4,7 @@
 
 /**
  * Menu sounds. Built-in sounds (own, synthesized) unless the SD card has the user's own:
- * sd:/wiiu/launchiine/sounds/<name>.wav / .mp3 / .ogg with the names below.
+ * sd:/wiiu/launchiine/sounds/<name>.mp3 / .ogg / .wav (tried in that order) with the names below.
  */
 namespace Sounds {
     enum class Id : int32_t {
