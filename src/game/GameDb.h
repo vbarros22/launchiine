@@ -10,8 +10,9 @@
  * Game information from GameTDB (https://www.gametdb.com) for the TV view: official
  * description, publisher, year, genre, players and the cover.
  *
- * A worker thread downloads the Wii U database once (wiiutdb.zip, in the console language),
- * keeps only the installed games in sd:/wiiu/launchiine/gamedb.txt and downloads covers on
+ * A worker thread downloads the Wii U database once (wiiutdb.zip, in the console language)
+ * and the Wii database with GameCube and WiiWare games (wiitdb.zip, for injects), keeps only
+ * the installed games in sd:/wiiu/launchiine/gamedb8.txt and downloads covers on
  * demand to sd:/wiiu/launchiine/covers/<ID>.lcv (decoded and scaled once to raw RGB565, so
  * showing a cover is a plain copy). A wiiutdb.zip copied to
  * sd:/wiiu/launchiine/ by hand is used as well.

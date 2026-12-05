@@ -800,7 +800,7 @@ void MainWindow::OnLayoutSwitchClicked(GuiElement *element) {
     if (!currentTvFrame || !currentDrcFrame || !mainSwitchButtonFrame) {
         return;
     }
-    //! ZR: TV between the game info and the icon grid
+    //! switch button: TV between the game info and the icon grid
     if (tvInfo != nullptr) {
         if (!gridOnTv) {
             tvInfoEnabled = !tvInfoEnabled;

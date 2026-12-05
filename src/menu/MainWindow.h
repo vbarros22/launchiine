@@ -262,7 +262,7 @@ private:
     static constexpr uint64_t FOLDER_ACTION_DELETE = 3;
 
     ListMenuFrame *listMenu = nullptr;
-    //! TV: cover and description of the selected game (ZR switches to the icon grid)
+    //! TV: cover and description of the selected game (X puts the icon grid on the TV instead)
     class TvInfoFrame *tvInfo = nullptr;
     bool tvInfoEnabled        = true;
     bool gameDbStarted        = false;
