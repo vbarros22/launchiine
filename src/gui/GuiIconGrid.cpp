@@ -827,20 +827,10 @@ void GuiIconGrid::changePage(int32_t delta) {
     }
     Sounds::play(Sounds::Id::Page);
 
-    //! keep the selection in the same slot (row/column) on the new page. If that slot is
-    //! empty, take the closest title before it, then after it.
-    int32_t offset = offsetForTitleId(selectedGame);
-    int32_t slot   = offset >= 0 ? offset % perPage : 0;
-    int32_t start  = newPage * perPage;
-    int32_t end    = std::min<int32_t>(start + perPage, layout.size());
-
-    uint64_t newSelection = 0;
-    for (int32_t i = std::min(start + slot, end - 1); i >= start && newSelection == 0; i--) {
-        newSelection = layout[i];
-    }
-    for (int32_t i = start + slot + 1; i < end && newSelection == 0; i++) {
-        newSelection = layout[i];
-    }
+    //! keep the selection in the same slot (row/column) on the new page
+    int32_t offset        = offsetForTitleId(selectedGame);
+    int32_t slot          = offset >= 0 ? offset % perPage : 0;
+    uint64_t newSelection = titleNearSlot(layout, newPage * perPage + slot);
 
     curPage          = newPage;
     bUpdatePositions = true;
@@ -848,6 +838,31 @@ void GuiIconGrid::changePage(int32_t delta) {
         setSelectedGame(newSelection);
         gameSelectionChanged(this, selectedGame);
     }
+}
+
+//! The title in that slot or, when the slot is empty or behind the end of the list, the
+//! closest title before it on the same page, then after it. 0 when the page is empty.
+uint64_t GuiIconGrid::titleNearSlot(const std::vector<uint64_t> &layout, int32_t target) {
+    const int32_t perPage = MAX_COLS * MAX_ROWS;
+    if (target < 0) {
+        return 0;
+    }
+    int32_t start = (target / perPage) * perPage;
+    int32_t end   = std::min<int32_t>(start + perPage, layout.size());
+    if (start >= end) {
+        return 0;
+    }
+    for (int32_t i = std::min(target, end - 1); i >= start; i--) {
+        if (layout[i] != 0) {
+            return layout[i];
+        }
+    }
+    for (int32_t i = target + 1; i < end; i++) {
+        if (layout[i] != 0) {
+            return layout[i];
+        }
+    }
+    return 0;
 }
 
 void GuiIconGrid::OnLeftArrowClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
@@ -864,15 +879,22 @@ void GuiIconGrid::OnLeftClick(GuiButton *button, const GuiController *controller
     if (offset < 0) {
         return;
     }
+    uint64_t newTitleId = 0;
     if ((offset % MAX_COLS) == 0) {
+        //! from the left column to the right column of the same row on the previous page;
+        //! a gap there (folders, search results) takes the closest title of that page
         offset -= ((MAX_COLS * MAX_ROWS) - MAX_COLS) + 1;
+        if (offset < 0 || layout.empty()) {
+            return;
+        }
+        newTitleId = titleNearSlot(layout, offset);
     } else {
         offset--;
+        if (offset < 0 || layout.empty()) {
+            return;
+        }
+        newTitleId = layout.at(offset);
     }
-    if (offset < 0 || layout.empty()) {
-        return;
-    }
-    uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
@@ -887,15 +909,20 @@ void GuiIconGrid::OnRightClick(GuiButton *button, const GuiController *controlle
     if (offset < 0) {
         return;
     }
+    uint64_t newTitleId = 0;
     if ((offset % MAX_COLS) == MAX_COLS - 1) {
+        //! from the right column to the left column of the same row on the next page. When
+        //! that page has fewer titles (the last page often has only a row or two), take the
+        //! closest one instead of staying put: before, only the top row reached the next page.
         offset += ((MAX_COLS * MAX_ROWS) - MAX_COLS) + 1;
+        newTitleId = titleNearSlot(layout, offset);
     } else {
         offset++;
+        if ((uint32_t) offset >= layout.size()) {
+            return;
+        }
+        newTitleId = layout.at(offset);
     }
-    if ((uint32_t) offset >= layout.size()) {
-        return;
-    }
-    uint64_t newTitleId = layout.at(offset);
     if (newTitleId > 0) {
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);

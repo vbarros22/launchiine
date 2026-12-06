@@ -82,6 +82,8 @@ private:
     //! scroll by whole pages and take the selection along
     void changePage(int32_t delta);
 
+    uint64_t titleNearSlot(const std::vector<uint64_t> &layout, int32_t target);
+
     //! alphabetical order (system apps first), recomputed when names change
     void resortPositions();
 

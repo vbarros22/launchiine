@@ -503,6 +503,13 @@ void MainWindow::update(GuiController *controller) {
             pad->data.y            = pointerY;
         };
         bool tvShowsInfo = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
+        if (tvShowsInfo && validPointer && (pad->data.buttons_d & GuiTrigger::BUTTON_A) && idle) {
+            //! a Wii Remote pointing at the TV while the TV only shows the game info: there is
+            //! nothing to click there, and A used to launch the game selected on the GamePad.
+            //! Bring the grid to the TV instead, so the pointer can select and launch.
+            setGridOnTv(true);
+            return;
+        }
         if (tvShowsInfo) {
             //! grid on the GamePad, game info on the TV
             pointerOff();
