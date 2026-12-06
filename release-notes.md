@@ -2,8 +2,18 @@
 Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
 ### Installation
-Extract `launchiine-v0.3.2.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
+Extract `launchiine-v0.3.3.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
 Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
+
+## New in v0.3.3
+Fixes from the first tester feedback.
+
+- **Changing pages from any row:** right on the right column (and left on the left column) now reaches the next page from every row. Before, it only worked from the top row when the next page had fewer titles – often the last page.
+- **Wii Remote pointer:** with the grid on the GamePad, the TV only shows the game info, so the pointer had nothing to click there and A started the game selected on the GamePad. A with the pointer on the TV now brings the grid to the TV, where the pointer selects and starts titles.
+- **Wii Remote menu:** HOME opens the system's HOME Menu (the system keeps that button), so **B on the main grid** now opens the launchiine menu (System Settings, original Wii U Menu). In a folder or a search B still goes back.
+- **Search bar:** while a search is shown, the bar at the bottom shows the searched words in quotes with a back tab, like in a folder. B or the back tab leaves the search and keeps the selected title (before, the only way out was an empty search).
+- **Info screen:** an empty icon tile could show over the cover for a moment; the icon is now hidden whenever a cover is shown.
+- **Pairing controllers:** the README explains it – HOME → *Controller Settings* → *Pair*, like on the original menu.
 
 ## New in v0.3.2
 ### Wii and GameCube games
@@ -12,7 +22,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 
 ### Pro Controller, Classic Controller and Wii Remote
 - **Wii U Pro Controller and Classic Controller:** all buttons and both sticks work, everywhere – the grid, folders, dialogs, the keyboard.
-- **Wii Remote** (with or without Nunchuk), buttons like in the Wii U Menu: 1 switches the screens, 2 moves a title / creates a folder, - and + change the page, HOME opens the menu. The pointer works on the TV (new pointer graphics).
+- **Wii Remote** (with or without Nunchuk), buttons like in the Wii U Menu: 1 switches the screens, 2 moves a title / creates a folder, - and + change the page. The pointer works on the TV (new pointer graphics).
 - The wireless controllers control the grid wherever it is (GamePad or TV).
 - The **keyboard** (search, folder names) can be used with the controller that opened it, on the TV; B closes it.
 - **Folder settings** are in the ZL menu inside a folder, for controllers that can't tap the wrench.
