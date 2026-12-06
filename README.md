@@ -73,6 +73,8 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | - (or tap the Mii) | – | Choose the user |
 | ZL | HOME | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
 
+**Pairing new controllers** (Wii Remote, Pro Controller): press HOME to open the Wii U HOME Menu, choose *Controller Settings* → *Pair* and press the SYNC button on the controller, like on the original menu. Launchiine has no pairing screen of its own.
+
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
 ### Music and sounds
@@ -108,7 +110,7 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `wiiutdb.zip` – optional: the GameTDB database copied by hand, if the console cannot download it
 
 ### Known limitations
-- Account switching has only been tested with a single account.
+- Account switching has been tested with up to three accounts.
 - Updates are only announced; download them through the original menu or System Settings.
 - The GamePad's Quick Start Menu and external storage handling rely on Aroma's [AutobootModule](https://github.com/wiiu-env/AutobootModule)
   (use a 2024 or newer Aroma, older versions had problems with the Quick Start Menu).
