@@ -460,6 +460,16 @@ void MainWindow::update(GuiController *controller) {
             openAccountSelect(true);
             return;
         }
+        //! Wii Remote: the system keeps HOME for its HOME Menu, so B opens the launchiine menu
+        //! on the main grid, where B has nothing to close (in a folder or a search it goes back)
+        bool wiiRemote = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
+        if (wiiRemote && (controller->data.buttons_d & GuiTrigger::BUTTON_B)) {
+            GuiTitleBrowser *grid = gridOnTv ? currentTvFrame : currentDrcFrame;
+            if (grid != nullptr && grid->getCurrentFolder() == 0 && !grid->isSearching()) {
+                OnSettingsButtonClicked(nullptr);
+                return;
+            }
+        }
     }
 
     if (accountFrame != nullptr) {

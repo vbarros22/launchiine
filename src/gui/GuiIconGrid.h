@@ -55,6 +55,10 @@ public:
 
     void setFilter(const std::string &filter) override;
 
+    bool isSearching() override {
+        return !filterText.empty();
+    }
+
     void openFolder(uint64_t folder) override;
 
     void refreshFolders(const std::vector<uint64_t> &preferred = {}) override;

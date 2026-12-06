@@ -71,7 +71,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | L / R | - / + | Previous / next page |
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
-| ZL | – | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
+| ZL | B (on the main grid) | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
 | HOME | HOME | Wii U HOME Menu (from the system, e.g. to pair controllers) |
 
 **Pairing new controllers** (Wii Remote, Pro Controller): press HOME to open the Wii U HOME Menu, choose *Controller Settings* → *Pair* and press the SYNC button on the controller, like on the original menu. Launchiine has no pairing screen of its own.

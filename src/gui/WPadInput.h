@@ -12,7 +12,8 @@
  * Controller's bit layout, ignored the sticks and read the 3rd controller on the wrong channel.
  *
  * Wii Remote, like in the Wii U Menu: D-pad, A, B, 1 = X (switch screens), - and + = L and R
- * (pages), 2 = Y (move / new folder), HOME = ZL (menu). Nunchuk: the stick moves too.
+ * (pages), 2 = Y (move / new folder). HOME opens the system's HOME Menu (the system keeps it);
+ * B on the main grid opens the launchiine menu instead (MainWindow). Nunchuk: the stick moves too.
  */
 class WPadInput : public GuiController {
 public:
