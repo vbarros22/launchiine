@@ -1016,9 +1016,11 @@ void MainWindow::connectFolderSignals() {
     for (auto *frame : {currentTvFrame, currentDrcFrame}) {
         frame->folderOpened.disconnect(this);
         frame->folderMembershipChanged.disconnect(this);
+        frame->searchCleared.disconnect(this);
         frame->folderMenuRequested.disconnect(this);
         frame->folderOpened.connect(this, &MainWindow::OnFolderOpened);
         frame->folderMembershipChanged.connect(this, &MainWindow::OnFolderMembershipChanged);
+        frame->searchCleared.connect(this, &MainWindow::OnSearchCleared);
         frame->folderMenuRequested.connect(this, &MainWindow::OnFolderMenuRequested);
     }
 }
@@ -1245,6 +1247,14 @@ void MainWindow::OnFolderOpened(GuiTitleBrowser *element, uint64_t folder) {
     GuiTitleBrowser *other = element == currentDrcFrame ? currentTvFrame : currentDrcFrame;
     if (other && other != element) {
         other->openFolder(folder);
+    }
+}
+
+void MainWindow::OnSearchCleared(GuiTitleBrowser *element) {
+    GuiTitleBrowser *other = element == currentDrcFrame ? currentTvFrame : currentDrcFrame;
+    if (other && other != element) {
+        other->setFilter("");
+        other->setSelectedGame(element->getSelectedGame());
     }
 }
 

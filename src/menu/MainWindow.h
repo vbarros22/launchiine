@@ -182,6 +182,8 @@ private:
 
     void OnFolderMembershipChanged(GuiTitleBrowser *element);
 
+    void OnSearchCleared(GuiTitleBrowser *element);
+
     //! Y: move a title / rename or delete a user folder
     void OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleId);
 

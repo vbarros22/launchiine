@@ -411,6 +411,18 @@ uint64_t GuiIconGrid::neighborOf(uint64_t titleId) {
 }
 
 void GuiIconGrid::OnBackClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
+    if (!filterText.empty()) {
+        //! leave the search first (B or the back tab), keeping the selected title
+        Sounds::play(Sounds::Id::Back);
+        uint64_t selected = selectedGame;
+        setFilter("");
+        if (selected != 0 && offsetForTitleId(selected) >= 0) {
+            setSelectedGame(selected);
+        }
+        searchCleared(this);
+        gameSelectionChanged(this, selectedGame);
+        return;
+    }
     if (currentFolder == 0) {
         return;
     }
@@ -690,6 +702,15 @@ void GuiIconGrid::setFilter(const std::string &filter) {
     }
     filterText  = newFilter;
     filterWords = splitWords(newFilter);
+    //! what was typed, for the search bar
+    filterLabel = filterText.empty() ? "" : filter;
+    filterLabel.erase(0, filterLabel.find_first_not_of(" \t\r\n"));
+    filterLabel.erase(filterLabel.find_last_not_of(" \t\r\n") + 1);
+    for (char &c : filterLabel) {
+        if (c == '\t' || c == '\r' || c == '\n') {
+            c = ' ';
+        }
+    }
     displayOrderVersion++;
     DEBUG_FUNCTION_LINE_VERBOSE("Filter words: %d", (int) filterWords.size());
 
@@ -1154,13 +1175,15 @@ void GuiIconGrid::process() {
         }
         containerMutex.unlock();
     }
-    //! inside a folder the bottom bar replaces the message line
-    bool inFolder = currentFolder != 0;
-    if (inFolder != folderBarVisible) {
-        applyFolderBar(inFolder);
+    //! inside a folder or a search the bottom bar replaces the message line
+    bool searching = !filterText.empty();
+    bool inFolder  = currentFolder != 0 || searching;
+    if (inFolder != folderBarVisible || searching != searchBarShown) {
+        applyFolderBar(currentFolder != 0, searching);
     }
     if (inFolder) {
-        std::string barText = messageShown ? messageText : Folders::folderName(currentFolder);
+        std::string label   = searching ? "\"" + filterLabel + "\"" : Folders::folderName(currentFolder);
+        std::string barText = messageShown ? messageText : label;
         if (barText != folderBarShown) {
             folderBarShown = barText;
             folderBarText.setText(barText.c_str());
@@ -1177,27 +1200,34 @@ void GuiIconGrid::process() {
     GuiFrame::process();
 }
 
-void GuiIconGrid::applyFolderBar(bool inFolder) {
-    folderBarVisible = inFolder;
-    for (GuiElement *e : std::initializer_list<GuiElement *>{folderBarImage, &folderBarText, folderWrenchButton, folderBackButton}) {
-        e->setVisible(inFolder);
+//! the bar at the bottom: folder name with the wrench and the back tab, or in a search the
+//! searched words in quotes with the back tab (no wrench, a search has no settings)
+void GuiIconGrid::applyFolderBar(bool inFolder, bool searching) {
+    bool bar         = inFolder || searching;
+    bool wrench      = inFolder && !searching;
+    folderBarVisible = bar;
+    searchBarShown   = searching;
+    for (GuiElement *e : std::initializer_list<GuiElement *>{folderBarImage, &folderBarText, folderBackButton}) {
+        e->setVisible(bar);
     }
+    folderWrenchButton->setVisible(wrench);
     //! setState only adds state bits, enabling needs clearState
-    for (GuiButton *b : {folderWrenchButton, folderBackButton}) {
-        if (inFolder) {
-            b->clearState(GuiElement::STATE_DISABLED);
+    for (auto entry : {std::make_pair(folderWrenchButton, wrench), std::make_pair(folderBackButton, bar)}) {
+        if (entry.second) {
+            entry.first->clearState(GuiElement::STATE_DISABLED);
         } else {
-            b->setState(GuiElement::STATE_DISABLED);
+            entry.first->setState(GuiElement::STATE_DISABLED);
         }
     }
-    gameTitle.setVisible(!inFolder);
+    gameTitle.setVisible(!bar);
+    folderBarShown.clear(); // set the text again for the new mode
 }
 
 void GuiIconGrid::setVisible(bool v) {
     GuiFrame::setVisible(v);
     if (v) {
         //! hide again what isn't on the current page / in the current folder
-        applyFolderBar(currentFolder != 0);
+        applyFolderBar(currentFolder != 0, !filterText.empty());
         updateButtonPositions();
     }
 }

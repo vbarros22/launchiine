@@ -113,6 +113,7 @@ private:
 
     std::string filterText;
     std::vector<std::string> filterWords;
+    std::string filterLabel;
 
     static const int32_t MAX_ROWS = 3;
     static const int32_t MAX_COLS = 5;
@@ -246,7 +247,8 @@ private:
     std::string messageText;
     std::string folderBarShown;
     bool folderBarVisible = true;
-    void applyFolderBar(bool inFolder);
+    bool searchBarShown   = false;
+    void applyFolderBar(bool inFolder, bool searching);
     void OnFolderWrenchClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
 
     //! folder names on the folder icons and the update badges; drawn on top of the icons

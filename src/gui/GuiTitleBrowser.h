@@ -58,6 +58,8 @@ public:
 
     sigslot::signal2<GuiTitleBrowser *, uint64_t> folderOpened;
     sigslot::signal1<GuiTitleBrowser *> folderMembershipChanged;
+    //! the search was left (B or the back tab): the other grid leaves it too
+    sigslot::signal1<GuiTitleBrowser *> searchCleared;
 
     sigslot::signal2<GuiTitleBrowser *, uint64_t> gameLaunchClicked;
     sigslot::signal2<GuiTitleBrowser *, uint64_t> gameSelectionChanged;

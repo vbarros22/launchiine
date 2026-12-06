@@ -328,5 +328,11 @@ void TvInfoFrame::draw(CVideo *pVideo) {
         }
     }
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
+    //! the icon only stands in for a missing cover: never draw it over one (an empty icon
+    //! tile was seen over a cover for a moment, after the grid moved to the TV)
+    if (iconImage != nullptr && coverImage != nullptr && iconImage->isVisible()) {
+        iconShown = false;
+        iconImage->setVisible(false);
+    }
     GuiFrame::draw(pVideo); // cover / icon
 }

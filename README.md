@@ -33,7 +33,7 @@ The original was published as an unfinished work in progress; this fork picks it
 - **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
   (needs the [homebrew_on_menu](https://github.com/wiiu-env/homebrew_on_menu_plugin) plugin, included in Aroma).
 - **Search** (+ button): matches words in the short and the full name, ignores case, accents and punctuation,
-  also finds titles inside folders.
+  also finds titles inside folders. A bar at the bottom shows the searched words, B or the back tab leaves the search.
 - **Accounts (experimental):** tap the Mii or press - to choose the user; asks at boot without a default account.
 - **Game update notice:** titles with a newer update on Nintendo's servers get an orange badge and *Update available*.
 - **Fast start:** names and icons are cached on the SD card; the menu is complete in well under a second.
@@ -65,7 +65,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 |---|---|---|
 | D-pad / left stick / touch | D-pad / Nunchuk stick / pointer | Select |
 | A (or tap the selected icon) | A | Start the title / open the folder |
-| B (or the back tab) | B | Leave the folder / close a dialog |
+| B (or the back tab) | B | Leave the folder or the search / close a dialog |
 | Y | 2 | Move the selected title (to a folder, the main grid or a new folder); on a folder: folder settings |
 | X (or the button top right) | 1 | Switch screens: icon grid on the TV, game info on the GamePad (remembered) |
 | L / R | - / + | Previous / next page |
