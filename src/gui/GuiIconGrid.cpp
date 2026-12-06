@@ -1211,14 +1211,15 @@ void GuiIconGrid::applyFolderBar(bool inFolder, bool searching) {
         e->setVisible(bar);
     }
     folderWrenchButton->setVisible(wrench);
-    //! setState only adds state bits, enabling needs clearState
-    for (auto entry : {std::make_pair(folderWrenchButton, wrench), std::make_pair(folderBackButton, bar)}) {
-        if (entry.second) {
-            entry.first->clearState(GuiElement::STATE_DISABLED);
-        } else {
-            entry.first->setState(GuiElement::STATE_DISABLED);
-        }
+    //! setState only adds state bits, enabling needs clearState. The back tab is only hidden,
+    //! never disabled: the tap that closes the folder would stay pressed on a disabled button
+    //! and the next tap on the tab would be ignored (OnBackClick does nothing on the main grid).
+    if (wrench) {
+        folderWrenchButton->clearState(GuiElement::STATE_DISABLED);
+    } else {
+        folderWrenchButton->setState(GuiElement::STATE_DISABLED);
     }
+    folderBackButton->clearState(GuiElement::STATE_DISABLED);
     gameTitle.setVisible(!bar);
     folderBarShown.clear(); // set the text again for the new mode
 }
@@ -1238,9 +1239,11 @@ void GuiIconGrid::update(GuiController *c) {
 
 void GuiIconGrid::updateButtonPositions() {
     positionMutex.lock();
-    arrowRightButton.setState(GuiElement::STATE_DISABLED);
+    //! The arrows are only hidden on the first / last page, never disabled: a button that
+    //! gets disabled while its trigger is held (L that just went to the first page) never
+    //! sees the release, keeps the press and ignored L (or R, or a tap) afterwards.
+    //! changePage() itself stops at the first and the last page.
     arrowRightButton.setVisible(false);
-    arrowLeftButton.setState(GuiElement::STATE_DISABLED);
     arrowLeftButton.setVisible(false);
 
 
@@ -1285,12 +1288,10 @@ void GuiIconGrid::updateButtonPositions() {
     pageCount          = pages;
 
     if ((uint32_t) curPage < (pages - 1)) {
-        arrowRightButton.clearState(GuiElement::STATE_DISABLED);
         arrowRightButton.setVisible(true);
         bringToFront(&arrowRightButton);
     }
     if (curPage > 0) {
-        arrowLeftButton.clearState(GuiElement::STATE_DISABLED);
         arrowLeftButton.setVisible(true);
         bringToFront(&arrowLeftButton);
     }

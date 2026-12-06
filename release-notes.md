@@ -12,6 +12,7 @@ Fixes from the first tester feedback.
 - **Wii Remote pointer:** with the grid on the GamePad, the TV only shows the game info, so the pointer had nothing to click there and A started the game selected on the GamePad. A with the pointer on the TV now brings the grid to the TV, where the pointer selects and starts titles.
 - **Wii Remote menu:** HOME opens the system's HOME Menu (the system keeps that button), so **B on the main grid** now opens the launchiine menu (System Settings, original Wii U Menu). In a folder or a search B still goes back.
 - **Search bar:** while a search is shown, the bar at the bottom shows the searched words in quotes with a back tab, like in a folder. B or the back tab leaves the search and keeps the selected title (before, the only way out was an empty search).
+- **L / R no longer get stuck:** after L went to the first page (or R to the last one), the next press was ignored, which looked like L had stopped working. The same happened to the back tab of folders. Both fixed – this bug came from the original launchiine.
 - **Info screen:** an empty icon tile could show over the cover for a moment; the icon is now hidden whenever a cover is shown.
 - **Pairing controllers:** the README explains it – HOME → *Controller Settings* → *Pair*, like on the original menu.
 
