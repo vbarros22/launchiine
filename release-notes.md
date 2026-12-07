@@ -5,6 +5,11 @@ Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back 
 Extract `launchiine-v0.3.3.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
 Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
 
+## Coming in the next version (not released yet)
+- **Dark theme:** ZL menu → *Dark theme* (B on the main grid with the Wii Remote). Launchiine restarts with dark backgrounds, tiles, bubbles, dialogs and folder bar; *Light theme* switches back.
+- **Your own font:** `font.ttf` (or `.otf` / `.ttc`) in `sd:/wiiu/launchiine/`. A broken file or a font without Latin letters is ignored.
+- **Test mode for many titles:** a number in `sd:/wiiu/launchiine/testTitles.txt` adds that many fake titles, to see how the menu copes with 300+ titles. The free memory is shown in the log.
+
 ## New in v0.3.3
 Fixes from the first tester feedback.
 
