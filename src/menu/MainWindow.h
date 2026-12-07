@@ -205,6 +205,11 @@ private:
     void openTextKeyboard(int32_t maxTextLength);
 
     void OnSettingsButtonClicked(GuiElement *element);
+    void switchTheme();
+
+    void logTestModeMemory();
+    uint32_t testModeFrames = 0;
+
     void openSystemSettings();
     //! starts the original Wii U Menu once (needs the launchiine helper plugin to come back)
     void openOriginalMenu();

@@ -74,6 +74,7 @@ private:
     CVideo *video;
     MainWindow *mainWindow;
     FreeTypeGX *fontSystem;
+    uint8_t *customFont = nullptr;
     GuiController *controller[5]{};
     int exitCode;
     BOOL sFromHBL = FALSE;

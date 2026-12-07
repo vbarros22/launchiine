@@ -17,14 +17,17 @@
 #include "Application.h"
 #include "common/common.h"
 #include "game/Sounds.h"
+#include "game/Theme.h"
 #include "gui/WPadInput.h"
 #include "resources/Resources.h"
 #include "utils/AsyncExecutor.h"
+#include "utils/CustomFont.h"
 #include "utils/logger.h"
 #include <coreinit/core.h>
 #include <coreinit/foreground.h>
 #include <coreinit/time.h>
 #include <coreinit/title.h>
+#include <cstdlib>
 #include <gui/FreeTypeGX.h>
 #include <gui/VPadController.h>
 #include <gui/memory.h>
@@ -44,6 +47,9 @@ bool Application::quitRequest                 = false;
 
 Application::Application()
     : CThread(CThread::eAttributeAffCore1 | CThread::eAttributePinnedAff, 0, 0x800000), bgMusic(nullptr), video(nullptr), mainWindow(nullptr), fontSystem(nullptr), exitCode(0) {
+    //! before any image is loaded: the dark theme uses its own images
+    Theme::load();
+
     //! wireless controllers: the Wii U Menu enables them itself, so we have to as well.
     //! WPADEnableURCC turns on the Wii U Pro Controller.
     KPADInit();
@@ -214,7 +220,12 @@ bool Application::procUI() {
                     //! setup default Font (only once, see PROCUI_STATUS_RELEASE_FOREGROUND)
                     if (fontSystem == nullptr) {
                         DEBUG_FUNCTION_LINE("Initialize main font system");
-                        fontSystem = new FreeTypeGX(Resources::GetFile("font.ttf"), Resources::GetFileSize("font.ttf"), true);
+                        uint32_t customFontSize = 0;
+                        if (CustomFont::load(&customFont, &customFontSize)) {
+                            fontSystem = new FreeTypeGX(customFont, customFontSize, true);
+                        } else {
+                            fontSystem = new FreeTypeGX(Resources::GetFile("font.ttf"), Resources::GetFileSize("font.ttf"), true);
+                        }
                         GuiText::setPresetFont(fontSystem);
                     }
 
@@ -330,6 +341,9 @@ void Application::executeThread() {
     DEBUG_FUNCTION_LINE("delete fontSystem");
     delete fontSystem;
     fontSystem = nullptr;
+    //! FreeType reads the font from this buffer as long as the font is in use
+    free(customFont);
+    customFont = nullptr;
 
     DEBUG_FUNCTION_LINE("delete video");
     delete video;

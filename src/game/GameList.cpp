@@ -171,6 +171,9 @@ namespace {
         std::string text;
         char id[20];
         for (auto &entry : names) {
+            if (isTestTitle(entry.first)) {
+                continue;
+            }
             snprintf(id, sizeof(id), "%016llX", (unsigned long long) entry.first);
             text += id;
             text += '\t';
@@ -223,6 +226,16 @@ namespace {
     }
 
     void saveIconCache(const std::map<uint64_t, std::vector<uint8_t>> &icons) {
+        if (std::any_of(icons.begin(), icons.end(), [](auto const &x) { return isTestTitle(x.first); })) {
+            std::map<uint64_t, std::vector<uint8_t>> real;
+            for (auto const &x : icons) {
+                if (!isTestTitle(x.first)) {
+                    real[x.first] = x.second;
+                }
+            }
+            saveIconCache(real);
+            return;
+        }
         std::vector<uint8_t> data;
         size_t total = 4;
         for (auto const &x : icons) {
@@ -284,6 +297,46 @@ namespace {
             return false;
         }
         return true;
+    }
+    constexpr const char *TEST_TITLES_FILE = "fs:/vol/external01/wiiu/launchiine/testTitles.txt";
+    constexpr int32_t MAX_TEST_TITLES      = 2000;
+
+    //! test mode: adds the number of fake entries written in testTitles.txt, as copies of the
+    //! installed games (so they load real icons and use as much memory as real titles)
+    int32_t appendTestTitles(std::vector<gameInfo *> &list) {
+        uint8_t *buffer = nullptr;
+        uint32_t size   = 0;
+        if (FSUtils::LoadFileToMem(TEST_TITLES_FILE, &buffer, &size) < 0 || buffer == nullptr) {
+            return 0;
+        }
+        std::string text((const char *) buffer, size);
+        free(buffer);
+        int32_t count = std::min<int32_t>(MAX_TEST_TITLES, std::max(0, atoi(text.c_str())));
+        std::vector<gameInfo *> sources;
+        for (auto *info : list) {
+            if (info->appType == MCP_APP_TYPE_GAME && !isHomebrewTitle(info->titleId)) {
+                sources.push_back(info);
+            }
+        }
+        if (count == 0 || sources.empty()) {
+            DEBUG_FUNCTION_LINE("Test mode: %d entries asked, %u games to copy, nothing added", count, (uint32_t) sources.size());
+            return 0;
+        }
+        char name[32];
+        for (int32_t i = 0; i < count; i++) {
+            const gameInfo *source = sources[i % sources.size()];
+            auto *fake             = new gameInfo(*source);
+            fake->titleId          = 0xFFFF000000000000ULL | (uint32_t) (i + 1);
+            fake->mcpInfo.titleId  = fake->titleId;
+            snprintf(name, sizeof(name), "Test title %04d", i + 1);
+            fake->name        = name;
+            fake->longName    = name;
+            fake->productCode = "";
+            fake->imageData   = nullptr;
+            list.push_back(fake);
+        }
+        DEBUG_FUNCTION_LINE("Test mode: added %d fake entries (%u titles in the list now)", count, (uint32_t) list.size());
+        return count;
     }
 } // namespace
 
@@ -473,6 +526,8 @@ int32_t GameList::readGameList() {
         newList.push_back(newGameInfo);
     }
 
+    testTitleCount = appendTestTitles(newList);
+
     //! names from the last run, so the menu and search have them right away
     auto cache = loadNameCache();
     for (auto *info : newList) {
@@ -647,8 +702,8 @@ void GameList::loadTitleDetails(uint64_t priorityTitleId) {
 
     //! Pass 2: in the background, check the cached names (updates, console language change)
     for (auto &job : jobs) {
-        if (job.cachedName == "<unknown>") {
-            continue; // read in pass 1
+        if (job.cachedName == "<unknown>" || isTestTitle(job.titleId)) {
+            continue; // read in pass 1 / test entry
         }
         if (!waitWhilePaused()) {
             DEBUG_FUNCTION_LINE("Stop async name refresh");

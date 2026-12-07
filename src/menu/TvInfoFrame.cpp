@@ -1,5 +1,6 @@
 #include "TvInfoFrame.h"
 #include "game/GameDb.h"
+#include "game/Theme.h"
 #include "resources/Resources.h"
 #include "utils/AsyncExecutor.h"
 #include "utils/logger.h"
@@ -35,10 +36,10 @@ namespace {
 
 TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
     : GuiFrame(w, h),
-      titleText((char *) nullptr, 46, glm::vec4(0.2f, 0.22f, 0.24f, 1.0f)),
-      metaText((char *) nullptr, 26, glm::vec4(0.42f, 0.45f, 0.48f, 1.0f)),
-      synopsisText((char *) nullptr, 25, glm::vec4(0.25f, 0.27f, 0.29f, 1.0f)),
-      creditText("Info & covers: GameTDB.com", 18, glm::vec4(0.5f, 0.53f, 0.56f, 1.0f)) {
+      titleText((char *) nullptr, 46, Theme::textStrong()),
+      metaText((char *) nullptr, 26, Theme::textMuted()),
+      synopsisText((char *) nullptr, 25, Theme::text()),
+      creditText("Info & covers: GameTDB.com", 18, Theme::textFaint()) {
     backgroundData = Resources::GetImageData("background.png");
     background     = new GuiImage(backgroundData);
     background->setScaleX((float) w / background->getWidth());

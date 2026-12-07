@@ -1,4 +1,5 @@
 #include "AccountSelectFrame.h"
+#include "game/Theme.h"
 #include "utils/logger.h"
 
 namespace {
@@ -7,20 +8,24 @@ namespace {
     constexpr int32_t MII_SIZE = 128;
 
     GX2Color backgroundColor() {
+        uint8_t rgba[4];
+        Theme::pickerBackground(rgba);
         GX2Color c;
-        c.r = 240; // light theme
-        c.g = 243;
-        c.b = 246;
-        c.a = 250;
+        c.r = rgba[0];
+        c.g = rgba[1];
+        c.b = rgba[2];
+        c.a = rgba[3];
         return c;
     }
 
     GX2Color placeholderColor() {
+        uint8_t rgba[4];
+        Theme::pickerPlaceholder(rgba);
         GX2Color c;
-        c.r = 210;
-        c.g = 216;
-        c.b = 222;
-        c.a = 255;
+        c.r = rgba[0];
+        c.g = rgba[1];
+        c.b = rgba[2];
+        c.a = rgba[3];
         return c;
     }
 } // namespace
@@ -29,8 +34,8 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
     : GuiFrame(w, h),
       allowCancel(allowCancel),
       background(w, h, backgroundColor()),
-      titleText("Who will be using the Wii U?", 46, glm::vec4(0.22f, 0.24f, 0.26f, 1.0f)),
-      hintText(allowCancel ? "A Select    B Cancel" : "A Select", 28, glm::vec4(0.3f, 0.32f, 0.34f, 1.0f)),
+      titleText("Who will be using the Wii U?", 46, Theme::textStrong()),
+      hintText(allowCancel ? "A Select    B Cancel" : "A Select", 28, Theme::textMuted()),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),
@@ -73,7 +78,7 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
             entry.button->setImage(entry.placeholder);
         }
 
-        entry.nameText = new GuiText(account.name.c_str(), 30, glm::vec4(0.22f, 0.24f, 0.26f, 1.0f));
+        entry.nameText = new GuiText(account.name.c_str(), 30, Theme::textStrong());
         entry.nameText->setAlignment(ALIGN_CENTER | ALIGN_BOTTOM);
         entry.nameText->setMaxWidth(ENTRY_W, GuiText::DOTTED);
         entry.button->setLabel(entry.nameText);

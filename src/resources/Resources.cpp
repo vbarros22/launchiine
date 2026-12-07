@@ -1,6 +1,7 @@
 #include "Resources.h"
 #include "filelist.h"
 #include "fs/FSUtils.h"
+#include "game/Theme.h"
 #include "utils/AsyncExecutor.h"
 #include <gui/GuiImageData.h>
 #include <gui/GuiSound.h>
@@ -59,7 +60,20 @@ bool Resources::LoadFiles(const char *path) {
     return result;
 }
 
-const uint8_t *Resources::GetFile(const char *filename) {
+bool Resources::HasFile(const char *filename) {
+    for (int32_t i = 0; RecourceList[i].filename != nullptr; ++i) {
+        if (strcasecmp(filename, RecourceList[i].filename) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+//! GetFile, GetFileSize and GetImageData give the dark theme's variant of an image
+//! (dark_<name>) when there is one, see Theme
+const uint8_t *Resources::GetFile(const char *requested) {
+    std::string themed   = Theme::resourceName(requested);
+    const char *filename = themed.c_str();
     for (int32_t i = 0; RecourceList[i].filename != nullptr; ++i) {
         if (strcasecmp(filename, RecourceList[i].filename) == 0) {
             return (RecourceList[i].CustomFile ? RecourceList[i].CustomFile : RecourceList[i].DefaultFile);
@@ -69,7 +83,9 @@ const uint8_t *Resources::GetFile(const char *filename) {
     return nullptr;
 }
 
-uint32_t Resources::GetFileSize(const char *filename) {
+uint32_t Resources::GetFileSize(const char *requested) {
+    std::string themed   = Theme::resourceName(requested);
+    const char *filename = themed.c_str();
     for (int32_t i = 0; RecourceList[i].filename != nullptr; ++i) {
         if (strcasecmp(filename, RecourceList[i].filename) == 0) {
             return (RecourceList[i].CustomFile ? RecourceList[i].CustomFileSize : RecourceList[i].DefaultFileSize);
@@ -78,9 +94,11 @@ uint32_t Resources::GetFileSize(const char *filename) {
     return 0;
 }
 
-GuiImageData *Resources::GetImageData(const char *filename) {
+GuiImageData *Resources::GetImageData(const char *requested) {
     if (!instance)
         instance = new Resources;
+    std::string themed   = Theme::resourceName(requested);
+    const char *filename = themed.c_str();
 
     std::map<std::string, std::pair<uint32_t, GuiImageData *>>::iterator itr = instance->imageDataMap.find(std::string(filename));
     if (itr != instance->imageDataMap.end()) {

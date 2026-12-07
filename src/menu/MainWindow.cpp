@@ -25,6 +25,7 @@
 #include "game/Folders.h"
 #include "game/GameDb.h"
 #include "game/Sounds.h"
+#include "game/Theme.h"
 #include "game/Updates.h"
 #include "game/WiiDisplay.h"
 #include "gui/GuiIconGrid.h"
@@ -35,6 +36,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cinttypes>
+#include <coreinit/memexpheap.h>
+#include <coreinit/memheap.h>
 #include <coreinit/time.h>
 #include <coreinit/title.h>
 #include <cstdio>
@@ -276,6 +279,7 @@ void MainWindow::updateEffects() {
 void MainWindow::process() {
     //! apply results of the background title loader on this (the render) thread
     gameList.pollEvents();
+    logTestModeMemory();
 
     if (currentDrcFrame && currentDrcFrame->getDisplayOrderVersion() != displayOrderVersionSent) {
         displayOrderVersionSent = currentDrcFrame->getDisplayOrderVersion();
@@ -701,7 +705,7 @@ GuiFrame *MainWindow::makeBadge(GuiImage *&image, GuiText *&text, int32_t alignm
     image = new GuiImage(badgeData);
     image->setScale(1.0f / 1.5f);
     image->setAlignment(ALIGN_CENTER | ALIGN_MIDDLE);
-    text = new GuiText(badgeWiiRemote ? "1" : "X", 22, glm::vec4(0.30f, 0.32f, 0.34f, 1.0f));
+    text = new GuiText(badgeWiiRemote ? "1" : "X", 22, Theme::textMuted());
     text->setAlignment(ALIGN_CENTER | ALIGN_MIDDLE);
     text->setPosition(0, 1);
     frame->append(image);
@@ -929,10 +933,11 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
     //! inside a folder: its settings too, for controllers that can't tap the wrench
     GuiTitleBrowser *grid = gridOnTv ? currentTvFrame : currentDrcFrame;
     menuFolder            = grid != nullptr ? grid->getCurrentFolder() : 0;
+    std::string theme     = Theme::isDark() ? "Light theme" : "Dark theme";
     if (menuFolder != 0) {
-        openListMenu("launchiine", {"Folder settings", "System Settings", "Original Wii U Menu"});
+        openListMenu("launchiine", {"Folder settings", "System Settings", "Original Wii U Menu", theme});
     } else {
-        openListMenu("launchiine", {"System Settings", "Original Wii U Menu"});
+        openListMenu("launchiine", {"System Settings", "Original Wii U Menu", theme});
     }
 }
 
@@ -995,6 +1000,21 @@ void MainWindow::openOriginalMenu() {
         return;
     }
     DEBUG_FUNCTION_LINE("Starting the original Wii U Menu (%s renamed, the helper plugin restores it)", men.c_str());
+    launchInProgress = true;
+    gameList.setPaused(true);
+    stopTitleLoader();
+    SYSLaunchMenu();
+}
+
+//! Saves the other theme and starts launchiine again (the Wii U Menu title is launchiine
+//! itself), so every screen is built with the new images and colors.
+void MainWindow::switchTheme() {
+    bool dark = !Theme::isDark();
+    if (!Theme::saveDark(dark)) {
+        refreshFolderViews({}, "Could not write to the SD card");
+        return;
+    }
+    DEBUG_FUNCTION_LINE("Theme: switching to %s, restarting", dark ? "dark" : "light");
     launchInProgress = true;
     gameList.setPaused(true);
     stopTitleLoader();
@@ -1192,6 +1212,8 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
                 openSystemSettings();
             } else if (index == 1) {
                 openOriginalMenu();
+            } else if (index == 2) {
+                switchTheme();
             }
             break;
         case MenuKind::FolderColor: {
@@ -1289,7 +1311,25 @@ void MainWindow::OnGameSelectionChange(GuiTitleBrowser *element, uint64_t select
     }
 }
 
+//! Test mode (testTitles.txt): free memory in the log once the icons are loaded and then
+//! every ~10 seconds, to see how far the menu is from running out with many titles
+void MainWindow::logTestModeMemory() {
+    if (gameList.getTestTitleCount() <= 0 || !gameList.isFirstPassDone()) {
+        return;
+    }
+    if (testModeFrames++ % 600 != 0) {
+        return;
+    }
+    MEMHeapHandle heap = MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM2);
+    DEBUG_FUNCTION_LINE("Test mode: %d titles (%d fake), MEM2 free %u KB, largest block %u KB", gameList.size(), gameList.getTestTitleCount(),
+                        MEMGetTotalFreeSizeForExpHeap(heap) / 1024, MEMGetAllocatableSizeForExpHeapEx(heap, 4) / 1024);
+}
+
 void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleID) {
+    if (isTestTitle(titleID)) {
+        refreshFolderViews({}, "Test entry, it can't be started");
+        return;
+    }
     if (launchInProgress || listMenu != nullptr) {
         //! A pressed twice, or touch + button in the same frame, or a menu is open
         DEBUG_FUNCTION_LINE("Launch already in progress, ignoring %016llX", titleID);

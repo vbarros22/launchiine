@@ -1,5 +1,6 @@
 #include "ListMenuFrame.h"
 #include "game/Sounds.h"
+#include "game/Theme.h"
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include <algorithm>
@@ -76,7 +77,7 @@ ListMenuFrame::ListMenuFrame(int32_t w, int32_t h, const std::string &title, con
         option.background = new GuiImage(rowData);
         option.background->setScale(TEX_SCALE);
         option.button->setImage(option.background);
-        option.text = new GuiText(labels[i].c_str(), 30, glm::vec4(0.2f, 0.21f, 0.23f, 1.0f));
+        option.text = new GuiText(labels[i].c_str(), 30, Theme::textStrong());
         option.text->setMaxWidth(ROW_W - 30, GuiText::DOTTED);
         option.button->setLabel(option.text);
         option.button->setTrigger(&touchTrigger);

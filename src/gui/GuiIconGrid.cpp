@@ -18,6 +18,7 @@
 #include "common/common.h"
 #include "game/Folders.h"
 #include "game/Sounds.h"
+#include "game/Theme.h"
 #include "game/Updates.h"
 #include "gui/GameIcon.h"
 #include "utils/logger.h"
@@ -31,7 +32,7 @@
 
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
-      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){0, 0, 0, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")), gameTitle((char *) nullptr, 52, glm::vec4(0.22f, 0.24f, 0.26f, 1.0f)), updateNotice((char *) nullptr, 26, glm::vec4(0.9f, 0.45f, 0.0f, 1.0f)), bubbleText((char *) nullptr, 34, glm::vec4(0.25f, 0.27f, 0.29f, 1.0f)), folderBarText((char *) nullptr, 30, glm::vec4(0.25f, 0.27f, 0.29f, 1.0f)),
+      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){0, 0, 0, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")), gameTitle((char *) nullptr, 52, Theme::textStrong()), updateNotice((char *) nullptr, 26, glm::vec4(0.9f, 0.45f, 0.0f, 1.0f)), bubbleText((char *) nullptr, 34, Theme::text()), folderBarText((char *) nullptr, 30, Theme::text()),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),
@@ -55,7 +56,7 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     backgroundImage->setParent(this);
     particleBgImage.setParent(this);
     //! grey-blue bubbles, the default white ones are invisible on the light background
-    particleBgImage.setColorIntensity(glm::vec4(0.66f, 0.75f, 0.82f, 1.0f));
+    particleBgImage.setColorIntensity(Theme::particles());
     folderTint.setParent(this);
     folderTint.setAlpha(0.0f);
     //! GameIndex is the title id to select once the list is loaded
@@ -320,10 +321,10 @@ void GuiIconGrid::setupFolders() {
         GuiText *&label = folderLabels[folder.id];
         if (label == nullptr) {
             //! dark text with a white halo, readable on the light squares
-            label = new GuiText((char *) nullptr, 24, glm::vec4(0.12f, 0.14f, 0.16f, 1.0f));
+            label = new GuiText((char *) nullptr, 24, Theme::isDark() ? Theme::textStrong() : glm::vec4(0.12f, 0.14f, 0.16f, 1.0f));
             label->setParent(this);
             label->setMaxWidth(118, GuiText::DOTTED);
-            label->setBlurGlowColor(6.0f, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+            label->setBlurGlowColor(6.0f, Theme::labelGlow());
         }
         label->setText(folder.name.c_str());
 
