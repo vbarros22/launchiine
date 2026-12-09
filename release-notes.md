@@ -8,9 +8,9 @@ Coming from an older version: just overwrite the files. Your folders and setting
 ## New in v0.4
 - **Dark theme:** ZL menu → *Dark theme* (B on the main grid with the Wii Remote). Launchiine restarts with dark backgrounds, tiles, bubbles, dialogs and folder bar; *Light theme* switches back.
 - **Your own font:** `font.ttf` (or `.otf` / `.ttc`) in `sd:/wiiu/launchiine/`. A broken file or a font without Latin letters is ignored.
-
 - **Covers GameTDB doesn't have** are remembered for a week instead of being asked for again (up to 21 requests per game) at every start.
 - **Long descriptions** use the space down to the bottom of the screen: with a wider font (your own `font.ttf`) the text was cut off with "..." too early.
+- **Fewer SD card reads:** the covers of the page and the two next to it now all fit in memory, so paging back and forth no longer reads the same covers again.
 
 ## New in v0.3.3
 Fixes from the first tester feedback.
