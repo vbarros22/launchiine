@@ -154,4 +154,4 @@ Without Docker: install [wut](https://github.com/devkitPro/wut) and [libgui](htt
 ### Credits
 - [Maschell](https://github.com/Maschell) – original launchiine, Aroma, Mocha, libgui and most of the Wii U homebrew environment
 - Dimok – the original libgui / GUI code this is built on
-- Continuation: vbarros22, developed with AI assistance (Claude by Anthropic) and tested on a real console
+- Continuation by vbarros22 (direction, testing on real hardware, releases). Most of the new code was written by Claude (Anthropic) under that direction.
