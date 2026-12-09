@@ -42,7 +42,10 @@ namespace {
     std::set<std::string> wantedIds;
     std::map<std::string, std::string> wantedNames; // key -> title name (matched when the id is unknown)
     //! covers in memory, the most recently used at the back
-    constexpr size_t COVER_CACHE_SIZE = 40;
+    //! at least the covers MainWindow prefetches (this page and the two next to it, 3 x 15):
+    //! with fewer, the prefetch pushed its own first covers out again and every page change
+    //! read the same covers from the SD card once more (about 650 KB each)
+    constexpr size_t COVER_CACHE_SIZE = 48;
     std::deque<std::pair<std::string, std::shared_ptr<const GameDb::Cover>>> coverCache;
     std::string coverRequest;           // the TV waits for this one
     std::deque<std::string> prefetch;   // then these
