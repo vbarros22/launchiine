@@ -7,6 +7,7 @@
 #include <condition_variable>
 #include <coreinit/time.h>
 #include <coreinit/userconfig.h>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
@@ -45,8 +46,12 @@ namespace {
     std::deque<std::pair<std::string, std::shared_ptr<const GameDb::Cover>>> coverCache;
     std::string coverRequest;           // the TV waits for this one
     std::deque<std::string> prefetch;   // then these
-    std::set<std::string> coverMissing; // no cover on GameTDB (this run)
-    bool wiiIncomplete = false;         // the Wii / GameCube download failed
+    std::set<std::string> coverMissing; // no cover: not on GameTDB, or could not be loaded this run
+    //! covers GameTDB does not have (every address answered 404), kept on the SD card so they
+    //! are not asked for again at every start; looked for again after RECHECK_SECONDS
+    constexpr const char *MISSING_COVERS_FILE = "fs:/vol/external01/wiiu/launchiine/covers/missing.txt";
+    std::map<std::string, int64_t> coverNotOnServer; // id -> when it was found missing
+    bool wiiIncomplete = false;                      // the Wii / GameCube download failed
     std::atomic<uint32_t> changeCounter{0};
     std::atomic<bool> stopRequested{false};
     std::future<void> worker;
@@ -276,7 +281,11 @@ namespace {
         return true;
     }
 
-    bool download(const std::string &url, std::string &out) {
+    //! status: the HTTP status (0 when there was no answer, e.g. no network or a timeout)
+    bool download(const std::string &url, std::string &out, long *status = nullptr) {
+        if (status != nullptr) {
+            *status = 0;
+        }
         if (!networkUp()) {
             return false;
         }
@@ -303,6 +312,9 @@ namespace {
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
         curl_easy_cleanup(curl);
         DEBUG_FUNCTION_LINE("GET %s -> curl %d, HTTP %ld, %d bytes", url.c_str(), (int) res, httpCode, (int) out.size());
+        if (status != nullptr) {
+            *status = res == CURLE_OK ? httpCode : 0;
+        }
         return res == CURLE_OK && httpCode == 200 && !out.empty();
     }
 
@@ -831,7 +843,54 @@ namespace {
     }
 
     //! front cover, by region of the id (4th letter), larger first
-    std::shared_ptr<GameDb::Cover> downloadCover(const std::string &fullId, const std::string &savePath) {
+    void loadMissingCovers(int64_t now) {
+        uint8_t *buffer = nullptr;
+        uint32_t size   = 0;
+        if (FSUtils::LoadFileToMem(MISSING_COVERS_FILE, &buffer, &size) < 0 || buffer == nullptr) {
+            return;
+        }
+        std::string text((const char *) buffer, size);
+        free(buffer);
+        size_t pos = 0, kept = 0;
+        while (pos < text.size()) {
+            size_t end = text.find('\n', pos);
+            if (end == std::string::npos) {
+                end = text.size();
+            }
+            std::string line = text.substr(pos, end - pos);
+            pos              = end + 1;
+            size_t space     = line.find(' ');
+            if (space == std::string::npos || space == 0) {
+                continue;
+            }
+            std::string id = line.substr(0, space);
+            int64_t since  = strtoll(line.c_str() + space + 1, nullptr, 10);
+            //! a week later (or with a clock that went back) GameTDB is asked again
+            if (since > 0 && since <= now && now - since < RECHECK_SECONDS) {
+                coverNotOnServer[id] = since;
+                coverMissing.insert(id);
+                kept++;
+            }
+        }
+        DEBUG_FUNCTION_LINE("Covers not on GameTDB: %u (asked again after a week)", (uint32_t) kept);
+    }
+
+    void saveMissingCovers() {
+        std::string text;
+        char line[64];
+        for (auto &entry : coverNotOnServer) {
+            snprintf(line, sizeof(line), " %lld\n", (long long) entry.second);
+            text += entry.first + line;
+        }
+        FSUtils::CreateSubfolder(COVER_DIR);
+        FSUtils::saveBufferToFile(MISSING_COVERS_FILE, (void *) text.data(), text.size());
+    }
+
+    //! notOnServer: true when every address answered 404, so the cover does not exist (not a
+    //! network problem, a timeout or a broken image, which are tried again at the next start)
+    std::shared_ptr<GameDb::Cover> downloadCover(const std::string &fullId, const std::string &savePath, bool &notOnServer) {
+        notOnServer = false;
+        bool all404 = true;
         //! "wii/G2RE08": a Wii / GameCube cover (PNG), otherwise a Wii U one (JPEG)
         bool wii       = fullId.rfind("wii/", 0) == 0;
         std::string id = wii ? fullId.substr(4) : fullId;
@@ -857,7 +916,8 @@ namespace {
                     return nullptr;
                 }
                 std::string data;
-                if (download(std::string(wii ? WII_COVER_URL : COVER_URL) + kind + "/" + r + "/" + id + (wii ? ".png" : ".jpg"), data)) {
+                long status = 0;
+                if (download(std::string(wii ? WII_COVER_URL : COVER_URL) + kind + "/" + r + "/" + id + (wii ? ".png" : ".jpg"), data, &status)) {
                     auto cover = jpegToCover(data, strcmp(kind, "coverfullHQ") == 0);
                     if (cover == nullptr) {
                         DEBUG_FUNCTION_LINE("Could not decode the cover of %s", id.c_str());
@@ -869,8 +929,10 @@ namespace {
                 if (networkFailed) {
                     return nullptr;
                 }
+                all404 &= status == 404;
             }
         }
+        notOnServer = all404 && !stopRequested;
         return nullptr;
     }
 
@@ -910,6 +972,11 @@ namespace {
             }
         }
 
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            loadMissingCovers(now);
+        }
+
         //! covers: first what the TV waits for, then the pages around the selection
         while (!stopRequested) {
             std::string id;
@@ -944,6 +1011,7 @@ namespace {
             }
 
             OSTime loadStart                     = OSGetTime();
+            bool notOnServer                     = false;
             std::shared_ptr<GameDb::Cover> cover = loadCover(coverFile(id));
             if (cover != nullptr) {
                 DEBUG_FUNCTION_LINE("Cover %s from the SD card in %lld ms", id.c_str(), OSTicksToMilliseconds(OSGetTime() - loadStart));
@@ -957,11 +1025,16 @@ namespace {
                         tdbId = info->second.tdbId;
                     }
                 }
-                cover = downloadCover(tdbId, coverFile(id));
+                cover = downloadCover(tdbId, coverFile(id), notOnServer);
             }
             std::lock_guard<std::mutex> guard(lock);
             if (cover == nullptr) {
                 coverMissing.insert(id);
+                if (notOnServer) {
+                    coverNotOnServer[id] = (int64_t) time(nullptr);
+                    saveMissingCovers();
+                    DEBUG_FUNCTION_LINE("No cover for %s on GameTDB, not asked again for a week", id.c_str());
+                }
             } else {
                 coverCache.emplace_back(id, cover);
                 while (coverCache.size() > COVER_CACHE_SIZE) {

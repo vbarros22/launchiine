@@ -22,6 +22,8 @@ namespace {
     constexpr float TEXT_LEFT   = -70.0f; // left edge of the text column
     constexpr int32_t TEXT_W    = 650;
     constexpr float TEXT_TOP    = 110.0f; // from the top of the screen
+    //! the description ends this far above the bottom (room for the GameTDB credit)
+    constexpr float SYNOPSIS_BOTTOM = 56.0f;
     //! a cover usually arrives within a few frames; show the icon when it takes longer
     constexpr int32_t ICON_AFTER_FRAMES = 45;
     //! redraw the texts once the selection rests (not on every step while paging)
@@ -55,7 +57,7 @@ TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
     }
     titleText.setLinesToDraw(2);
     metaText.setLinesToDraw(2);
-    synopsisText.setLinesToDraw(12);
+    synopsisText.setLinesToDraw(12); // updated in updateText() for the space left
 
     creditText.setAlignment(ALIGN_RIGHT | ALIGN_BOTTOM);
     creditText.setPosition(-24, 16);
@@ -217,6 +219,11 @@ void TvInfoFrame::refreshText() {
         y -= metaText.getTextHeight() + 26.0f;
     }
     synopsisText.setPosition(synopsisText.getOffsetX(), y);
+    //! as many lines as fit above the GameTDB credit: a wider font (your own font.ttf) needs
+    //! more lines for the same text, a fixed number cut it off with "..." too early
+    float space   = getHeight() + y - SYNOPSIS_BOTTOM;
+    int32_t lines = (int32_t) (space / std::max(1.0f, synopsisText.getLineHeight()));
+    synopsisText.setLinesToDraw(std::max(3, std::min(lines, 20)));
     creditShown = credit;
     creditText.setVisible(credit);
     layerDirty            = true;

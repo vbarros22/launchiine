@@ -114,7 +114,7 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `font.ttf` / `font.otf` / `font.ttc` – optional: your own font
 - `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
 - `gamedb8.txt` – GameTDB info of your games (rebuilt automatically)
-- `covers/` – downloaded covers (about 600 KB each)
+- `covers/` – downloaded covers (about 600 KB each); `covers/missing.txt` lists the games GameTDB has no cover for, asked again after a week
 - `wiiutdb.zip` – optional: the GameTDB database copied by hand, if the console cannot download it
 
 ### Known limitations
