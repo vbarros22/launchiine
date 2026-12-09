@@ -100,9 +100,6 @@ Wii games (Wii Virtual Console and injects) ask for the display option before th
 - **Dark theme:** ZL menu (B on the main grid with the Wii Remote) → *Dark theme*. Launchiine restarts with the new look; *Light theme* in the same menu switches back. The choice is kept in `theme.txt`.
 - **Your own font:** put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB.
 
-### Testing with many titles
-To try the menu with more titles than you have installed, write a number (e.g. `400`) into `sd:/wiiu/launchiine/testTitles.txt` and restart the menu. That many fake entries named *Test title 0001*, ... are added: copies of your installed games with their icons. They can't be started, are not saved in the name / icon caches, and the log shows the free memory every ~10 seconds ([Reporting problems](#reporting-problems)). Don't move them into folders. Delete the file to get back to normal.
-
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `names.txt` – cached title names (rebuilt automatically)
@@ -115,7 +112,6 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `accountChosen.txt` – remembers that the user was already chosen since the console was turned on
 - `theme.txt` – light or dark theme
 - `font.ttf` / `font.otf` / `font.ttc` – optional: your own font
-- `testTitles.txt` – optional: number of fake titles for testing
 - `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
 - `gamedb8.txt` – GameTDB info of your games (rebuilt automatically)
 - `covers/` – downloaded covers (about 600 KB each)
@@ -131,7 +127,7 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
   are looked up by their name, so a name far from the GameTDB title is not found.
 - The Wii U Menu's own music and sounds are not included (no Nintendo files) – you can add your own.
 - Starting a Wii U game shows the system's loading screen before the game's intro.
-- More than 300 titles: there is no limit in the code, but it hasn't been tested with that many yet – the [test mode](#testing-with-many-titles) can show how your console copes.
+- More than 300 titles: there is no limit in the code, but it hasn't been tested with that many yet.
 - Leaving System Settings or Wii titles reboots the system and Aroma has to load again; that takes a moment, like with the original menu.
 
 ### Roadmap

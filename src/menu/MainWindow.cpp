@@ -36,8 +36,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cinttypes>
-#include <coreinit/memexpheap.h>
-#include <coreinit/memheap.h>
 #include <coreinit/time.h>
 #include <coreinit/title.h>
 #include <cstdio>
@@ -279,7 +277,6 @@ void MainWindow::updateEffects() {
 void MainWindow::process() {
     //! apply results of the background title loader on this (the render) thread
     gameList.pollEvents();
-    logTestModeMemory();
 
     if (currentDrcFrame && currentDrcFrame->getDisplayOrderVersion() != displayOrderVersionSent) {
         displayOrderVersionSent = currentDrcFrame->getDisplayOrderVersion();
@@ -1311,25 +1308,7 @@ void MainWindow::OnGameSelectionChange(GuiTitleBrowser *element, uint64_t select
     }
 }
 
-//! Test mode (testTitles.txt): free memory in the log once the icons are loaded and then
-//! every ~10 seconds, to see how far the menu is from running out with many titles
-void MainWindow::logTestModeMemory() {
-    if (gameList.getTestTitleCount() <= 0 || !gameList.isFirstPassDone()) {
-        return;
-    }
-    if (testModeFrames++ % 600 != 0) {
-        return;
-    }
-    MEMHeapHandle heap = MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM2);
-    DEBUG_FUNCTION_LINE("Test mode: %d titles (%d fake), MEM2 free %u KB, largest block %u KB", gameList.size(), gameList.getTestTitleCount(),
-                        MEMGetTotalFreeSizeForExpHeap(heap) / 1024, MEMGetAllocatableSizeForExpHeapEx(heap, 4) / 1024);
-}
-
 void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleID) {
-    if (isTestTitle(titleID)) {
-        refreshFolderViews({}, "Test entry, it can't be started");
-        return;
-    }
     if (launchInProgress || listMenu != nullptr) {
         //! A pressed twice, or touch + button in the same frame, or a menu is open
         DEBUG_FUNCTION_LINE("Launch already in progress, ignoring %016llX", titleID);

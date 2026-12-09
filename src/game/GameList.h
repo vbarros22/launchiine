@@ -30,13 +30,6 @@ static inline bool isHomebrewTitle(uint64_t titleId) {
 }
 
 //! System Settings, eShop, Miiverse, ... (00050010, 00050030)
-//! Test mode (sd:/wiiu/launchiine/testTitles.txt with a number): fake entries to try the
-//! menu with a few hundred titles. They show the icon of a real game, can't be started and
-//! are never written to the name / icon caches.
-static inline bool isTestTitle(uint64_t titleId) {
-    return (titleId >> 32) == 0xFFFF0000;
-}
-
 static inline bool isSystemTitleId(uint64_t titleId) {
     uint32_t upper = titleId >> 32;
     return upper == 0x00050010 || upper == 0x00050030;
@@ -67,11 +60,6 @@ public:
     //! true once the first loading pass is through (names and icons from the caches)
     bool isFirstPassDone() const {
         return firstPassDone;
-    }
-
-    //! number of fake entries of the test mode (0 normally)
-    int32_t getTestTitleCount() const {
-        return testTitleCount;
     }
 
     GameList();
@@ -200,7 +188,6 @@ protected:
 
     std::atomic<bool> stopAsyncLoading{false};
     std::atomic<bool> firstPassDone{false}; // every title has its (cached) name, product code and icon
-    std::atomic<int32_t> testTitleCount{0};
     std::atomic<bool> pausedLoading{false};
 
     //! loader thread: wait while paused, returns false when stopped

@@ -8,7 +8,6 @@ Coming from an older version: just overwrite the files. Your folders and setting
 ## Coming in the next version (not released yet)
 - **Dark theme:** ZL menu → *Dark theme* (B on the main grid with the Wii Remote). Launchiine restarts with dark backgrounds, tiles, bubbles, dialogs and folder bar; *Light theme* switches back.
 - **Your own font:** `font.ttf` (or `.otf` / `.ttc`) in `sd:/wiiu/launchiine/`. A broken file or a font without Latin letters is ignored.
-- **Test mode for many titles:** a number in `sd:/wiiu/launchiine/testTitles.txt` adds that many fake titles, to see how the menu copes with 300+ titles. The free memory is shown in the log.
 
 ## New in v0.3.3
 Fixes from the first tester feedback.
