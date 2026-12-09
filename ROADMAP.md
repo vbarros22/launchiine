@@ -2,7 +2,7 @@
 
 Ideas and requests for the next versions. Not promises – just what's on the list.
 
-## Done (next version)
+## Done in v0.4
 - **Custom font** – `sd:/wiiu/launchiine/font.ttf` instead of the built-in one.
 - **Dark theme** – chosen in the ZL menu and remembered.
 
