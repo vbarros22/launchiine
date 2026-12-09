@@ -98,7 +98,7 @@ Wii games (Wii Virtual Console and injects) ask for the display option before th
 
 ### Theme and font
 - **Dark theme:** ZL menu (B on the main grid with the Wii Remote) → *Dark theme*. Launchiine restarts with the new look; *Light theme* in the same menu switches back. The choice is kept in `theme.txt`.
-- **Your own font:** put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB.
+- **Your own font:** put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB. The font's kerning is not used (the GUI library wraps long texts wrongly with it), so letters are spaced a little wider than in other programs.
 
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
