@@ -18,40 +18,39 @@ The original was published as an unfinished work in progress; this fork picks it
 | ![ZL menu](docs/screenshots/menu.png)<br>ZL menu: System Settings, original Wii U Menu, theme | ![GameCube inject](docs/screenshots/inject-info.png)<br>Wii / GameCube injects get covers too |
 
 ### What changed compared to the original
-**Looks like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
-- Light theme with glass tiles, cyan selection with a *Start* band, name bubble over the selected icon.
-- Neighbouring pages peek in at the screen edges, big white page arrows, page dots.
-- Folders with a grid icon and their name, a colored background inside, name bar, folder settings (wrench) and back tab.
+**Tries to look like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
+- **Alphabetical order** by full name, system apps first.
+- **Dark and white themes:** the white Wii U Menu look or a dark one (background, tiles, name bubble, dialogs and folder bar),
+  switched in the ZL menu (B on the main grid with the Wii Remote) and remembered; launchiine restarts with the new look – see [Theme and font](#theme-and-font).
 - Dialogs with a white panel, dark header and glossy buttons.
+- **Every controller:** GamePad (buttons and touch), Wii U Pro Controller, Classic Controller and Wii Remote (with or without Nunchuk, pointer on the TV) – they control the grid wherever it is. The keyboard (search, folder names) works with them too. See [Controls](#controls).
+- **Fast start:** names and icons are cached on the SD card; the menu is complete in well under a second.
+- Folders with a grid icon and their name, a colored background inside, name bar, folder settings (wrench) and back tab.
+- **Folders:** fixed *System* and *Homebrew* folders plus your own folders (create, move titles, rename, delete, change color).
+- **Game update notice:** titles with a newer update on Nintendo's servers get an orange badge and *Update available*.
+- **Games start with their own intro** (boot image and sound), like in the Wii U Menu.
+- Glass tiles, cyan selection with a *Start* band, name bubble over the selected icon.
+- **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
+  (needs the [homebrew_on_menu](https://github.com/wiiu-env/homebrew_on_menu_plugin) plugin, included in Aroma).
+- **Menu sounds** (own ones, each replaceable) and your own background music – see [Music and sounds](#music-and-sounds).
+- Names follow the console language.
+- Neighbouring pages peek in at the screen edges, big white page arrows, page dots.
+- **Search** (+ button): matches words in the short and the full name, ignores case, accents and punctuation,
+  also finds titles inside folders. A bar at the bottom shows the searched words, B or the back tab leaves the search.
+- **Stability:** fixed the random freezes and crashes (threading in the icon loader, GPU commands sent from a second thread,
+  GUI objects deleted on another thread, file reads overwriting neighbouring memory, a hang on exit).
+- **Switch screens** (X or the button top right), like the Wii U Menu: the icon grid on the TV and the game info
+  on the GamePad, for playing with a Pro Controller or Wii Remote. The choice is remembered.
+- The menu opens on the last started title (inside its folder if needed).
 - The TV is rendered at the console resolution (1080p when set).
+- The user's Mii in the top left corner: tap it or press - to switch users; without a default account launchiine asks at boot.
 - **TV view:** the selected game's cover, publisher, year, genre, players and official description
   from [GameTDB](https://www.gametdb.com) (console language, English where there is no translation).
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
-- **Switch screens** (X or the button top right), like the Wii U Menu: the icon grid on the TV and the game info
-  on the GamePad, for playing with a Pro Controller or Wii Remote. The choice is remembered.
-- The user's Mii in the top left corner, with a badge for accounts linked to an online network.
-
-**Works like a day-to-day menu**
-- **Stability:** fixed the random freezes and crashes (threading in the icon loader, GPU commands sent from a second thread,
-  GUI objects deleted on another thread, file reads overwriting neighbouring memory, a hang on exit).
-- **Every controller:** GamePad (buttons and touch), Wii U Pro Controller, Classic Controller and Wii Remote (with or without Nunchuk, pointer on the TV) – they control the grid wherever it is. The keyboard (search, folder names) works with them too. See [Controls](#controls).
-- **Wii and GameCube games:** Wii Virtual Console titles and injects (also GameCube through Nintendont) ask for the display option before they start, like the Wii U Menu; GameCube injects get high quality covers and info from GameTDB.
-- **Games start with their own intro** (boot image and sound), like in the Wii U Menu.
-- **Menu sounds** (own ones, each replaceable) and your own background music – see [Music and sounds](#music-and-sounds).
-- **Dark theme and your own font** – see [Theme and font](#theme-and-font).
-- **Alphabetical order** by full name, system apps first.
-- **Folders:** fixed *System* and *Homebrew* folders plus your own folders (create, move titles, rename, delete, change color).
-- **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
-  (needs the [homebrew_on_menu](https://github.com/wiiu-env/homebrew_on_menu_plugin) plugin, included in Aroma).
-- **Search** (+ button): matches words in the short and the full name, ignores case, accents and punctuation,
-  also finds titles inside folders. A bar at the bottom shows the searched words, B or the back tab leaves the search.
-- **Accounts (experimental):** tap the Mii or press - to choose the user; asks at boot without a default account.
-- **Game update notice:** titles with a newer update on Nintendo's servers get an orange badge and *Update available*.
-- **Fast start:** names and icons are cached on the SD card; the menu is complete in well under a second.
-- The menu opens on the last started title (inside its folder if needed).
-- Names follow the console language.
-- ZL opens a small menu: System Settings or the **original Wii U Menu**.
+- **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
+- **Your own font:** a `font.ttf` on the SD card replaces the built-in font – see [Theme and font](#theme-and-font).
+- ZL opens a small menu: System Settings, the **original Wii U Menu** or the other theme.
   The original menu needs the included `launchiine_helper.wps` plugin (in `wiiu/environments/aroma/plugins/`):
   launchiine steps aside for one start of the menu and the plugin brings it back right after,
   so the next time the menu starts it is launchiine again.
