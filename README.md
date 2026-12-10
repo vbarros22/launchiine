@@ -21,20 +21,18 @@ The original was published as an unfinished work in progress; this fork picks it
 **Tries to look like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
 - **Alphabetical order** by full name, system apps first.
 - **Dark and white themes:** the white Wii U Menu look or a dark one (background, tiles, name bubble, dialogs and folder bar),
-  switched in the ZL menu (B on the main grid with the Wii Remote) and remembered; launchiine restarts with the new look – see [Theme and font](#theme-and-font).
-- Dialogs with a white panel, dark header and glossy buttons.
+  switched in the ZL menu (B on the main grid with the Wii Remote) and remembered (in `theme.txt`); launchiine restarts with the new look.
 - **Every controller:** GamePad (buttons and touch), Wii U Pro Controller, Classic Controller and Wii Remote (with or without Nunchuk, pointer on the TV) – they control the grid wherever it is. The keyboard (search, folder names) works with them too. See [Controls](#controls).
 - **Fast start:** names and icons are cached on the SD card; the menu is complete in well under a second.
 - Folders with a grid icon and their name, a colored background inside, name bar, folder settings (wrench) and back tab.
 - **Folders:** fixed *System* and *Homebrew* folders plus your own folders (create, move titles, rename, delete, change color).
 - **Game update notice:** titles with a newer update on Nintendo's servers get an orange badge and *Update available*.
 - **Games start with their own intro** (boot image and sound), like in the Wii U Menu.
-- Glass tiles, cyan selection with a *Start* band, name bubble over the selected icon.
+- Glass tiles, cyan selection with a *Start* band, name bubble over the selected icon; dialogs with a white panel, dark header and glossy buttons.
 - **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
   (needs the [homebrew_on_menu](https://github.com/wiiu-env/homebrew_on_menu_plugin) plugin, included in Aroma).
 - **Menu sounds** (own ones, each replaceable) and your own background music – see [Music and sounds](#music-and-sounds).
 - Names follow the console language.
-- Neighbouring pages peek in at the screen edges, big white page arrows, page dots.
 - **Search** (+ button): matches words in the short and the full name, ignores case, accents and punctuation,
   also finds titles inside folders. A bar at the bottom shows the searched words, B or the back tab leaves the search.
 - **Stability:** fixed the random freezes and crashes (threading in the icon loader, GPU commands sent from a second thread,
@@ -49,7 +47,7 @@ The original was published as an unfinished work in progress; this fork picks it
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
-- **Your own font:** a `font.ttf` on the SD card replaces the built-in font – see [Theme and font](#theme-and-font).
+- **Your own font:** a `font.ttf` on the SD card replaces the built-in font – see [Your own font](#your-own-font).
 - ZL opens a small menu: System Settings, the **original Wii U Menu** or the other theme.
   The original menu needs the included `launchiine_helper.wps` plugin (in `wiiu/environments/aroma/plugins/`):
   launchiine steps aside for one start of the menu and the plugin brings it back right after,
@@ -110,9 +108,8 @@ Wii games (Wii Virtual Console and injects) ask for the display option before th
 
 - **Games:** like the Wii U Menu, a game starts with its own boot image and boot sound.
 
-### Theme and font
-- **Dark theme:** ZL menu (B on the main grid with the Wii Remote) → *Dark theme*. Launchiine restarts with the new look; *Light theme* in the same menu switches back. The choice is kept in `theme.txt`.
-- **Your own font:** put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB. The font's kerning is not used (the GUI library wraps long texts wrongly with it), so letters are spaced a little wider than in other programs.
+### Your own font
+Put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB. The font's kerning is not used (the GUI library wraps long texts wrongly with it), so letters are spaced a little wider than in other programs.
 
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
