@@ -9,6 +9,14 @@ The original was published as an unfinished work in progress; this fork picks it
 > **Beta.** It has been tested on one console with ~190 titles (Wii U games, Virtual Console, Wii and GameCube injects and 30+ homebrew apps).
 > Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
+### Screenshots
+| | |
+|:---:|:---:|
+| ![Icon grid, light theme](docs/screenshots/grid-light.png)<br>Icon grid on the GamePad (light theme) | ![Icon grid, dark theme](docs/screenshots/grid-dark.png)<br>Dark theme, grid on the TV |
+| ![Game info with cover](docs/screenshots/tv-info.png)<br>Game info and cover from GameTDB | ![Wii Remote pointer](docs/screenshots/tv-grid-pointer.png)<br>Grid on the TV with the Wii Remote pointer |
+| ![Folder](docs/screenshots/folder.png)<br>Folder with its bar, back tab and wrench | ![Search](docs/screenshots/search.png)<br>Search results with the searched words |
+| ![ZL menu](docs/screenshots/menu.png)<br>ZL menu: System Settings, original Wii U Menu, theme | ![GameCube inject](docs/screenshots/inject-info.png)<br>Wii / GameCube injects get covers too |
+
 ### What changed compared to the original
 **Looks like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
 - Light theme with glass tiles, cyan selection with a *Start* band, name bubble over the selected icon.
