@@ -3,6 +3,9 @@
 A Wii U Menu replacement for [Aroma](https://aroma.foryour.cafe/), based on [launchiine by Maschell](https://github.com/wiiu-env/launchiine).
 The original was published as an unfinished work in progress; this fork picks it up and makes it usable day to day.
 
+> **Made with AI, tested on real hardware.** The new code in this fork was written with AI (Claude by Anthropic), directed by vbarros22.
+> Every release is tested on a real Wii U before it is published – not only in an emulator.
+
 > **Beta.** It has been tested on one console with ~190 titles (Wii U games, Virtual Console, Wii and GameCube injects and 30+ homebrew apps).
 > Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
@@ -161,4 +164,5 @@ Without Docker: install [wut](https://github.com/devkitPro/wut) and [libgui](htt
 ### Credits
 - [Maschell](https://github.com/Maschell) – original launchiine, Aroma, Mocha, libgui and most of the Wii U homebrew environment
 - Dimok – the original libgui / GUI code this is built on
-- Continuation by vbarros22 (direction, testing on real hardware, releases). Most of the new code was written by Claude (Anthropic) under that direction.
+- Continuation by vbarros22: direction, decisions, testing on a real Wii U and releases.
+- The new code of this continuation was written with AI – Claude by Anthropic – under that direction. Each change was built by the CI and tested on real hardware before it went into a release.
