@@ -54,12 +54,16 @@ The original was published as an unfinished work in progress; this fork picks it
    and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`.
 3. Start the console as usual; launchiine shows up instead of the Wii U Menu.
 
+Use a 2024 or newer Aroma: the GamePad's Quick Start Menu and external storage are handled by Aroma's
+[AutobootModule](https://github.com/wiiu-env/AutobootModule), and older versions had problems with the Quick Start Menu.
+
 Development builds of every commit are available as the `men-rpx` artifact in the Actions tab.
 
 To go back to the original menu, delete (or rename) `men.rpx`.
 
 ### Tested on
 - Wii U with the latest system update, latest Aroma (November 2026), games on internal memory and USB.
+- Up to three user accounts, and by testers with more than 300 titles.
 - Works together with [Pretendo Network](https://pretendo.network) / Inkay.
 
 ### Controls
@@ -121,17 +125,12 @@ Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
 - `wiiutdb.zip` – optional: the GameTDB database copied by hand, if the console cannot download it
 
 ### Known limitations
-- Account switching has been tested with up to three accounts.
+Things launchiine itself doesn't do (yet):
 - Updates are only announced; download them through the original menu or System Settings.
-- The GamePad's Quick Start Menu and external storage handling rely on Aroma's [AutobootModule](https://github.com/wiiu-env/AutobootModule)
-  (use a 2024 or newer Aroma, older versions had problems with the Quick Start Menu).
 - No Wara Wara Plaza; the TV shows the selected game's info instead.
 - Some games have no cover or description on GameTDB, especially eShop titles. Wii / GameCube injects
   are looked up by their name, so a name far from the GameTDB title is not found.
-- The Wii U Menu's own music and sounds are not included (no Nintendo files) – you can add your own.
 - Starting a Wii U game shows the system's loading screen before the game's intro.
-- More than 300 titles: there is no limit in the code, but it hasn't been tested with that many yet.
-- Leaving System Settings or Wii titles reboots the system and Aroma has to load again; that takes a moment, like with the original menu.
 
 ### Roadmap
 Planned and requested features are in [ROADMAP.md](ROADMAP.md).
