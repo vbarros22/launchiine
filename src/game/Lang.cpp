@@ -83,7 +83,7 @@ namespace {
     //! cafe.language: 0 JA, 1 EN, 2 FR, 3 DE, 4 IT, 5 ES, 6 ZH, 7 KO, 8 NL, 9 PT, 10 RU, 11 ZH-TW
     int32_t readLanguage() {
         int32_t language = 1;
-        UCHandle handle  = UCOpen();
+        int32_t handle   = UCOpen(); // UCHandle is not in the wut of the build image
         if (handle >= 0) {
             alignas(0x40) uint32_t value = 1;
             alignas(0x40) UCSysConfig config;
