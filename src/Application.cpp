@@ -47,6 +47,30 @@ bool Application::quitRequest                 = false;
 
 Application::Application()
     : CThread(CThread::eAttributeAffCore1 | CThread::eAttributePinnedAff, 0, 0x800000), bgMusic(nullptr), video(nullptr), mainWindow(nullptr), fontSystem(nullptr), exitCode(0) {
+    //! The system starts the menu (us) in the background as soon as a title is launched and
+    //! keeps it there while the title runs. In the background we only register with ProcUI:
+    //! everything that touches shared hardware (wireless controllers, audio) or the SD card
+    //! waits for the first time we get the foreground (startForegroundServices). Before, the
+    //! background instance enabled the Wii Remotes / Pro Controller and played the menu music
+    //! while e.g. RetroArch ran, and RetroArch froze the console when it switched to another
+    //! .rpx (its exit was never answered with PROCUI_STATUS_EXITING).
+    exitApplication = false;
+    ProcUIInit(OSSavesDone_ReadyToRelease);
+
+    controller[0] = new VPadController(GuiTrigger::CHANNEL_1);
+    controller[1] = new WPadInput(GuiTrigger::CHANNEL_2);
+    controller[2] = new WPadInput(GuiTrigger::CHANNEL_3);
+    controller[3] = new WPadInput(GuiTrigger::CHANNEL_4);
+    controller[4] = new WPadInput(GuiTrigger::CHANNEL_5);
+}
+
+//! once, the first time we get the foreground (see the constructor)
+void Application::startForegroundServices() {
+    if (foregroundServicesStarted) {
+        return;
+    }
+    foregroundServicesStarted = true;
+
     //! before any image is loaded: the dark theme uses its own images
     Theme::load();
 
@@ -55,12 +79,6 @@ Application::Application()
     KPADInit();
     WPADEnableURCC(1);
     WPADEnableWiiRemote(1);
-
-    controller[0] = new VPadController(GuiTrigger::CHANNEL_1);
-    controller[1] = new WPadInput(GuiTrigger::CHANNEL_2);
-    controller[2] = new WPadInput(GuiTrigger::CHANNEL_3);
-    controller[3] = new WPadInput(GuiTrigger::CHANNEL_4);
-    controller[4] = new WPadInput(GuiTrigger::CHANNEL_5);
 
     //! menu music: your own file on the SD card if there is one, otherwise the built-in loop
     const char *userMusic[] = {"fs:/vol/external01/wiiu/launchiine/music.ogg", "fs:/vol/external01/wiiu/launchiine/music.mp3", "fs:/vol/external01/wiiu/launchiine/music.wav"};
@@ -88,11 +106,6 @@ Application::Application()
     bgMusic->SetLoop(true);
     bgMusic->Play();
     bgMusic->SetVolume(50);
-
-
-    exitApplication = false;
-
-    ProcUIInit(OSSavesDone_ReadyToRelease);
 }
 
 Application::~Application() {
@@ -209,6 +222,7 @@ bool Application::procUI() {
             if (!quitRequest) {
                 if (video == nullptr) {
                     DEBUG_FUNCTION_LINE("PROCUI_STATUS_IN_FOREGROUND");
+                    startForegroundServices();
                     DEBUG_FUNCTION_LINE("initialze memory");
                     libgui_memoryInitialize();
 

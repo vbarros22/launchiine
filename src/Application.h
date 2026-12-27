@@ -64,6 +64,8 @@ private:
 
     bool procUI(void);
 
+    void startForegroundServices();
+
     static Application *applicationInstance;
     static bool exitApplication;
     static bool quitRequest;
@@ -71,6 +73,7 @@ private:
     void executeThread(void);
 
     GuiSound *bgMusic;
+    bool foregroundServicesStarted = false;
     CVideo *video;
     MainWindow *mainWindow;
     FreeTypeGX *fontSystem;
