@@ -43,10 +43,24 @@ private:
     RawImage *coverImage = nullptr;
     GameIcon *iconImage  = nullptr; // when there is no cover: the icon, rounded like on the grid
 
+    //! GuiText that can hand out all its wrapped lines, to show a long description page by page
+    class PagedText : public GuiText {
+    public:
+        using GuiText::GuiText;
+        std::vector<std::wstring> allLines(int32_t cap);
+    };
+
     GuiText titleText;
     GuiText metaText;
-    GuiText synopsisText;
+    PagedText synopsisText;
     GuiText creditText;
+    GuiText pageText; // "1/3" while a long description turns its pages
+
+    //! a description longer than its space is shown in pages that turn by themselves
+    std::vector<std::wstring> synopsisPages;
+    size_t synopsisPage  = 0;
+    int32_t framesOnPage = 0;
+    void showSynopsisPage(size_t page);
 
     uint64_t titleId = 0;
     std::string name;

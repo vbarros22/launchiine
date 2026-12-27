@@ -30,6 +30,10 @@ namespace {
     //! redraw the texts once the selection rests (not on every step while paging)
     constexpr int32_t TEXT_AFTER_FRAMES = 6;
 
+    //! a page stays at least this long, longer pages longer (about 20 letters per second)
+    constexpr int32_t PAGE_MIN_FRAMES      = 7 * 60;
+    constexpr int32_t PAGE_FRAMES_PER_CHAR = 3;
+
     std::string singleLine(const std::string &in) {
         std::string out = in;
         std::replace(out.begin(), out.end(), '\n', ' ');
@@ -42,7 +46,8 @@ TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
       titleText((char *) nullptr, 46, Theme::textStrong()),
       metaText((char *) nullptr, 26, Theme::textMuted()),
       synopsisText((char *) nullptr, 25, Theme::text()),
-      creditText(Lang::tr("Info & covers: GameTDB.com"), 18, Theme::textFaint()) {
+      creditText(Lang::tr("Info & covers: GameTDB.com"), 18, Theme::textFaint()),
+      pageText((char *) nullptr, 18, Theme::textFaint()) {
     backgroundData = Resources::GetImageData("background.png");
     background     = new GuiImage(backgroundData);
     background->setScaleX((float) w / background->getWidth());
@@ -50,7 +55,7 @@ TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
     background->setParent(this);
 
     float textX = TEXT_LEFT + w * 0.5f; // offset from the left edge
-    for (auto *text : {&titleText, &metaText, &synopsisText}) {
+    for (GuiText *text : {&titleText, &metaText, (GuiText *) &synopsisText}) {
         text->setAlignment(ALIGN_LEFT | ALIGN_TOP);
         text->setMaxWidth(TEXT_W, GuiText::WRAP);
         text->setPosition(textX, -TEXT_TOP);
@@ -64,6 +69,39 @@ TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
     creditText.setPosition(-24, 16);
     creditText.setVisible(false);
     creditText.setParent(this);
+
+    pageText.setAlignment(ALIGN_LEFT | ALIGN_BOTTOM);
+    pageText.setPosition(textX, 16);
+    pageText.setVisible(false);
+    pageText.setParent(this);
+}
+
+//! wraps the whole text (not only the lines to draw) and gives the lines back
+std::vector<std::wstring> TvInfoFrame::PagedText::allLines(int32_t cap) {
+    std::lock_guard<std::recursive_mutex> lock(textMutex);
+    std::vector<std::wstring> lines;
+    if (text == nullptr) {
+        return lines;
+    }
+    int32_t saved = linestodraw;
+    linestodraw   = cap;
+    clearDynamicText();
+    wrapText();
+    for (auto *line : textDyn) {
+        lines.emplace_back(line != nullptr ? line : L"");
+    }
+    clearDynamicText();
+    linestodraw = saved;
+    return lines;
+}
+
+void TvInfoFrame::showSynopsisPage(size_t page) {
+    synopsisPage = page;
+    framesOnPage = 0;
+    synopsisText.setText(synopsisPages[page].c_str());
+    char buffer[16];
+    snprintf(buffer, sizeof(buffer), "%u/%u", (uint32_t) page + 1, (uint32_t) synopsisPages.size());
+    pageText.setText(buffer);
 }
 
 TvInfoFrame::~TvInfoFrame() {
@@ -138,6 +176,7 @@ void TvInfoFrame::setVisible(bool v) {
     GuiFrame::setVisible(v);
     if (v) {
         creditText.setVisible(creditShown);
+        pageText.setVisible(!synopsisPages.empty());
         if (iconImage != nullptr) {
             iconImage->setVisible(iconShown);
         }
@@ -224,7 +263,25 @@ void TvInfoFrame::refreshText() {
     //! more lines for the same text, a fixed number cut it off with "..." too early
     float space   = getHeight() + y - SYNOPSIS_BOTTOM;
     int32_t lines = (int32_t) (space / std::max(1.0f, synopsisText.getLineHeight()));
-    synopsisText.setLinesToDraw(std::max(3, std::min(lines, 20)));
+    lines         = std::max(3, std::min(lines, 20));
+    synopsisText.setLinesToDraw(lines);
+
+    //! longer than the space: pages of whole lines that turn by themselves (the font of the
+    //! console or your own font.ttf can need twice the lines of the built-in one)
+    synopsisPages.clear();
+    std::vector<std::wstring> all = synopsis.empty() ? std::vector<std::wstring>() : synopsisText.allLines(300);
+    if ((int32_t) all.size() > lines) {
+        for (size_t first = 0; first < all.size(); first += lines) {
+            std::wstring page;
+            for (size_t i = first; i < std::min(all.size(), first + lines); i++) {
+                //! the same words wrap the same way again: the spaces at the breaks were dropped
+                page += (page.empty() ? L"" : L" ") + all[i];
+            }
+            synopsisPages.push_back(page);
+        }
+        showSynopsisPage(0);
+    }
+    pageText.setVisible(!synopsisPages.empty());
     creditShown = credit;
     creditText.setVisible(credit);
     layerDirty            = true;
@@ -250,6 +307,15 @@ void TvInfoFrame::process() {
     }
 
     framesSinceTextChange++;
+    if (synopsisPages.size() > 1 && isVisible() && !layerDirty) {
+        int32_t pageFrames = std::max(PAGE_MIN_FRAMES, (int32_t) synopsisPages[synopsisPage].size() * PAGE_FRAMES_PER_CHAR);
+        if (++framesOnPage >= pageFrames) {
+            showSynopsisPage((synopsisPage + 1) % synopsisPages.size());
+            //! the old page stays on screen until the new one is drawn into the layer
+            layerDirty            = true;
+            framesSinceTextChange = TEXT_AFTER_FRAMES;
+        }
+    }
     //! here, before this frame's GamePad and TV passes start (they set their own GPU state)
     if (layerDirty && video != nullptr && isVisible() && framesSinceTextChange >= TEXT_AFTER_FRAMES) {
         renderStaticLayer(video);
@@ -299,6 +365,7 @@ void TvInfoFrame::renderStaticLayer(CVideo *pVideo) {
     metaText.draw(pVideo);
     synopsisText.draw(pVideo);
     creditText.draw(pVideo);
+    pageText.draw(pVideo);
 
     GX2Invalidate((GX2InvalidateMode) (GX2_INVALIDATE_MODE_COLOR_BUFFER | GX2_INVALIDATE_MODE_TEXTURE), layerBuffer.surface.image, layerBuffer.surface.imageSize);
     layerDirty = false;
@@ -334,6 +401,7 @@ void TvInfoFrame::draw(CVideo *pVideo) {
             metaText.draw(pVideo);
             synopsisText.draw(pVideo);
             creditText.draw(pVideo);
+            pageText.draw(pVideo);
         }
     }
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
