@@ -1,4 +1,5 @@
 #include "Sounds.h"
+#include "common/Paths.h"
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include <gui/GuiSound.h>
@@ -7,7 +8,7 @@
 
 namespace {
     constexpr const char *NAMES[]  = {"select", "page", "open", "folder", "back", "launch", "menu", "error"};
-    constexpr const char *USER_DIR = "fs:/vol/external01/wiiu/launchiine/sounds/";
+    constexpr const char *USER_DIR = LAUNCHIINE_CUSTOM "/sounds/";
     //! a sound effect is short; a big file would only eat memory (it is loaded completely)
     constexpr off_t MAX_USER_SIZE = 2 * 1024 * 1024;
 

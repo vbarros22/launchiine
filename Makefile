@@ -20,6 +20,7 @@ include $(DEVKITPRO)/wut/share/wut_rules
 TARGET		:=	men
 BUILD		:=	build
 SOURCES		:=	src \
+				src/common \
 				src/fs \
 				src/game \
 				src/gui \

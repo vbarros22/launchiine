@@ -16,6 +16,7 @@
  ****************************************************************************/
 #include "MainWindow.h"
 #include "Application.h"
+#include "common/Paths.h"
 #include "game/Lang.h"
 #include "utils/StringTools.h"
 #include "utils/logger.h"
@@ -35,6 +36,7 @@
 #include "resources/Resources.h"
 #include "utils/AsyncExecutor.h"
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cinttypes>
 #include <coreinit/time.h>
@@ -180,8 +182,8 @@ void MainWindow::OnAccountSelectCancelled(AccountSelectFrame *frame) {
 }
 
 namespace {
-    constexpr const char *SETTINGS_DIR    = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *LAST_TITLE_FILE = "fs:/vol/external01/wiiu/launchiine/lastTitle.txt";
+    constexpr const char *SETTINGS_DIR    = LAUNCHIINE_SETTINGS;
+    constexpr const char *LAST_TITLE_FILE = LAUNCHIINE_SETTINGS "/lastTitle.txt";
 } // namespace
 
 uint64_t MainWindow::loadLastTitle() {
@@ -275,6 +277,36 @@ void MainWindow::updateEffects() {
     }
 }
 
+//! the image files in custom/covers/ by their upper-case name without extension
+std::map<std::string, std::string> MainWindow::customCoverFiles() {
+    std::map<std::string, std::string> files;
+    DIR *dir = opendir(LAUNCHIINE_CUSTOM "/covers");
+    if (dir == nullptr) {
+        return files;
+    }
+    while (struct dirent *entry = readdir(dir)) {
+        std::string name = entry->d_name;
+        size_t dot       = name.rfind('.');
+        if (name[0] == '.' || dot == std::string::npos) {
+            continue;
+        }
+        std::string ext = name.substr(dot + 1);
+        for (char &ch : ext) {
+            ch = (char) tolower((unsigned char) ch);
+        }
+        if (ext != "png" && ext != "jpg" && ext != "jpeg") {
+            continue;
+        }
+        std::string stem = name.substr(0, dot);
+        for (char &ch : stem) {
+            ch = (char) toupper((unsigned char) ch);
+        }
+        files[stem] = std::string(LAUNCHIINE_CUSTOM "/covers/") + name;
+    }
+    closedir(dir);
+    return files;
+}
+
 void MainWindow::process() {
     //! apply results of the background title loader on this (the render) thread
     gameList.pollEvents();
@@ -299,10 +331,27 @@ void MainWindow::process() {
             std::map<std::string, int> uses;
             std::vector<std::pair<uint64_t, std::string>> candidates;
             std::map<uint64_t, std::string> names;
+            //! your own covers: custom/covers/<title id>.png|jpg for any title (homebrew too),
+            //! or <GameTDB id>.png|jpg for a game
+            std::map<std::string, std::string> customFiles = customCoverFiles(); // upper-case name -> path
+            std::map<std::string, std::string> customCovers;                     // GameDb key -> path
+            std::map<uint64_t, std::string> customByTitle;
+            char hex[17];
             gameList.lock();
             for (auto *info : gameList.getFullGameList()) {
+                snprintf(hex, sizeof(hex), "%016llX", (unsigned long long) info->titleId);
+                auto file = customFiles.find(hex);
+                if (file != customFiles.end()) {
+                    customByTitle[info->titleId] = file->second;
+                }
                 uint32_t type = (uint32_t) (info->titleId >> 32);
                 if (type != 0x00050000 && type != 0x00050002) {
+                    if (file != customFiles.end()) {
+                        //! homebrew / system app: only your cover, no GameTDB lookup
+                        std::string key           = std::string("custom:") + hex;
+                        gameDbKeys[info->titleId] = key;
+                        customCovers[key]         = file->second;
+                    }
                     continue;
                 }
                 std::string id = GameDb::idFromProductCode(info->productCode);
@@ -322,7 +371,15 @@ void MainWindow::process() {
                 }
                 gameDbKeys[c.first] = c.second;
                 games.emplace_back(c.second, names[c.first]);
+                auto byTitle = customByTitle.find(c.first);
+                auto byTdbId = customFiles.find(c.second);
+                if (byTitle != customByTitle.end()) {
+                    customCovers[c.second] = byTitle->second;
+                } else if (byTdbId != customFiles.end()) {
+                    customCovers[c.second] = byTdbId->second;
+                }
             }
+            GameDb::setCustomCovers(customCovers);
             DEBUG_FUNCTION_LINE("GameTDB: %d games", (int) games.size());
             GameDb::start(games);
         }
@@ -662,7 +719,7 @@ void MainWindow::SetupMainView() {
 }
 
 namespace {
-    constexpr const char *SCREEN_SETTINGS = "fs:/vol/external01/wiiu/launchiine/screens.txt";
+    constexpr const char *SCREEN_SETTINGS = LAUNCHIINE_SETTINGS "/screens.txt";
 }
 
 void MainWindow::setupSwapButton() {
@@ -769,7 +826,7 @@ void MainWindow::loadScreenSettings() {
 
 void MainWindow::saveScreenSettings() {
     std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\n";
-    FSUtils::CreateSubfolder("fs:/vol/external01/wiiu/launchiine");
+    FSUtils::CreateSubfolder(LAUNCHIINE_SETTINGS);
     FSUtils::saveBufferToFile(SCREEN_SETTINGS, (void *) text.data(), text.size());
 }
 
@@ -872,8 +929,9 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
 
 namespace {
     constexpr const char *ENVIRONMENTS_DIR = "fs:/vol/external01/wiiu/environments";
-    constexpr const char *RESTORE_MARKER   = "fs:/vol/external01/wiiu/launchiine/restore-men.txt";
-    constexpr const char *HELPER_PLUGIN    = "launchiine_helper.wps";
+    //! stays in sd:/wiiu/launchiine/: the helper plugin reads it there (see Paths.h)
+    constexpr const char *RESTORE_MARKER = LAUNCHIINE_DIR "/restore-men.txt";
+    constexpr const char *HELPER_PLUGIN  = "launchiine_helper.wps";
 
     bool fileExists(const std::string &path) {
         struct stat st {};
@@ -918,7 +976,7 @@ void MainWindow::openOriginalMenu() {
     std::string men      = environment + "/men.rpx";
     std::string disabled = environment + "/men.rpx.launchiine-off";
     std::string marker   = disabled + "\n" + men + "\n";
-    FSUtils::CreateSubfolder("fs:/vol/external01/wiiu/launchiine");
+    FSUtils::CreateSubfolder(LAUNCHIINE_DIR);
     if (FSUtils::saveBufferToFile(RESTORE_MARKER, (void *) marker.data(), marker.size()) != (int32_t) marker.size()) {
         refreshFolderViews({}, Lang::tr("Could not write to the SD card"));
         return;

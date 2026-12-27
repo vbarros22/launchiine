@@ -1,4 +1,5 @@
 #include "CustomFont.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "utils/logger.h"
 #include <cstdlib>
@@ -9,9 +10,9 @@
 
 namespace {
     const char *const FONT_FILES[] = {
-            "fs:/vol/external01/wiiu/launchiine/font.ttf",
-            "fs:/vol/external01/wiiu/launchiine/font.otf",
-            "fs:/vol/external01/wiiu/launchiine/font.ttc",
+            LAUNCHIINE_CUSTOM "/font.ttf",
+            LAUNCHIINE_CUSTOM "/font.otf",
+            LAUNCHIINE_CUSTOM "/font.ttc",
     };
 
     //! big enough for fonts with Japanese / Chinese / Korean glyphs (~16 MB)

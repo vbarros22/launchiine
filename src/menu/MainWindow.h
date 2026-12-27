@@ -207,6 +207,8 @@ private:
     void OnSettingsButtonClicked(GuiElement *element);
     void switchTheme();
 
+    std::map<std::string, std::string> customCoverFiles();
+
     void openSystemSettings();
     //! starts the original Wii U Menu once (needs the launchiine helper plugin to come back)
     void openOriginalMenu();

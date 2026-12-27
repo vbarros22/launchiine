@@ -1,4 +1,5 @@
 #include "Folders.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "game/GameList.h"
 #include "game/Lang.h"
@@ -11,9 +12,9 @@
 #include <set>
 
 namespace {
-    constexpr const char *SETTINGS_DIR   = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *FOLDERS_FILE   = "fs:/vol/external01/wiiu/launchiine/folders.txt";
-    constexpr const char *TAKEN_OUT_FILE = "fs:/vol/external01/wiiu/launchiine/outsideFolders.txt"; // v0.2
+    constexpr const char *SETTINGS_DIR   = LAUNCHIINE_SETTINGS;
+    constexpr const char *FOLDERS_FILE   = LAUNCHIINE_SETTINGS "/folders.txt";
+    constexpr const char *TAKEN_OUT_FILE = LAUNCHIINE_SETTINGS "/outsideFolders.txt"; // v0.2
 
     bool sLoaded = false;
     std::vector<Folders::UserFolder> sUserFolders;

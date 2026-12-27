@@ -14,6 +14,7 @@
 #include <string>
 
 #include "GameList.h"
+#include "common/Paths.h"
 #include "common/common.h"
 #include "utils/AsyncExecutor.h"
 #include "utils/TgaUtils.h"
@@ -110,8 +111,8 @@ namespace {
         return result;
     }
 
-    constexpr const char *NAME_CACHE_DIR  = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *NAME_CACHE_FILE = "fs:/vol/external01/wiiu/launchiine/names.txt";
+    constexpr const char *NAME_CACHE_DIR  = LAUNCHIINE_CACHE;
+    constexpr const char *NAME_CACHE_FILE = LAUNCHIINE_CACHE "/names.txt";
 
     struct CachedName {
         std::string name;
@@ -191,7 +192,7 @@ namespace {
 
     //! Icon cache: reading ~190 iconTex.tga files from MLC/USB takes 6-7 s, one file on the
     //! SD card is much faster. Per entry: title id (8 bytes), size (4 bytes), sanitized TGA.
-    constexpr const char *ICON_CACHE_FILE = "fs:/vol/external01/wiiu/launchiine/icons.bin";
+    constexpr const char *ICON_CACHE_FILE = LAUNCHIINE_CACHE "/icons.bin";
     constexpr uint32_t ICON_CACHE_MAGIC   = 0x4C494331; // "LIC1"
 
     std::map<uint64_t, std::vector<uint8_t>> loadIconCache() {

@@ -15,6 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ****************************************************************************/
 #include "Application.h"
+#include "common/Paths.h"
 #include "common/common.h"
 #include "game/Sounds.h"
 #include "game/Theme.h"
@@ -71,6 +72,9 @@ void Application::startForegroundServices() {
     }
     foregroundServicesStarted = true;
 
+    //! files of older versions into settings/, cache/ and custom/ before anything reads them
+    Paths::migrate();
+
     //! before any image is loaded: the dark theme uses its own images
     Theme::load();
 
@@ -81,7 +85,7 @@ void Application::startForegroundServices() {
     WPADEnableWiiRemote(1);
 
     //! menu music: your own file on the SD card if there is one, otherwise the built-in loop
-    const char *userMusic[] = {"fs:/vol/external01/wiiu/launchiine/music.ogg", "fs:/vol/external01/wiiu/launchiine/music.mp3", "fs:/vol/external01/wiiu/launchiine/music.wav"};
+    const char *userMusic[] = {LAUNCHIINE_CUSTOM "/music.ogg", LAUNCHIINE_CUSTOM "/music.mp3", LAUNCHIINE_CUSTOM "/music.wav"};
     bgMusic                 = nullptr;
     for (auto *path : userMusic) {
         struct stat st {};

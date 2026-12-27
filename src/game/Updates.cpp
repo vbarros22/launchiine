@@ -1,4 +1,5 @@
 #include "Updates.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "utils/logger.h"
 
@@ -18,8 +19,8 @@
 #include <vector>
 
 namespace {
-    constexpr const char *SETTINGS_DIR = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *CACHE_FILE   = "fs:/vol/external01/wiiu/launchiine/updates.txt";
+    constexpr const char *SETTINGS_DIR = LAUNCHIINE_CACHE;
+    constexpr const char *CACHE_FILE   = LAUNCHIINE_CACHE "/updates.txt";
     constexpr const char *TAGAYA_URL   = "https://tagaya.wup.shop.nintendo.net/tagaya/versionlist";
     //! the version list changes rarely, do not download it every time the menu comes back
     constexpr int64_t RECHECK_SECONDS = 6 * 60 * 60;

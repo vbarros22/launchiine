@@ -20,6 +20,7 @@ The original was published as an unfinished work in progress; this fork picks it
 ### What changed compared to the original
 **Tries to look like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
 - **Alphabetical order** by full name, system apps first.
+- **Console language:** the menu's own texts in French, German, Italian, Spanish or Portuguese, like the console (English otherwise); game names follow the console language too.
 - **Dark and white themes:** the white Wii U Menu look or a dark one (background, tiles, name bubble, dialogs and folder bar),
   switched in the ZL menu (B on the main grid with the Wii Remote) and remembered (in `theme.txt`); launchiine restarts with the new look.
 - **Every controller:** GamePad (buttons and touch), Wii U Pro Controller, Classic Controller and Wii Remote (with or without Nunchuk, pointer on the TV) – they control the grid wherever it is. The keyboard (search, folder names) works with them too. See [Controls](#controls).
@@ -32,7 +33,6 @@ The original was published as an unfinished work in progress; this fork picks it
 - **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
   (needs the [homebrew_on_menu](https://github.com/wiiu-env/homebrew_on_menu_plugin) plugin, included in Aroma).
 - **Menu sounds** (own ones, each replaceable) and your own background music – see [Music and sounds](#music-and-sounds).
-- Names follow the console language.
 - **Search** (+ button): matches words in the short and the full name, ignores case, accents and punctuation,
   also finds titles inside folders. A bar at the bottom shows the searched words, B or the back tab leaves the search.
 - **Stability:** fixed the random freezes and crashes (threading in the icon loader, GPU commands sent from a second thread,
@@ -47,7 +47,8 @@ The original was published as an unfinished work in progress; this fork picks it
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
-- **Your own font:** a `font.ttf` on the SD card replaces the built-in font – see [Your own font](#your-own-font).
+- **Your own covers:** a picture in `custom/covers/` gives any title a cover, homebrew too – see [Your own covers](#your-own-covers).
+- **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
 - ZL opens a small menu: System Settings, the **original Wii U Menu** or the other theme.
   The original menu needs the included `launchiine_helper.wps` plugin (in `wiiu/environments/aroma/plugins/`):
   launchiine steps aside for one start of the menu and the plugin brings it back right after,
@@ -92,8 +93,8 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 Wii games (Wii Virtual Console and injects) ask for the display option before they start, like in the Wii U Menu: GamePad as a controller, TV only, TV and GamePad, or GamePad only. The last choice of every game is remembered.
 
 ### Music and sounds
-- **Music:** put your own `music.ogg`, `music.mp3` or `music.wav` in `sd:/wiiu/launchiine/` (if there are several, they are tried in that order). It loops while the menu is open. At most 5 MB (bigger files are ignored); `.ogg` is the lightest to play.
-- **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/sounds/` (`.mp3` or `.ogg`, at most 2 MB each; `.wav` and sounds shorter than about half a second may only play once – add some silence at the end):
+- **Music:** put your own `music.ogg`, `music.mp3` or `music.wav` in `sd:/wiiu/launchiine/custom/` (if there are several, they are tried in that order). It loops while the menu is open. At most 5 MB (bigger files are ignored); `.ogg` is the lightest to play.
+- **Sounds:** the built-in sounds are own, synthesized ones. Any of them can be replaced with a file in `sd:/wiiu/launchiine/custom/sounds/` (`.mp3` or `.ogg`, at most 2 MB each; `.wav` and sounds shorter than about half a second may only play once – add some silence at the end):
 
 | File | Plays when |
 |---|---|
@@ -109,24 +110,39 @@ Wii games (Wii Virtual Console and injects) ask for the display option before th
 - **Games:** like the Wii U Menu, a game starts with its own boot image and boot sound.
 
 ### Your own font
-Put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB. The font's kerning is not used (the GUI library wraps long texts wrongly with it), so letters are spaced a little wider than in other programs.
+Put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/custom/` and restart the menu. It must have at least the Latin letters and digits, otherwise (or if the file is broken) the built-in font is used. Letters missing in your font are left out of names, so use a font that covers the languages of your game names. At most 32 MB. The font's kerning is not used (the GUI library wraps long texts wrongly with it), so letters are spaced a little wider than in other programs.
+
+### Your own covers
+Put a `.png` or `.jpg` in `sd:/wiiu/launchiine/custom/covers/` named after the title ID (for example `0005000F92533096.png`)
+to give any title a cover: homebrew, system apps, injects or a game whose GameTDB cover you don't like. For a game, its GameTDB ID works too (`ASVE52.jpg`).
+Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
+A portrait image about 480 × 680 pixels looks best.
 
 ### Files on the SD card
-Everything lives in `sd:/wiiu/launchiine/` and can be deleted at any time:
-- `names.txt` – cached title names (rebuilt automatically)
-- `icons.bin` – cached icons (rebuilt automatically)
-- `updates.txt` – latest update versions from the last check
-- `lastTitle.txt` – last started title
-- `wiidisplay.txt` – last display option of every Wii game
-- `screens.txt` – screen layout (X choice)
+Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of older versions are moved there automatically.
+
+`settings/` – what you chose:
 - `folders.txt` – your folders, their colors and which titles were moved
-- `accountChosen.txt` – remembers that the user was already chosen since the console was turned on
 - `theme.txt` – light or dark theme
-- `font.ttf` / `font.otf` / `font.ttc` – optional: your own font
-- `restore-men.txt` – only exists for a moment while the original Wii U Menu starts
-- `gamedb8.txt` – GameTDB info of your games (rebuilt automatically)
+- `screens.txt` – screen layout (X choice)
+- `wiidisplay.txt` – last display option of every Wii game
+- `lastTitle.txt` – last started title
+- `accountChosen.txt` – remembers that the user was already chosen since the console was turned on
+
+`cache/` – what launchiine downloads or builds itself (safe to delete, it is rebuilt):
+- `names.txt`, `icons.bin` – title names and icons
+- `updates.txt` – latest update versions from the last check
+- `gamedb8.txt` – GameTDB info of your games
 - `covers/` – downloaded covers (about 600 KB each); `covers/missing.txt` lists the games GameTDB has no cover for, asked again after a week
-- `wiiutdb.zip` – optional: the GameTDB database copied by hand, if the console cannot download it
+
+`custom/` – what you add (all optional):
+- `font.ttf` / `font.otf` / `font.ttc` – your own font
+- `music.ogg` / `music.mp3` / `music.wav` – your own background music
+- `sounds/` – your own menu sounds
+- `covers/` – your own covers
+- `wiiutdb.zip` – the GameTDB database copied by hand, if the console cannot download it
+
+`restore-men.txt` only exists for a moment in `sd:/wiiu/launchiine/` while the original Wii U Menu starts.
 
 ### Known limitations
 Things launchiine itself doesn't do (yet):

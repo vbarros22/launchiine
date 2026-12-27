@@ -1,4 +1,5 @@
 #include "Accounts.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "game/Lang.h"
 #include "utils/TgaUtils.h"
@@ -13,8 +14,8 @@
 #include <sysapp/launch.h>
 
 namespace {
-    constexpr const char *SETTINGS_DIR = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *BOOT_FILE    = "fs:/vol/external01/wiiu/launchiine/accountChosen.txt";
+    constexpr const char *SETTINGS_DIR = LAUNCHIINE_SETTINGS;
+    constexpr const char *BOOT_FILE    = LAUNCHIINE_SETTINGS "/accountChosen.txt";
     constexpr uint8_t MAX_SLOTS        = 12;
 
     //! the system time at which the console was turned on, in OSTime ticks

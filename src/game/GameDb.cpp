@@ -1,4 +1,5 @@
 #include "GameDb.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "utils/logger.h"
 
@@ -24,10 +25,10 @@
 #include <zlib.h>
 
 namespace {
-    constexpr const char *DIR_PATH   = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *COVER_DIR  = "fs:/vol/external01/wiiu/launchiine/covers";
-    constexpr const char *CACHE_FILE = "fs:/vol/external01/wiiu/launchiine/gamedb8.txt";
-    constexpr const char *MANUAL_ZIP = "fs:/vol/external01/wiiu/launchiine/wiiutdb.zip";
+    constexpr const char *DIR_PATH   = LAUNCHIINE_CACHE;
+    constexpr const char *COVER_DIR  = LAUNCHIINE_CACHE "/covers";
+    constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
+    constexpr const char *MANUAL_ZIP = LAUNCHIINE_CUSTOM "/wiiutdb.zip";
     constexpr const char *DB_URL     = "http://www.gametdb.com/wiiutdb.zip?LANG=";
     constexpr const char *COVER_URL  = "http://art.gametdb.com/wiiu/";
     //! Wii and GameCube games, for injects (Virtual Console titles made from a Wii/GC game)
@@ -52,8 +53,9 @@ namespace {
     std::set<std::string> coverMissing; // no cover: not on GameTDB, or could not be loaded this run
     //! covers GameTDB does not have (every address answered 404), kept on the SD card so they
     //! are not asked for again at every start; looked for again after RECHECK_SECONDS
-    constexpr const char *MISSING_COVERS_FILE = "fs:/vol/external01/wiiu/launchiine/covers/missing.txt";
+    constexpr const char *MISSING_COVERS_FILE = LAUNCHIINE_CACHE "/covers/missing.txt";
     std::map<std::string, int64_t> coverNotOnServer; // id -> when it was found missing
+    std::map<std::string, std::string> customCovers; // key -> your own image file
     bool wiiIncomplete = false;                      // the Wii / GameCube download failed
     std::atomic<uint32_t> changeCounter{0};
     std::atomic<bool> stopRequested{false};
@@ -868,8 +870,9 @@ namespace {
             }
             std::string id = line.substr(0, space);
             int64_t since  = strtoll(line.c_str() + space + 1, nullptr, 10);
-            //! a week later (or with a clock that went back) GameTDB is asked again
-            if (since > 0 && since <= now && now - since < RECHECK_SECONDS) {
+            //! a week later (or with a clock that went back) GameTDB is asked again; your own
+            //! cover wins over the entry
+            if (since > 0 && since <= now && now - since < RECHECK_SECONDS && customCovers.count(id) == 0) {
                 coverNotOnServer[id] = since;
                 coverMissing.insert(id);
                 kept++;
@@ -1013,13 +1016,35 @@ namespace {
                 }
             }
 
-            OSTime loadStart                     = OSGetTime();
-            bool notOnServer                     = false;
-            std::shared_ptr<GameDb::Cover> cover = loadCover(coverFile(id));
-            if (cover != nullptr) {
-                DEBUG_FUNCTION_LINE("Cover %s from the SD card in %lld ms", id.c_str(), OSTicksToMilliseconds(OSGetTime() - loadStart));
+            OSTime loadStart = OSGetTime();
+            bool notOnServer = false;
+            std::shared_ptr<GameDb::Cover> cover;
+            std::string customPath;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                auto custom = customCovers.find(id);
+                if (custom != customCovers.end()) {
+                    customPath = custom->second;
+                }
             }
-            if (cover == nullptr && !networkFailed) {
+            if (!customPath.empty()) {
+                uint8_t *data = nullptr;
+                uint32_t size = 0;
+                if (FSUtils::LoadFileToMem(customPath.c_str(), &data, &size) >= 0 && data != nullptr) {
+                    cover = jpegToCover(std::string((const char *) data, size));
+                    free(data);
+                }
+                DEBUG_FUNCTION_LINE("Your cover for %s (%s): %s in %lld ms", id.c_str(), customPath.c_str(), cover != nullptr ? "ok" : "could not be read",
+                                    OSTicksToMilliseconds(OSGetTime() - loadStart));
+            }
+            if (cover == nullptr) {
+                cover = loadCover(coverFile(id));
+                if (cover != nullptr) {
+                    DEBUG_FUNCTION_LINE("Cover %s from the SD card in %lld ms", id.c_str(), OSTicksToMilliseconds(OSGetTime() - loadStart));
+                }
+            }
+            //! "custom:<title id>": homebrew / system apps, only your own cover, never GameTDB
+            if (cover == nullptr && !networkFailed && id.rfind("custom:", 0) != 0) {
                 std::string tdbId = id;
                 {
                     std::lock_guard<std::mutex> guard(lock);
@@ -1063,6 +1088,15 @@ std::string GameDb::idFromProductCode(const std::string &productCode) {
         }
     }
     return product + company;
+}
+
+void GameDb::setCustomCovers(const std::map<std::string, std::string> &covers) {
+    std::lock_guard<std::mutex> guard(lock);
+    customCovers = covers;
+    for (auto &entry : covers) {
+        coverMissing.erase(entry.first);
+    }
+    DEBUG_FUNCTION_LINE("Your own covers: %u", (uint32_t) covers.size());
 }
 
 void GameDb::start(const std::vector<std::pair<std::string, std::string>> &games) {

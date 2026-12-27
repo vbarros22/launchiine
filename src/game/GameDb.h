@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -39,6 +40,11 @@ namespace GameDb {
 
     //! Asks the worker to stop and waits for it.
     void stop();
+
+    //! Your own covers (sd:/wiiu/launchiine/custom/covers/): key -> image file (.png / .jpg).
+    //! They are used instead of GameTDB's, also for keys that are not in start()'s list
+    //! (homebrew, system apps: MainWindow gives them the key "custom:<title id>"). Call before start().
+    void setCustomCovers(const std::map<std::string, std::string> &covers);
 
     //! false while the info is unknown (not downloaded yet / not in the database)
     bool get(const std::string &id, Info &out);

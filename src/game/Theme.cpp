@@ -1,4 +1,5 @@
 #include "Theme.h"
+#include "common/Paths.h"
 #include "fs/FSUtils.h"
 #include "resources/Resources.h"
 #include "utils/logger.h"
@@ -6,8 +7,8 @@
 #include <cstring>
 
 namespace {
-    constexpr const char *SETTINGS_DIR = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *THEME_FILE   = "fs:/vol/external01/wiiu/launchiine/theme.txt";
+    constexpr const char *SETTINGS_DIR = LAUNCHIINE_SETTINGS;
+    constexpr const char *THEME_FILE   = LAUNCHIINE_SETTINGS "/theme.txt";
 
     bool dark = false;
 
