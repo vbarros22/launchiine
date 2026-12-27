@@ -51,8 +51,8 @@ The original was published as an unfinished work in progress; this fork picks it
 - **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
 - ZL opens a small menu: System Settings, the **original Wii U Menu** or the other theme.
   The original menu needs the included `launchiine_helper.wps` plugin (in `wiiu/environments/aroma/plugins/`):
-  launchiine steps aside for one start of the menu and the plugin brings it back right after,
-  so the next time the menu starts it is launchiine again.
+  launchiine steps aside and the original menu stays (also after leaving a game or homebrew)
+  until the console restarts. At the next boot the plugin brings launchiine back.
 
 ### Installation
 1. Download the latest release from the [Releases page](https://github.com/vbarros22/launchiine/releases).
@@ -142,7 +142,7 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 - `covers/` – your own covers
 - `wiiutdb.zip` – the GameTDB database copied by hand, if the console cannot download it
 
-`restore-men.txt` only exists for a moment in `sd:/wiiu/launchiine/` while the original Wii U Menu starts.
+`restore-men.txt` only exists in `sd:/wiiu/launchiine/` while the original Wii U Menu is in use (until the console restarts).
 
 ### Known limitations
 Things launchiine itself doesn't do (yet):

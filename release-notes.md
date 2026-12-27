@@ -9,7 +9,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - **Tidy SD card:** everything in `sd:/wiiu/launchiine/` is sorted into `settings/`, `cache/` and `custom/`. Files of older versions are moved automatically on the first start; your own font, music and sounds now go into `custom/`.
 - **Your own covers:** a `.png` / `.jpg` named after the title ID in `custom/covers/` gives any title a cover, homebrew and system apps too.
 - **Menu texts in the console language:** French, German, Italian, Spanish and Portuguese.
-- **RetroArch core switching:** the console could freeze when a homebrew started from launchiine opened another one (RetroArch changing core or game). While a title runs, launchiine now stays idle in the background.
+- **Original Wii U Menu until restart:** after *Original Wii U Menu* in the ZL menu, leaving a game or homebrew goes back to the original menu, not to launchiine. launchiine comes back when the console restarts (needs the new `launchiine_helper.wps`).
 
 ## New in v0.4
 - **Dark theme:** ZL menu → *Dark theme* (B on the main grid with the Wii Remote). Launchiine restarts with dark backgrounds, tiles, bubbles, dialogs and folder bar; *Light theme* switches back.
