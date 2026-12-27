@@ -2,6 +2,7 @@
 #include "fs/FSUtils.h"
 #include "utils/logger.h"
 #include <cstdio>
+#include <string>
 #include <sys/stat.h>
 
 namespace {
