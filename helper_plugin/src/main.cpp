@@ -10,10 +10,10 @@
  * is the Wii U Menu it is started once more, now as launchiine.
  * Nothing is done at any other application start (games, homebrew, RetroArch cores...).
  */
-#include <cstdio>
 #include <coreinit/thread.h>
 #include <coreinit/time.h>
 #include <coreinit/title.h>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <sys/stat.h>
