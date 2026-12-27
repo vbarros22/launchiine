@@ -20,19 +20,16 @@
 #include "gui/Gui.h"
 #include "resources/Resources.h"
 
+//! The GamePad's invisible buttons: ZL opens the menu, + opens the search
 class MainDrcButtonsFrame : public GuiFrame, public sigslot::has_slots<> {
 public:
     MainDrcButtonsFrame(int32_t w, int32_t h)
-        : GuiFrame(w, h), buttonClickSound(Resources::GetSound("settings_click_2.mp3")), screenSwitchSound(Resources::GetSound("screenSwitchSound.mp3")),
-          switchIconData(Resources::GetImageData("layoutSwitchButton.png")), settingsIconData(Resources::GetImageData("settingsButton.png")), switchIcon(switchIconData),
-          settingsIcon(settingsIconData), switchLayoutButton(switchIcon.getWidth(), switchIcon.getHeight()), settingsButton(settingsIcon.getWidth(), settingsIcon.getHeight()),
-          gameListFilterButton(w, h), touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
-          wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
-          settingsTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_ZL, true), switchLayoutTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_ZR, true),
-          plusTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_PLUS, true),
-          hintText("A Open  B Back  Y Move / New folder  + Search  X Screens  - User  L/R Pages  ZL Menu", 22, glm::vec4(0.3f, 0.32f, 0.34f, 1.0f)) {
-        //! no tab on screen anymore (the corner belongs to the Mii, like in the Wii U Menu):
-        //! only ZL opens the menu
+        : GuiFrame(w, h), buttonClickSound(Resources::GetSound("settings_click_2.mp3")), settingsIconData(Resources::GetImageData("settingsButton.png")),
+          settingsIcon(settingsIconData), settingsButton(settingsIcon.getWidth(), settingsIcon.getHeight()), gameListFilterButton(w, h),
+          settingsTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_ZL, true), plusTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_PLUS, true) {
+        //! no tab on screen (the corner belongs to the Mii, like in the Wii U Menu): only ZL
+        //! opens the menu. Like the Wii U Menu there are no button hints and no ZR mode:
+        //! X alone switches what the screens show (MainWindow).
         settingsButton.setClickable(true);
         settingsButton.setTrigger(&settingsTrigger);
         settingsButton.setAlignment(ALIGN_LEFT | ALIGN_TOP);
@@ -40,14 +37,6 @@ public:
         settingsButton.setEffectGrow();
         settingsButton.clicked.connect(this, &MainDrcButtonsFrame::OnSettingsButtonClick);
         append(&settingsButton);
-
-        //! no ZR mirror mode: like the Wii U Menu, X alone switches what the screens show
-
-        hintText.setAlignment(ALIGN_CENTER | ALIGN_BOTTOM);
-        hintText.setPosition(0, 10);
-        hintText.setMaxWidth(w - 80, GuiText::DOTTED);
-        //! no button hints, like the Wii U Menu (the controls are in the README)
-        hintText.setVisible(false);
 
         gameListFilterButton.setClickable(true);
         gameListFilterButton.setSoundClick(buttonClickSound);
@@ -57,14 +46,11 @@ public:
     }
 
     virtual ~MainDrcButtonsFrame() {
-        Resources::RemoveImageData(switchIconData);
         Resources::RemoveImageData(settingsIconData);
         Resources::RemoveSound(buttonClickSound);
-        Resources::RemoveSound(screenSwitchSound);
     }
 
     sigslot::signal1<GuiElement *> settingsButtonClicked;
-    sigslot::signal1<GuiElement *> layoutSwitchClicked;
     sigslot::signal1<GuiElement *> gameListFilterClicked;
 
 private:
@@ -72,32 +58,19 @@ private:
         settingsButtonClicked(this);
     }
 
-    void OnLayoutSwithClick(GuiButton *button, const GuiController *controller, GuiTrigger *) {
-        layoutSwitchClicked(this);
-    }
-
     void OnGameListFilterButtonClicked(GuiButton *button, const GuiController *controller, GuiTrigger *) {
         gameListFilterClicked(this);
     }
 
     GuiSound *buttonClickSound;
-    GuiSound *screenSwitchSound;
-    GuiImageData *switchIconData;
     GuiImageData *settingsIconData;
-    GuiImage switchIcon;
     GuiImage settingsIcon;
 
-    GuiButton switchLayoutButton;
     GuiButton settingsButton;
     GuiButton gameListFilterButton;
 
-    GuiTrigger touchTrigger;
-    GuiTrigger wpadTouchTrigger;
     GuiTrigger settingsTrigger;
-    GuiTrigger switchLayoutTrigger;
     GuiTrigger plusTrigger;
-
-    GuiText hintText;
 };
 
 #endif //_SETTINGS_WINDOW_H_

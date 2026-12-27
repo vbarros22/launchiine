@@ -211,9 +211,6 @@ private:
     //! starts the original Wii U Menu once (needs the launchiine helper plugin to come back)
     void openOriginalMenu();
 
-    void OnLayoutSwitchClicked(GuiElement *element);
-
-    void OnLayoutSwitchEffectFinish(GuiElement *element);
 
     void OnGameListFilterButtonClicked(GuiElement *element);
 

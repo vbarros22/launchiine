@@ -644,7 +644,6 @@ void MainWindow::SetupMainView() {
 
     mainSwitchButtonFrame = new MainDrcButtonsFrame(width, height);
     mainSwitchButtonFrame->settingsButtonClicked.connect(this, &MainWindow::OnSettingsButtonClicked);
-    mainSwitchButtonFrame->layoutSwitchClicked.connect(this, &MainWindow::OnLayoutSwitchClicked);
     mainSwitchButtonFrame->gameListFilterClicked.connect(this, &MainWindow::OnGameListFilterButtonClicked);
     mainSwitchButtonFrame->setState(GuiElement::STATE_DISABLED);
     mainSwitchButtonFrame->setEffect(EFFECT_FADE, 10, 255);
@@ -814,33 +813,6 @@ void MainWindow::updateTvInfo(uint64_t titleId) {
     }
 }
 
-void MainWindow::OnLayoutSwitchClicked(GuiElement *element) {
-    if (!currentTvFrame || !currentDrcFrame || !mainSwitchButtonFrame) {
-        return;
-    }
-    //! switch button: TV between the game info and the icon grid
-    if (tvInfo != nullptr) {
-        if (!gridOnTv) {
-            tvInfoEnabled = !tvInfoEnabled;
-            saveScreenSettings();
-        }
-        return;
-    }
-
-    if (currentTvFrame == currentDrcFrame) {
-        return;
-    }
-
-    currentTvFrame->setState(GuiElement::STATE_DISABLED);
-    currentTvFrame->setEffect(EFFECT_FADE, -15, 0);
-    currentTvFrame->effectFinished.connect(this, &MainWindow::OnLayoutSwitchEffectFinish);
-
-    currentDrcFrame->setState(GuiElement::STATE_DISABLED);
-    currentDrcFrame->setEffect(EFFECT_FADE, -15, 0);
-
-    mainSwitchButtonFrame->setState(GuiElement::STATE_DISABLED);
-}
-
 void MainWindow::OnGameListFilterButtonClicked(GuiElement *element) {
     if (!currentTvFrame || !currentDrcFrame || !mainSwitchButtonFrame) {
         return;
@@ -866,47 +838,6 @@ void MainWindow::openTextKeyboard(int32_t maxTextLength) {
         }
     }
     keyboardPurpose = KeyboardPurpose::Search;
-}
-
-void MainWindow::OnLayoutSwitchEffectFinish(GuiElement *element) {
-    if (!currentTvFrame || !currentDrcFrame || !mainSwitchButtonFrame)
-        return;
-
-    element->effectFinished.disconnect(this);
-    remove(currentDrcFrame);
-    remove(currentTvFrame);
-
-    GuiTitleBrowser *tmpElement = currentDrcFrame;
-    currentDrcFrame             = currentTvFrame;
-    currentTvFrame              = tmpElement;
-
-    appendTv(currentTvFrame);
-    appendDrc(currentDrcFrame);
-    //! re-append on top
-    append(mainSwitchButtonFrame);
-    if (userFrame) {
-        appendDrc(userFrame);
-    }
-
-    currentTvFrame->resetState();
-    currentTvFrame->setEffect(EFFECT_FADE, 15, 255);
-
-    currentDrcFrame->resetState();
-    currentDrcFrame->setEffect(EFFECT_FADE, 15, 255);
-
-    mainSwitchButtonFrame->clearState(GuiElement::STATE_DISABLED);
-
-    //! reconnect only to DRC game selection change
-    currentTvFrame->gameSelectionChanged.disconnect(this);
-    currentDrcFrame->gameSelectionChanged.disconnect(this);
-    currentTvFrame->gameLaunchClicked.disconnect(this);
-    currentDrcFrame->gameLaunchClicked.disconnect(this);
-
-    currentTvFrame->gameSelectionChanged.connect(this, &MainWindow::OnGameSelectionChange);
-    currentTvFrame->gameLaunchClicked.connect(this, &MainWindow::OnGameLaunchSplashScreen);
-    currentDrcFrame->gameSelectionChanged.connect(this, &MainWindow::OnGameSelectionChange);
-    currentDrcFrame->gameLaunchClicked.connect(this, &MainWindow::OnGameLaunchSplashScreen);
-    connectFolderSignals();
 }
 
 void MainWindow::OnOpenEffectFinish(GuiElement *element) {
