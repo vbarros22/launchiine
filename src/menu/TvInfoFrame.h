@@ -2,6 +2,7 @@
 
 #include "gui/GameIcon.h"
 #include "gui/RawImage.h"
+#include <coreinit/time.h>
 #include <gui/GuiFrame.h>
 #include <gui/GuiImage.h>
 #include <gui/GuiImageData.h>
@@ -31,6 +32,7 @@ public:
     //! GuiFrame::setVisible changes every child: keep the cover / icon / credit choice
     void setVisible(bool v) override;
     void draw(CVideo *pVideo) override;
+    void nextPage();
 
 private:
     void refreshText();
@@ -58,8 +60,8 @@ private:
 
     //! a description longer than its space is shown in pages that turn by themselves
     std::vector<std::wstring> synopsisPages;
-    size_t synopsisPage  = 0;
-    int32_t framesOnPage = 0;
+    size_t synopsisPage = 0;
+    OSTime pageShownAt  = 0;
     void showSynopsisPage(size_t page);
 
     uint64_t titleId = 0;

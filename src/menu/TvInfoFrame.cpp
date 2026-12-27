@@ -6,6 +6,7 @@
 #include "utils/AsyncExecutor.h"
 #include "utils/logger.h"
 #include <algorithm>
+#include <coreinit/time.h>
 #include <gui/video/CVideo.h>
 #include <gui/video/shaders/Texture2DShader.h>
 #include <gx2/clear.h>
@@ -30,9 +31,10 @@ namespace {
     //! redraw the texts once the selection rests (not on every step while paging)
     constexpr int32_t TEXT_AFTER_FRAMES = 6;
 
-    //! a page stays at least this long, longer pages longer (about 20 letters per second)
-    constexpr int32_t PAGE_MIN_FRAMES      = 7 * 60;
-    constexpr int32_t PAGE_FRAMES_PER_CHAR = 3;
+    //! a page stays at least this long, longer pages longer (about 25 letters per second);
+    //! by the clock, not by frames: a busy frame rate made the pages wait far too long
+    constexpr int32_t PAGE_MIN_MS      = 6000;
+    constexpr int32_t PAGE_MS_PER_CHAR = 40;
 
     std::string singleLine(const std::string &in) {
         std::string out = in;
@@ -97,11 +99,23 @@ std::vector<std::wstring> TvInfoFrame::PagedText::allLines(int32_t cap) {
 
 void TvInfoFrame::showSynopsisPage(size_t page) {
     synopsisPage = page;
-    framesOnPage = 0;
+    pageShownAt  = OSGetTime();
     synopsisText.setText(synopsisPages[page].c_str());
     char buffer[16];
     snprintf(buffer, sizeof(buffer), "%u/%u", (uint32_t) page + 1, (uint32_t) synopsisPages.size());
     pageText.setText(buffer);
+}
+
+//! the next page of a long description (by itself after a while, or ZR)
+void TvInfoFrame::nextPage() {
+    if (synopsisPages.size() < 2) {
+        return;
+    }
+    showSynopsisPage((synopsisPage + 1) % synopsisPages.size());
+    DEBUG_FUNCTION_LINE_VERBOSE("Description page %u/%u", (uint32_t) synopsisPage + 1, (uint32_t) synopsisPages.size());
+    //! the old page stays on screen until the new one is drawn into the layer
+    layerDirty            = true;
+    framesSinceTextChange = TEXT_AFTER_FRAMES;
 }
 
 TvInfoFrame::~TvInfoFrame() {
@@ -308,12 +322,9 @@ void TvInfoFrame::process() {
 
     framesSinceTextChange++;
     if (synopsisPages.size() > 1 && isVisible() && !layerDirty) {
-        int32_t pageFrames = std::max(PAGE_MIN_FRAMES, (int32_t) synopsisPages[synopsisPage].size() * PAGE_FRAMES_PER_CHAR);
-        if (++framesOnPage >= pageFrames) {
-            showSynopsisPage((synopsisPage + 1) % synopsisPages.size());
-            //! the old page stays on screen until the new one is drawn into the layer
-            layerDirty            = true;
-            framesSinceTextChange = TEXT_AFTER_FRAMES;
+        int32_t pageMs = std::max(PAGE_MIN_MS, (int32_t) synopsisPages[synopsisPage].size() * PAGE_MS_PER_CHAR);
+        if (OSTicksToMilliseconds(OSGetTime() - pageShownAt) >= pageMs) {
+            nextPage();
         }
     }
     //! here, before this frame's GamePad and TV passes start (they set their own GPU state)

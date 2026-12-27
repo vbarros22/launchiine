@@ -44,7 +44,7 @@ The original was published as an unfinished work in progress; this fork picks it
 - The user's Mii in the top left corner: tap it or press - to switch users; without a default account launchiine asks at boot.
 - **TV view:** the selected game's cover, publisher, year, genre, players and official description
   from [GameTDB](https://www.gametdb.com) (console language, English where there is no translation).
-  A description longer than the screen turns its pages by itself (page number at the bottom).
+  A description longer than the screen turns its pages by itself, or with ZR (page number at the bottom).
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
@@ -86,6 +86,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | L / R | - / + | Previous / next page |
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
+| ZR | – | Next page of a long game description (the pages also turn by themselves) |
 | ZL | B (on the main grid) | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
 | HOME | HOME | Wii U HOME Menu (from the system, e.g. to pair controllers) |
 

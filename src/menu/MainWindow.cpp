@@ -519,6 +519,10 @@ void MainWindow::update(GuiController *controller) {
             openAccountSelect(true);
             return;
         }
+        //! ZR: next page of a long description on the TV
+        if ((controller->data.buttons_d & GuiTrigger::BUTTON_ZR) && tvInfo->isVisible()) {
+            tvInfo->nextPage();
+        }
         //! Wii Remote: the system keeps HOME for its HOME Menu, so B opens the launchiine menu
         //! on the main grid, where B has nothing to close (in a folder or a search it goes back)
         bool wiiRemote = (controller->chan & GuiTrigger::CHANNEL_1) == 0 && static_cast<const WPadInput *>(controller)->isWiiRemote();
