@@ -17,6 +17,7 @@
 #include "Application.h"
 #include "common/common.h"
 #include "game/Folders.h"
+#include "game/Lang.h"
 #include "game/Sounds.h"
 #include "game/Theme.h"
 #include "game/Updates.h"
@@ -721,7 +722,7 @@ void GuiIconGrid::setFilter(const std::string &filter) {
     uint64_t first = firstTitleInLayout();
     setSelectedGame(first);
     if (first == 0 && !filterText.empty()) {
-        std::string text = "No matches for \"" + filter + "\"";
+        std::string text = Lang::trf("No matches for \"%s\"", filter);
         setTitleText(text);
     }
 }
@@ -1195,7 +1196,7 @@ void GuiIconGrid::process() {
     bool showNotice = Updates::hasUpdate(selectedGame) && !messageShown && !inFolder;
     if (showNotice != noticeShown) {
         noticeShown = showNotice;
-        updateNotice.setText(showNotice ? "Update available" : "");
+        updateNotice.setText(showNotice ? Lang::tr("Update available") : "");
     }
 
     GuiFrame::process();

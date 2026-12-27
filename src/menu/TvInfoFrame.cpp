@@ -1,5 +1,6 @@
 #include "TvInfoFrame.h"
 #include "game/GameDb.h"
+#include "game/Lang.h"
 #include "game/Theme.h"
 #include "resources/Resources.h"
 #include "utils/AsyncExecutor.h"
@@ -41,7 +42,7 @@ TvInfoFrame::TvInfoFrame(int32_t w, int32_t h)
       titleText((char *) nullptr, 46, Theme::textStrong()),
       metaText((char *) nullptr, 26, Theme::textMuted()),
       synopsisText((char *) nullptr, 25, Theme::text()),
-      creditText("Info & covers: GameTDB.com", 18, Theme::textFaint()) {
+      creditText(Lang::tr("Info & covers: GameTDB.com"), 18, Theme::textFaint()) {
     backgroundData = Resources::GetImageData("background.png");
     background     = new GuiImage(backgroundData);
     background->setScaleX((float) w / background->getWidth());
@@ -195,7 +196,7 @@ void TvInfoFrame::refreshText() {
         add(info.year);
         add(info.genre);
         if (!info.players.empty() && info.players != "0") {
-            add(info.players == "1" ? std::string("1 player") : "1-" + info.players + " players");
+            add(info.players == "1" ? std::string(Lang::tr("1 player")) : Lang::trf("1-%s players", info.players));
         }
     }
     std::string synopsis = hasInfo ? singleLine(info.synopsis) : "";

@@ -1,4 +1,5 @@
 #include "AccountSelectFrame.h"
+#include "game/Lang.h"
 #include "game/Theme.h"
 #include "utils/logger.h"
 
@@ -34,8 +35,8 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
     : GuiFrame(w, h),
       allowCancel(allowCancel),
       background(w, h, backgroundColor()),
-      titleText("Who will be using the Wii U?", 46, Theme::textStrong()),
-      hintText(allowCancel ? "A Select    B Cancel" : "A Select", 28, Theme::textMuted()),
+      titleText(Lang::tr("Who will be using the Wii U?"), 46, Theme::textStrong()),
+      hintText(Lang::tr(allowCancel ? "A Select    B Cancel" : "A Select"), 28, Theme::textMuted()),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),

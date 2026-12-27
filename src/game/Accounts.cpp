@@ -1,5 +1,6 @@
 #include "Accounts.h"
 #include "fs/FSUtils.h"
+#include "game/Lang.h"
 #include "utils/TgaUtils.h"
 #include "utils/logger.h"
 #include <coreinit/cache.h>
@@ -84,7 +85,7 @@ std::vector<Accounts::Account> Accounts::list() {
             account.name = utf16ToUtf8(name, nn::act::MiiNameSize);
         }
         if (account.name.empty()) {
-            account.name = "User " + std::to_string(slot);
+            account.name = Lang::trf("User %s", std::to_string(slot));
         }
 
         if (imageBuffer) {

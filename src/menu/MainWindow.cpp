@@ -16,6 +16,7 @@
  ****************************************************************************/
 #include "MainWindow.h"
 #include "Application.h"
+#include "game/Lang.h"
 #include "utils/StringTools.h"
 #include "utils/logger.h"
 
@@ -402,7 +403,7 @@ void MainWindow::process() {
                     moveTitle(menuTarget, folder);
                 } else {
                     Folders::renameFolder(menuTarget, name);
-                    refreshFolderViews({menuTarget}, "Renamed to \"" + name + "\"");
+                    refreshFolderViews({menuTarget}, Lang::trf("Renamed to \"%s\"", name));
                 }
             }
             keyboardPurpose = KeyboardPurpose::Search;
@@ -861,11 +862,11 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
     //! inside a folder: its settings too, for controllers that can't tap the wrench
     GuiTitleBrowser *grid = gridOnTv ? currentTvFrame : currentDrcFrame;
     menuFolder            = grid != nullptr ? grid->getCurrentFolder() : 0;
-    std::string theme     = Theme::isDark() ? "Light theme" : "Dark theme";
+    std::string theme     = Lang::tr(Theme::isDark() ? "Light theme" : "Dark theme");
     if (menuFolder != 0) {
-        openListMenu("launchiine", {"Folder settings", "System Settings", "Original Wii U Menu", theme});
+        openListMenu("launchiine", {Lang::tr("Folder settings"), Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), theme});
     } else {
-        openListMenu("launchiine", {"System Settings", "Original Wii U Menu", theme});
+        openListMenu("launchiine", {Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), theme});
     }
 }
 
@@ -905,13 +906,13 @@ namespace {
 void MainWindow::openOriginalMenu() {
     std::string environment = launchiineEnvironment();
     if (environment.empty()) {
-        refreshFolderViews({}, "men.rpx not found on the SD card");
+        refreshFolderViews({}, Lang::tr("men.rpx not found on the SD card"));
         return;
     }
     //! without the helper nothing would rename men.rpx back: the console would stay on the
     //! original menu until the file is renamed on a PC
     if (!fileExists(environment + "/plugins/" + HELPER_PLUGIN)) {
-        refreshFolderViews({}, std::string("Needs ") + HELPER_PLUGIN + " in the plugins folder (see README)");
+        refreshFolderViews({}, Lang::trf("Needs %s in the plugins folder (see README)", HELPER_PLUGIN));
         return;
     }
     std::string men      = environment + "/men.rpx";
@@ -919,12 +920,12 @@ void MainWindow::openOriginalMenu() {
     std::string marker   = disabled + "\n" + men + "\n";
     FSUtils::CreateSubfolder("fs:/vol/external01/wiiu/launchiine");
     if (FSUtils::saveBufferToFile(RESTORE_MARKER, (void *) marker.data(), marker.size()) != (int32_t) marker.size()) {
-        refreshFolderViews({}, "Could not write to the SD card");
+        refreshFolderViews({}, Lang::tr("Could not write to the SD card"));
         return;
     }
     if (rename(men.c_str(), disabled.c_str()) != 0) {
         ::remove(RESTORE_MARKER);
-        refreshFolderViews({}, "Could not rename men.rpx");
+        refreshFolderViews({}, Lang::tr("Could not rename men.rpx"));
         return;
     }
     DEBUG_FUNCTION_LINE("Starting the original Wii U Menu (%s renamed, the helper plugin restores it)", men.c_str());
@@ -939,7 +940,7 @@ void MainWindow::openOriginalMenu() {
 void MainWindow::switchTheme() {
     bool dark = !Theme::isDark();
     if (!Theme::saveDark(dark)) {
-        refreshFolderViews({}, "Could not write to the SD card");
+        refreshFolderViews({}, Lang::tr("Could not write to the SD card"));
         return;
     }
     DEBUG_FUNCTION_LINE("Theme: switching to %s, restarting", dark ? "dark" : "light");
@@ -1011,15 +1012,15 @@ void MainWindow::OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleI
     if (Folders::isFolder(titleId)) {
         //! like the Wii U Menu's folder settings; the built-in folders only change color
         menuKind                        = MenuKind::FolderOptions;
-        std::vector<std::string> labels = {"Change color"};
+        std::vector<std::string> labels = {Lang::tr("Change color")};
         menuDestinations.push_back(FOLDER_ACTION_COLOR);
         if (Folders::isUserFolder(titleId)) {
-            labels.emplace_back("Rename");
+            labels.emplace_back(Lang::tr("Rename"));
             menuDestinations.push_back(FOLDER_ACTION_RENAME);
-            labels.emplace_back("Delete folder");
+            labels.emplace_back(Lang::tr("Delete folder"));
             menuDestinations.push_back(FOLDER_ACTION_DELETE);
         }
-        openListMenu("Folder settings: " + Folders::folderName(titleId), labels);
+        openListMenu(Lang::trf("Folder settings: %s", Folders::folderName(titleId)), labels);
         return;
     }
 
@@ -1029,11 +1030,11 @@ void MainWindow::OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleI
     std::vector<std::string> labels;
     if (current != 0) {
         menuDestinations.push_back(0);
-        labels.emplace_back("Main grid");
+        labels.emplace_back(Lang::tr("Main grid"));
     }
     if (natural != 0 && current != natural) {
         menuDestinations.push_back(natural);
-        labels.push_back(Folders::folderName(natural) + " folder");
+        labels.push_back(Lang::trf("%s folder", Folders::folderName(natural)));
     }
     for (auto &folder : Folders::userFolders()) {
         if (folder.id != current) {
@@ -1042,10 +1043,10 @@ void MainWindow::OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleI
         }
     }
     menuDestinations.push_back(NEW_FOLDER);
-    labels.emplace_back("New folder...");
+    labels.emplace_back(Lang::tr("New folder..."));
 
     std::string name = titleName(titleId);
-    openListMenu(name.empty() ? "Move to" : "Move \"" + name + "\" to", labels);
+    openListMenu(name.empty() ? std::string(Lang::tr("Move to")) : Lang::trf("Move \"%s\" to", name), labels);
 }
 
 void MainWindow::openListMenu(const std::string &title, const std::vector<std::string> &options) {
@@ -1103,16 +1104,16 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
                 menuKind = MenuKind::FolderColor;
                 std::vector<std::string> names;
                 for (auto &choice : Folders::colorChoices()) {
-                    names.emplace_back(choice.name);
+                    names.emplace_back(Lang::tr(choice.name));
                 }
-                openListMenu("Color of " + Folders::folderName(menuTarget), names);
+                openListMenu(Lang::trf("Color of %s", Folders::folderName(menuTarget)), names);
             } else if (action == FOLDER_ACTION_RENAME) {
                 keyboardPurpose          = KeyboardPurpose::RenameFolder;
                 pendingKeyboardMaxLength = 32;
                 pendingKeyboardFrames    = 10;
             } else {
                 menuKind = MenuKind::ConfirmDelete;
-                openListMenu("Delete \"" + Folders::folderName(menuTarget) + "\"?", {"Delete (games go to the main grid)", "Cancel"});
+                openListMenu(Lang::trf("Delete \"%s\"?", Folders::folderName(menuTarget)), {Lang::tr("Delete (games go to the main grid)"), Lang::tr("Cancel")});
             }
             break;
         }
@@ -1157,7 +1158,7 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
             if (index == 0) {
                 std::string name = Folders::folderName(menuTarget);
                 Folders::deleteFolder(menuTarget);
-                refreshFolderViews({menuNeighbor}, "Deleted the folder \"" + name + "\"");
+                refreshFolderViews({menuNeighbor}, Lang::trf("Deleted the folder \"%s\"", name));
             }
             break;
         default:
@@ -1186,7 +1187,7 @@ void MainWindow::moveTitle(uint64_t titleId, uint64_t folder) {
         }
     }
 
-    std::string message = folder == 0 ? "Moved to the main grid" : "Moved to \"" + Folders::folderName(folder) + "\"";
+    std::string message = folder == 0 ? std::string(Lang::tr("Moved to the main grid")) : Lang::trf("Moved to \"%s\"", Folders::folderName(folder));
     //! still visible (e.g. search results): keep it selected; otherwise the title next to it,
     //! or the folder it went into
     refreshFolderViews({titleId, menuNeighbor, folder}, message);
@@ -1281,7 +1282,7 @@ bool MainWindow::askWiiDisplay(uint64_t titleId) {
     menuKind   = MenuKind::WiiDisplay;
     menuTarget = titleId;
     closeListMenu();
-    listMenu = new ListMenuFrame(width, height, "Select a display option", labels, selection);
+    listMenu = new ListMenuFrame(width, height, Lang::tr("Select a display option"), labels, selection);
     listMenu->optionChosen.connect(this, &MainWindow::OnListMenuChosen);
     listMenu->cancelled.connect(this, &MainWindow::OnListMenuCancelled);
     append(listMenu);

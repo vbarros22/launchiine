@@ -1,6 +1,7 @@
 #include "Folders.h"
 #include "fs/FSUtils.h"
 #include "game/GameList.h"
+#include "game/Lang.h"
 #include "utils/logger.h"
 #include <algorithm>
 #include <cstdio>
@@ -238,7 +239,7 @@ void Folders::deleteEmptyFolders(const std::vector<uint64_t> &titles) {
 std::string Folders::folderName(uint64_t folder) {
     switch (folder) {
         case FOLDER_SYSTEM:
-            return "System";
+            return Lang::tr("System");
         case FOLDER_HOMEBREW:
             return "Homebrew";
         default:

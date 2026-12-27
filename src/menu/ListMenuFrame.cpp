@@ -1,4 +1,5 @@
 #include "ListMenuFrame.h"
+#include "game/Lang.h"
 #include "game/Sounds.h"
 #include "game/Theme.h"
 #include "resources/Resources.h"
@@ -41,7 +42,7 @@ ListMenuFrame::ListMenuFrame(int32_t w, int32_t h, const std::string &title, con
       dim(w, h, rgba(40, 46, 52, 120)),
       panelTop(topData), panelMid(midData), panelBottom(bottomData), selectImage(selectData),
       titleText(title.c_str(), 30, glm::vec4(1.0f)),
-      backImage(backData), backText("Back", 30, glm::vec4(1.0f)), backButton(ROW_W, BACK_H),
+      backImage(backData), backText(Lang::tr("Back"), 30, glm::vec4(1.0f)), backButton(ROW_W, BACK_H),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       upTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_UP | GuiTrigger::STICK_L_UP, true),

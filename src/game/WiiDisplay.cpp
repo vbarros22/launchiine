@@ -1,5 +1,6 @@
 #include "WiiDisplay.h"
 #include "fs/FSUtils.h"
+#include "game/Lang.h"
 #include "utils/logger.h"
 #include <cinttypes>
 #include <coreinit/dynload.h>
@@ -140,13 +141,13 @@ namespace WiiDisplay {
     std::string label(Option option) {
         switch (option) {
             case Option::GamePadAsController:
-                return "Use the GamePad as a controller";
+                return Lang::tr("Use the GamePad as a controller");
             case Option::TvOnly:
-                return "TV only";
+                return Lang::tr("TV only");
             case Option::TvAndGamePad:
-                return "TV and GamePad screen";
+                return Lang::tr("TV and GamePad screen");
             case Option::GamePadOnly:
-                return "GamePad screen only";
+                return Lang::tr("GamePad screen only");
         }
         return "";
     }
