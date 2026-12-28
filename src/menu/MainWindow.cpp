@@ -28,7 +28,6 @@
 #include "game/GameDb.h"
 #include "game/Sounds.h"
 #include "game/Theme.h"
-#include "game/Updates.h"
 #include "game/WiiDisplay.h"
 #include "gui/GuiIconGrid.h"
 #include "gui/GuiTitleBrowser.h"
@@ -64,7 +63,6 @@ MainWindow::MainWindow(int32_t w, int32_t h)
     gameList.titleAdded.connect(this, &MainWindow::OnGameTitleAdded);
     //! own thread (not the AsyncExecutor) so we can stop and join it before launching a title
     titleLoader = std::async(std::launch::async, [this] { gameList.load(startTitle); });
-    Updates::start();
 
     setupUserButton();
     //! like the Wii U Menu: no default user, ask who is playing (once per boot)
@@ -213,7 +211,6 @@ void MainWindow::saveLastTitle(uint64_t titleId) {
 
 void MainWindow::stopTitleLoader() {
     gameList.stopLoading();
-    Updates::stop();
     GameDb::stop();
     if (titleLoader.valid()) {
         DEBUG_FUNCTION_LINE("Waiting for the title loader to stop");

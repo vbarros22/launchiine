@@ -61,7 +61,6 @@ namespace {
         {"Gray",                       {"Gris", "Grau", "Grigio", "Gris", "Cinza"}},
         // grid
         {"No matches for \"%s\"",      {"Aucun résultat pour \"%s\"", "Keine Treffer für \"%s\"", "Nessun risultato per \"%s\"", "Sin resultados para \"%s\"", "Nada encontrado para \"%s\""}},
-        {"Update available",           {"Mise à jour disponible", "Update verfügbar", "Aggiornamento disponibile", "Actualización disponible", "Atualização disponível"}},
         // dialogs
         {"Back",                       {"Retour", "Zurück", "Indietro", "Atrás", "Voltar"}},
         {"Select a display option",    {"Choisissez un mode d'affichage", "Bildschirmmodus wählen", "Scegli una modalità di visualizzazione", "Elige una opción de pantalla", "Escolha uma opção de tela"}},

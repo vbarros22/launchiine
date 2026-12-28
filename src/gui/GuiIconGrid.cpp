@@ -20,7 +20,6 @@
 #include "game/Lang.h"
 #include "game/Sounds.h"
 #include "game/Theme.h"
-#include "game/Updates.h"
 #include "gui/GameIcon.h"
 #include "utils/logger.h"
 #include <algorithm>
@@ -33,7 +32,7 @@
 
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
-      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){0, 0, 0, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")), gameTitle((char *) nullptr, 52, Theme::textStrong()), updateNotice((char *) nullptr, 26, glm::vec4(0.9f, 0.45f, 0.0f, 1.0f)), bubbleText((char *) nullptr, 34, Theme::text()), folderBarText((char *) nullptr, 30, Theme::text()),
+      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){0, 0, 0, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")), gameTitle((char *) nullptr, 52, Theme::textStrong()), bubbleText((char *) nullptr, 34, Theme::text()), folderBarText((char *) nullptr, 30, Theme::text()),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),
@@ -188,11 +187,6 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
 
     bubbleText.setParent(this);
     bubbleText.setMaxWidth(700, GuiText::DOTTED);
-
-    updateBadgeData = Resources::GetImageData("updateBadge.png");
-    updateNotice.setPosition(0, -294);
-    updateNotice.setText("");
-    append(&updateNotice);
 }
 
 GuiIconGrid::~GuiIconGrid() {
@@ -224,7 +218,6 @@ GuiIconGrid::~GuiIconGrid() {
     }
     folderImages.clear();
 
-    Resources::RemoveImageData(updateBadgeData);
     delete backgroundImage;
     Resources::RemoveImageData(backgroundData);
     delete bubbleLeft;
@@ -1077,7 +1070,6 @@ void GuiIconGrid::OnGameTitleAdded(gameInfo *info) {
     button->pointedOff.connect(this, &GuiIconGrid::OnGameButtonPointedOff);
 
     GameInfoContainer *container = new GameInfoContainer(button, image, info);
-    setUpdateBadge(container, Updates::hasUpdate(info->titleId));
     containerMutex.lock();
     gameInfoContainers[info->titleId] = container;
     containerMutex.unlock();
@@ -1089,19 +1081,6 @@ void GuiIconGrid::OnGameTitleAdded(gameInfo *info) {
 
     bResort          = true;
     bUpdatePositions = true;
-}
-
-void GuiIconGrid::setUpdateBadge(GameInfoContainer *container, bool show) {
-    if (container == nullptr || container->button == nullptr || updateBadgeData == nullptr) {
-        return;
-    }
-    if (show && container->badge == nullptr) {
-        container->badge = new GuiImage(updateBadgeData);
-        container->badge->setParent(this); // drawn in drawIconOverlays
-    } else if (!show && container->badge != nullptr) {
-        AsyncExecutor::pushForDelete(container->badge);
-        container->badge = nullptr;
-    }
 }
 
 void GuiIconGrid::OnGameTitleUpdated(gameInfo *info) {
@@ -1167,16 +1146,6 @@ void GuiIconGrid::process() {
     }
     folderTint.setAlpha(folderTintAlpha);
 
-    //! game update notice: badges when the result of the check changes, text for the selection
-    uint32_t updates = Updates::generation();
-    if (updates != updatesSeen) {
-        updatesSeen = updates;
-        containerMutex.lock();
-        for (auto const &x : gameInfoContainers) {
-            setUpdateBadge(x.second, Updates::hasUpdate(x.first));
-        }
-        containerMutex.unlock();
-    }
     //! inside a folder or a search the bottom bar replaces the message line
     bool searching = !filterText.empty();
     bool inFolder  = currentFolder != 0 || searching;
@@ -1190,13 +1159,6 @@ void GuiIconGrid::process() {
             folderBarShown = barText;
             folderBarText.setText(barText.c_str());
         }
-    }
-
-    //! same spot as the messages, which win
-    bool showNotice = Updates::hasUpdate(selectedGame) && !messageShown && !inFolder;
-    if (showNotice != noticeShown) {
-        noticeShown = showNotice;
-        updateNotice.setText(showNotice ? Lang::tr("Update available") : "");
     }
 
     GuiFrame::process();
@@ -1405,10 +1367,6 @@ void GuiIconGrid::drawIconOverlays(CVideo *pVideo) {
         if (label != folderLabels.end()) {
             label->second->setPosition(cx, cy);
             label->second->draw(pVideo);
-        }
-        if (container->badge != nullptr) {
-            container->badge->setPosition(cx + 70.0f, cy + 70.0f);
-            container->badge->draw(pVideo);
         }
     }
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);

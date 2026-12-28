@@ -27,7 +27,6 @@ The original was published as an unfinished work in progress; this fork picks it
 - **Fast start:** names and icons are cached on the SD card; the menu is complete in well under a second.
 - Folders with a grid icon and their name, a colored background inside, name bar, folder settings (wrench) and back tab.
 - **Folders:** fixed *System* and *Homebrew* folders plus your own folders (create, move titles, rename, delete, change color).
-- **Game update notice:** titles with a newer update on Nintendo's servers get an orange badge and *Update available*.
 - **Games start with their own intro** (boot image and sound), like in the Wii U Menu.
 - Glass tiles, cyan selection with a *Start* band, name bubble over the selected icon; dialogs with a white panel, dark header and glossy buttons.
 - **Homebrew:** `.rpx` / `.wuhb` apps from `sd:/wiiu/apps` show up and start like in the original menu
@@ -133,7 +132,6 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 
 `cache/` – what launchiine downloads or builds itself (safe to delete, it is rebuilt):
 - `names.txt`, `icons.bin` – title names and icons
-- `updates.txt` – latest update versions from the last check
 - `gamedb8.txt` – GameTDB info of your games
 - `covers/` – downloaded covers (about 600 KB each); `covers/missing.txt` lists the games GameTDB has no cover for, asked again after a week
 
@@ -148,7 +146,6 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 
 ### Known limitations
 Things launchiine itself doesn't do (yet):
-- Updates are only announced; download them through the original menu or System Settings.
 - No Wara Wara Plaza; the TV shows the selected game's info instead.
 - Some games have no cover or description on GameTDB, especially eShop titles. Wii / GameCube injects
   are looked up by their name, so a name far from the GameTDB title is not found.

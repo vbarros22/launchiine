@@ -26,7 +26,6 @@ namespace {
             {"accountChosen.txt", LAUNCHIINE_SETTINGS},
             {"names.txt", LAUNCHIINE_CACHE},
             {"icons.bin", LAUNCHIINE_CACHE},
-            {"updates.txt", LAUNCHIINE_CACHE},
             {"gamedb8.txt", LAUNCHIINE_CACHE},
             {"covers", LAUNCHIINE_CACHE},
             {"font.ttf", LAUNCHIINE_CUSTOM},
@@ -55,6 +54,9 @@ void Paths::migrate() {
             DEBUG_FUNCTION_LINE("Could not move %s to %s", from.c_str(), to.c_str());
         }
     }
+    //! the update check was removed: its list is not needed any more
+    ::remove(LAUNCHIINE_DIR "/updates.txt");
+    ::remove(LAUNCHIINE_CACHE "/updates.txt");
     if (moved > 0) {
         DEBUG_FUNCTION_LINE("Moved %d files of an older version into settings/, cache/ and custom/", moved);
     }
