@@ -38,6 +38,8 @@ DARK = {
     "swapButton.png": (34, 0.80),
     "swapTvCorner.png": (34, 0.80),
     "userFrame.png": (34, 0.80),
+    "userPanel.png": (34, 0.80),
+    "userTab.png": (34, 0.80),
     "buttonBadge.png": (34, 0.80),
     "settingsButton.png": (34, 0.80),
 }

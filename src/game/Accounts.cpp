@@ -80,6 +80,12 @@ std::vector<Accounts::Account> Accounts::list() {
         account.slot      = slot;
         account.isDefault = slot == defaultSlot;
         account.isNetwork = nn::act::IsNetworkAccountEx(slot);
+        if (account.isNetwork) {
+            char accountId[nn::act::AccountIdSize + 1] = {};
+            if (nn::act::GetAccountIdEx(accountId, slot).IsSuccess()) {
+                account.accountId = accountId;
+            }
+        }
 
         int16_t name[nn::act::MiiNameSize + 1] = {};
         if (nn::act::GetMiiNameEx(name, slot).IsSuccess()) {

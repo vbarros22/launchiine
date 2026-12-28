@@ -14,6 +14,7 @@ namespace Accounts {
         std::vector<uint8_t> miiTga; // sanitized 32 bit TGA of the Mii, empty if unavailable
         bool isDefault = false;
         bool isNetwork = false; // linked to an online account (NNID / PNID)
+        std::string accountId;  // its ID (Nintendo Network / Pretendo), empty if not linked
     };
 
     //! every account on the console, in slot order

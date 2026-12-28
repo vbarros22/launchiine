@@ -11,8 +11,9 @@
 #include <vector>
 
 /**
- * Full screen "who is using the Wii U?" picker: the Miis of all accounts, D-pad or touch to
- * choose, A to confirm, B to cancel (when allowed).
+ * Full screen "who is using the Wii U?" picker in the style of the Wii U Menu's: the Miis in
+ * tiles, a bubble over the chosen one, its nickname and online ID in a panel at the bottom.
+ * D-pad or touch to choose, A (or a second tap) to confirm, B to cancel (when allowed).
  */
 class AccountSelectFrame : public GuiFrame, public sigslot::has_slots<> {
 public:
@@ -27,15 +28,20 @@ public:
 
 private:
     struct Entry {
-        uint8_t slot          = 0;
+        uint8_t slot = 0;
+        std::string name;
+        std::string accountId;
         GuiImageData *miiData = nullptr;
-        GuiImage *miiImage    = nullptr;
-        GuiImage *placeholder = nullptr;
-        GuiText *nameText     = nullptr;
+        GuiImage *miiImage    = nullptr; // in the tile
+        GuiImage *tileImage   = nullptr;
+        GuiImage *badgeImage  = nullptr; // online account
         GuiButton *button     = nullptr;
+        float x               = 0.0f; // tile center
+        float y               = 0.0f;
     };
 
     void select(int32_t index);
+    void placeBubble();
 
     void OnEntryClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
     void OnMove(GuiButton *button, const GuiController *controller, GuiTrigger *trigger);
@@ -49,9 +55,27 @@ private:
     int32_t selected = 0;
     std::vector<Entry> entries;
 
-    GuiImage background;
-    GuiText titleText;
+    GuiImageData *backgroundData = nullptr;
+    GuiImageData *tileData       = nullptr;
+    GuiImageData *tileSelData    = nullptr;
+    GuiImageData *cornersData    = nullptr;
+    GuiImageData *badgeData      = nullptr;
+    GuiImageData *panelData      = nullptr;
+    GuiImageData *tabData        = nullptr;
+    GuiImageData *bubbleData[4]  = {};
+
+    GuiImage *background = nullptr;
+    GuiImage *panel      = nullptr;
+    GuiImage *tab        = nullptr;
+    GuiImage *corners    = nullptr;
+    GuiImage *bubbleLeft = nullptr, *bubbleMid = nullptr, *bubbleRight = nullptr, *bubblePointer = nullptr;
+    GuiImage *bigMii = nullptr;
+    GuiImage divider;
+
     GuiText hintText;
+    GuiText bubbleText;
+    GuiText nickLabel, nickText;
+    GuiText idLabel, idText;
 
     GuiTrigger touchTrigger;
     GuiTrigger wpadTouchTrigger;

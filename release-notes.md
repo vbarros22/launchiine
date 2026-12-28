@@ -11,6 +11,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - **Menu texts in the console language:** French, German, Italian, Spanish and Portuguese.
 - **Long descriptions turn their pages:** a description that doesn't fit (big fonts like the console's own) is shown page by page, each page for as long as it takes to read it (ZR turns the page right away), then from the start again. The page number is shown below.
 - **RetroArch core switching:** the console could freeze when RetroArch, started from launchiine, changed core or game for the second time. launchiine now starts homebrew the way the Homebrew Launcher does (Health & Safety directly) instead of the Wii U Menu's launcher path.
+- **New user picker:** looks like the Wii U Menu's: the Miis in tiles with the cyan selection, a *Start with this user* bubble, a white panel at the bottom with the Mii, its nickname and the Nintendo Network ID, the controls in a tab in the corner.
 - **No more update check:** the update notice (orange badge, *Update available*) is gone, and launchiine no longer contacts Nintendo's servers at start. On a console with homebrew, games and their updates are installed together anyway.
 - **Original Wii U Menu until restart:** after *Original Wii U Menu* in the ZL menu, leaving a game or homebrew goes back to the original menu, not to launchiine. launchiine comes back when the console restarts (needs the new `launchiine_helper.wps`).
 
