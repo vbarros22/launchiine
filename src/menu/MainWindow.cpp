@@ -1410,7 +1410,6 @@ void MainWindow::OnGameLaunchSplashScreenFinished(GuiElement *element, gameInfo 
 
 extern "C" int32_t SYSSwitchToBrowser(void *);
 extern "C" int32_t ACPCheckTitleLaunchByTitleListTypeEx(MCPTitleListType *title, uint32_t unk);
-extern "C" int32_t _SYSLaunchTitleByPathFromLauncher(const char *path, uint32_t pathLength);
 extern "C" int32_t SYSSwitchToEShop(void *);
 extern "C" int32_t _SYSSwitchTo(uint32_t pfid);
 
@@ -1483,9 +1482,12 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         if (check != 0) {
             return false;
         }
-        char path[sizeof(homebrewInfo.path) + 1] = {};
-        memcpy(path, homebrewInfo.path, sizeof(homebrewInfo.path));
-        _SYSLaunchTitleByPathFromLauncher(path, strlen(path));
+        //! the plugin has prepared the RPX above. Start Health & Safety directly, like the Homebrew
+        //! Launcher and RPXLoader_LaunchHomebrew: going through _SYSLaunchTitleByPathFromLauncher
+        //! made RetroArch freeze at its second core or game switch (it starts the next RPX the same
+        //! way). The Wii U Menu of this region is 00050010 10040X00, Health & Safety 1004EX00.
+        uint64_t region = (OSGetTitleID() >> 8) & 0xF;
+        _SYSLaunchTitleWithStdArgsInNoSplash(0x000500101004E000ULL | (region << 8), nullptr);
         return true;
     }
 

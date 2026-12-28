@@ -10,7 +10,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - **Your own covers:** a `.png` / `.jpg` named after the title ID in `custom/covers/` gives any title a cover, homebrew and system apps too.
 - **Menu texts in the console language:** French, German, Italian, Spanish and Portuguese.
 - **Long descriptions turn their pages:** a description that doesn't fit (big fonts like the console's own) is shown page by page, each page for as long as it takes to read it (ZR turns the page right away), then from the start again. The page number is shown below.
-- **RetroArch core switching:** the console could freeze when RetroArch, started from launchiine, changed core or game. The helper plugin read the SD card at every program start, right while the next core was being loaded; now it only does that once after the console starts.
+- **RetroArch core switching:** the console could freeze when RetroArch, started from launchiine, changed core or game for the second time. launchiine now starts homebrew the way the Homebrew Launcher does (Health & Safety directly) instead of the Wii U Menu's launcher path.
 - **Original Wii U Menu until restart:** after *Original Wii U Menu* in the ZL menu, leaving a game or homebrew goes back to the original menu, not to launchiine. launchiine comes back when the console restarts (needs the new `launchiine_helper.wps`).
 
 ## New in v0.4
