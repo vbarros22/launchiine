@@ -36,9 +36,63 @@ namespace {
     constexpr int32_t PAGE_MIN_MS      = 6000;
     constexpr int32_t PAGE_MS_PER_CHAR = 40;
 
-    std::string singleLine(const std::string &in) {
-        std::string out = in;
-        std::replace(out.begin(), out.end(), '\n', ' ');
+    //! GameTDB's text keeps its line breaks: paragraphs and list items ("Features:", "•", "*")
+    //! each start a new line (no empty lines between them, the TV has room for ~16 lines).
+    //! A short tagline in front ("The Witch is Back.") is left out when a real text follows.
+    std::string formatSynopsis(const std::string &in) {
+        std::vector<std::string> lines;
+        size_t pos = 0;
+        while (pos <= in.size()) {
+            size_t end       = in.find('\n', pos);
+            std::string line = in.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+            pos              = end == std::string::npos ? in.size() + 1 : end + 1;
+            //! trim, and spaces inside the line to one
+            std::string clean;
+            for (char c : line) {
+                if (c == '\r' || c == '\t') {
+                    c = ' ';
+                }
+                if (c == ' ' && (clean.empty() || clean.back() == ' ')) {
+                    continue;
+                }
+                clean += c;
+            }
+            while (!clean.empty() && clean.back() == ' ') {
+                clean.pop_back();
+            }
+            if (clean.empty()) {
+                continue;
+            }
+            //! list items: "•Text", "* Text", "- Text" -> "• Text"
+            static const std::string BULLET = "\xE2\x80\xA2"; // •
+            std::string rest;
+            if (clean.compare(0, BULLET.size(), BULLET) == 0) {
+                rest = clean.substr(BULLET.size());
+            } else if ((clean[0] == '*' || clean[0] == '-') && clean.size() > 1 && clean[1] != '-') {
+                rest = clean.substr(1);
+            }
+            if (!rest.empty()) {
+                while (!rest.empty() && rest[0] == ' ') {
+                    rest.erase(0, 1);
+                }
+                clean = BULLET + " " + rest;
+            }
+            lines.push_back(clean);
+        }
+        //! a tagline: a short first line, followed by a long text
+        if (lines.size() > 1 && lines[0].size() <= 60) {
+            size_t restSize = 0;
+            for (size_t i = 1; i < lines.size(); i++) {
+                restSize += lines[i].size();
+            }
+            if (restSize >= 200 && lines[0].compare(0, 3, "\xE2\x80\xA2") != 0 && lines[0].back() != ':') {
+                lines.erase(lines.begin());
+            }
+        }
+        std::string out;
+        for (auto &line : lines) {
+            out += (out.empty() ? "" : "\n") + line;
+        }
         return out;
     }
 } // namespace
@@ -254,7 +308,7 @@ void TvInfoFrame::refreshText() {
             add(info.players == "1" ? std::string(Lang::tr("1 player")) : Lang::trf("1-%s players", info.players));
         }
     }
-    std::string synopsis = hasInfo ? singleLine(info.synopsis) : "";
+    std::string synopsis = hasInfo ? formatSynopsis(info.synopsis) : "";
     bool credit          = hasInfo || coverLoaded;
     if (title == shownTitle && meta == shownMeta && synopsis == shownSynopsis && credit == creditText.isVisible()) {
         return; // nothing to redraw
@@ -290,8 +344,16 @@ void TvInfoFrame::refreshText() {
         for (size_t first = 0; first < all.size(); first += lines) {
             std::wstring page;
             for (size_t i = first; i < std::min(all.size(), first + lines); i++) {
-                //! the same words wrap the same way again: the spaces at the breaks were dropped
-                page += (page.empty() ? L"" : L" ") + all[i];
+                //! every wrapped line as its own line: each one fits, so the page shows the
+                //! same lines again (the line breaks of the text stay where they were)
+                std::wstring line = all[i];
+                while (!line.empty() && (line.back() == L'\n' || line.back() == L' ')) {
+                    line.pop_back();
+                }
+                if (line.empty() && page.empty()) {
+                    continue;
+                }
+                page += (page.empty() ? L"" : L"\n") + line;
             }
             synopsisPages.push_back(page);
         }
