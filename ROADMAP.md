@@ -3,6 +3,7 @@
 Ideas and requests for the next versions. Not promises – just what's on the list.
 
 ## Done for the next version
+- **Carousel on the TV** – covers in 3D, the description on ZR.
 - **Your own theme** – images and colors from `custom/theme/`.
 - **Covers by name** – `custom/covers/RetroArch.png`, by the name in the bubble.
 
@@ -21,7 +22,6 @@ Ideas and requests for the next versions. Not promises – just what's on the li
 - **Covers for games GameTDB doesn't have** (homebrew, some injects) – e.g. SteamGridDB, which needs an API key per user and HTTPS.
 
 ## Next
-- **Carousel on the TV** – covers in 3D like WiiFlow / Loadiine GX2, the text on a button.
 - **SteamGridDB** – optional cover source with your own API key, after GameTDB (issue #5).
 
 ## Maybe

@@ -21,6 +21,15 @@ public:
 
     void draw(CVideo *pVideo) override;
 
+    //! for drawing it in 3D (TvCarouselFrame)
+    const GX2Texture *getTexture() const {
+        return &texture;
+    }
+
+    const GX2Sampler *getSampler() const {
+        return &sampler;
+    }
+
 private:
     GX2Texture texture{};
     GX2Sampler sampler{};

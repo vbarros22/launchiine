@@ -57,6 +57,11 @@ public:
     //! short message in the title bar, until the selection changes
     virtual void showMessage(const std::string &message) {}
 
+    //! the icon of a folder of this view (for the TV carousel), nullptr if it is none
+    virtual GuiImageData *folderIcon(uint64_t id) {
+        return nullptr;
+    }
+
     //! Y on a title or a user folder
     sigslot::signal2<GuiTitleBrowser *, uint64_t> folderMenuRequested;
 

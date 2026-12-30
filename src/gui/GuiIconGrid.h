@@ -65,6 +65,11 @@ public:
 
     uint64_t neighborOf(uint64_t titleId) override;
 
+    GuiImageData *folderIcon(uint64_t id) override {
+        auto it = folderInfos.find(id);
+        return it != folderInfos.end() ? it->second->imageData : nullptr;
+    }
+
     void showMessage(const std::string &message) override {
         setTitleText(message);
     }

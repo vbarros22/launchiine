@@ -34,6 +34,11 @@ public:
     void draw(CVideo *pVideo) override;
     void nextPage();
 
+    //! the description is longer than the screen (turns its pages)
+    bool hasPages() const {
+        return synopsisPages.size() > 1;
+    }
+
 private:
     void refreshText();
     void setCover(RawImage *image);

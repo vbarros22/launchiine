@@ -22,6 +22,7 @@
 #include "utils/logger.h"
 
 #include "GameSplashScreen.h"
+#include "TvCarouselFrame.h"
 #include "TvInfoFrame.h"
 #include "fs/FSUtils.h"
 #include "game/Folders.h"
@@ -424,13 +425,26 @@ void MainWindow::process() {
         //! grid on the TV: the info is on the GamePad
         //! only on changes: GuiFrame::setVisible shows every child again (icons inside
         //! folders, the folder bar, the cover or the icon of the TV view)
+        bool carousel    = carouselOnTv() && !carouselInfoShown && tvCarousel != nullptr;
         bool gridVisible = gridOnTv || !tvInfoEnabled;
-        bool infoVisible = gridOnTv || tvInfoEnabled;
+        bool infoVisible = gridOnTv || (tvInfoEnabled && !carousel);
         if (currentTvFrame->isVisible() != gridVisible) {
             currentTvFrame->setVisible(gridVisible);
         }
         if (tvInfo->isVisible() != infoVisible) {
             tvInfo->setVisible(infoVisible);
+        }
+        if (tvCarousel != nullptr && tvCarousel->isVisible() != carousel) {
+            tvCarousel->setVisible(carousel);
+        }
+        if (carousel && currentDrcFrame != nullptr) {
+            uint32_t version = currentDrcFrame->getDisplayOrderVersion();
+            if (version != carouselOrderVersion) {
+                carouselOrderVersion = version;
+                tvCarousel->show(currentDrcFrame->getDisplayOrder(), version, currentDrcFrame->getSelectedGame());
+            } else {
+                tvCarousel->show({}, version, currentDrcFrame->getSelectedGame());
+            }
         }
         if (currentDrcFrame != nullptr) {
             updateTvInfo(currentDrcFrame->getSelectedGame());
@@ -555,9 +569,16 @@ void MainWindow::update(GuiController *controller) {
             openAccountSelect(true);
             return;
         }
-        //! ZR: next page of a long description on the TV
-        if ((controller->data.buttons_d & GuiTrigger::BUTTON_ZR) && tvInfo->isVisible()) {
-            tvInfo->nextPage();
+        //! ZR: next page of a long description on the TV. With the carousel: the info of the
+        //! selected title, ZR again turns its pages (or goes back to the carousel)
+        if (controller->data.buttons_d & GuiTrigger::BUTTON_ZR) {
+            if (carouselOnTv() && !carouselInfoShown) {
+                carouselInfoShown = true;
+            } else if (carouselOnTv() && !tvInfo->hasPages()) {
+                carouselInfoShown = false;
+            } else if (tvInfo->isVisible()) {
+                tvInfo->nextPage();
+            }
         }
         //! Wii Remote: the system keeps HOME for its HOME Menu, so B opens the launchiine menu
         //! on the main grid, where B has nothing to close (in a folder or a search it goes back)
@@ -753,6 +774,21 @@ void MainWindow::SetupMainView() {
 
     tvInfo = new TvInfoFrame(width, height);
     appendTv(tvInfo);
+    tvCarousel = new TvCarouselFrame(width, height, [this](uint64_t id) {
+        TvCarouselFrame::Item item;
+        if (Folders::isFolder(id)) {
+            item.name = Folders::folderName(id);
+            item.icon = currentDrcFrame != nullptr ? currentDrcFrame->folderIcon(id) : nullptr;
+        } else if (gameInfo *info = gameList.getGameInfo(id)) {
+            item.name     = info->longName.empty() ? info->name : info->longName;
+            auto key      = gameDbKeys.find(id);
+            item.gameDbId = key != gameDbKeys.end() ? key->second : "";
+            item.icon     = info->imageData;
+        }
+        return item;
+    });
+    tvCarousel->setVisible(false);
+    appendTv(tvCarousel);
 
     setupSwapButton();
     loadScreenSettings();
@@ -858,19 +894,24 @@ void MainWindow::loadScreenSettings() {
     std::string text((const char *) buffer, size);
     free(buffer);
     //! the ZR mirror mode is gone: the TV always shows the game info when the grid is on the GamePad
-    tvInfoEnabled = true;
+    tvInfoEnabled   = true;
+    carouselEnabled = text.find("carousel=1") != std::string::npos;
     if (text.find("gridOnTv=1") != std::string::npos) {
         setGridOnTv(true);
     }
 }
 
 void MainWindow::saveScreenSettings() {
-    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\n";
+    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\ncarousel=" + (carouselEnabled ? "1" : "0") + "\n";
     FSUtils::CreateSubfolder(LAUNCHIINE_SETTINGS);
     FSUtils::saveBufferToFile(SCREEN_SETTINGS, (void *) text.data(), text.size());
 }
 
 void MainWindow::updateTvInfo(uint64_t titleId) {
+    if (titleId != carouselSelected) {
+        carouselSelected  = titleId;
+        carouselInfoShown = false; // the selection moved: back to the carousel
+    }
     std::string name;
     std::string dbId;
     GuiImageData *icon = nullptr;
@@ -960,10 +1001,11 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
     GuiTitleBrowser *grid = gridOnTv ? currentTvFrame : currentDrcFrame;
     menuFolder            = grid != nullptr ? grid->getCurrentFolder() : 0;
     std::string theme     = Lang::tr(Theme::isDark() ? "Light theme" : "Dark theme");
+    std::string tvView    = Lang::tr(carouselEnabled ? "Game info on the TV" : "Carousel on the TV");
     if (menuFolder != 0) {
-        openListMenu("launchiine", {Lang::tr("Folder settings"), Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), theme});
+        openListMenu("launchiine", {Lang::tr("Folder settings"), Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, theme});
     } else {
-        openListMenu("launchiine", {Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), theme});
+        openListMenu("launchiine", {Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, theme});
     }
 }
 
@@ -1245,6 +1287,11 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
             } else if (index == 1) {
                 openOriginalMenu();
             } else if (index == 2) {
+                carouselEnabled   = !carouselEnabled;
+                carouselInfoShown = false;
+                DEBUG_FUNCTION_LINE("TV: %s", carouselEnabled ? "carousel" : "game info");
+                saveScreenSettings();
+            } else if (index == 3) {
                 switchTheme();
             }
             break;

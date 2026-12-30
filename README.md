@@ -49,6 +49,8 @@ The original was published as an unfinished work in progress; this fork picks it
   A description longer than the screen turns its pages by itself, or with ZR (page number at the bottom).
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
+- **Carousel on the TV** (ZL menu → *Carousel on the TV*): the covers in a row in 3D, the selected one big in the middle, with its name below.
+  ZR shows the description of the selected title, moving the selection goes back to the carousel.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
 - **Your own covers:** a picture in `custom/covers/` gives any title a cover, homebrew too – see [Your own covers](#your-own-covers).
 - **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
@@ -89,7 +91,7 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | L / R | - / + | Previous / next page |
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
-| ZR | – | Next page of a long game description (the pages also turn by themselves) |
+| ZR | – | Next page of a long game description (the pages also turn by themselves); with the carousel: show the description |
 | ZL | B (on the main grid) | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
 | HOME | HOME | Wii U HOME Menu (from the system, e.g. to pair controllers) |
 

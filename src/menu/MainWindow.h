@@ -268,7 +268,17 @@ private:
     //! TV: cover and description of the selected game (X puts the icon grid on the TV instead)
     class TvInfoFrame *tvInfo = nullptr;
     bool tvInfoEnabled        = true;
-    bool gameDbStarted        = false;
+    //! the TV shows the carousel instead of the game info (ZL menu); ZR shows the info of the
+    //! selected title until the selection moves
+    class TvCarouselFrame *tvCarousel = nullptr;
+    bool carouselEnabled              = false;
+    bool carouselInfoShown            = false;
+    uint64_t carouselSelected         = 0;
+    uint32_t carouselOrderVersion     = 0xFFFFFFFF;
+    bool carouselOnTv() const {
+        return carouselEnabled && !gridOnTv && tvInfoEnabled;
+    }
+    bool gameDbStarted = false;
     std::map<uint64_t, std::string> gameDbKeys; // title -> GameTDB key (games only)
     int32_t loaderDoneFrames = 0;
     int64_t prefetchKey      = -1; // display order version and page of the last cover prefetch
