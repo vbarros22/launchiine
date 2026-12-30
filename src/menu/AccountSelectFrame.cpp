@@ -4,8 +4,32 @@
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include <algorithm>
+#include <coreinit/dynload.h>
+#include <sys/stat.h>
 
 namespace {
+    //! Which online network the console uses, for the label of the account ID. Inkay
+    //! (Pretendo) is an Aroma module that reports whether it patched the console; OpenPak
+    //! ships its own build of it next to the Pretendo one.
+    const char *networkIdLabel() {
+        struct stat st {};
+        if (stat("fs:/vol/external01/wiiu/environments/aroma/modules/Inkay-openpak.wms", &st) == 0) {
+            return "Online ID";
+        }
+        OSDynLoad_Module module = nullptr;
+        if (OSDynLoad_Acquire("inkay", &module) != OS_DYNLOAD_OK) {
+            return "Nintendo Network ID";
+        }
+        int32_t (*getStatus)() = nullptr;
+        int32_t status         = -1;
+        if (OSDynLoad_FindExport(module, {} /* function export */, "Inkay_GetStatus", reinterpret_cast<void **>(&getStatus)) == OS_DYNLOAD_OK && getStatus != nullptr) {
+            status = getStatus(); // 0 not ready, 1 Nintendo, 2 Pretendo
+        }
+        OSDynLoad_Release(module);
+        DEBUG_FUNCTION_LINE("Inkay status %d", status);
+        return status == 2 ? "Pretendo Network ID" : "Nintendo Network ID";
+    }
+
     //! layout units (1280 x 720, 0/0 in the middle, y up); the images are 1.5x for 1080p
     constexpr float HIDPI      = 1.0f / 1.5f;
     constexpr float TILE_SCALE = 0.5f; // tile.png is 384 px: a 192 tile with the corners
@@ -35,7 +59,7 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
       bubbleText(Lang::tr("Select this user"), 34, Theme::text()),
       nickLabel(Lang::tr("Nickname"), 30, Theme::textMuted()),
       nickText((char *) nullptr, 36, Theme::textStrong()),
-      idLabel(Lang::tr("Nintendo Network ID"), 30, Theme::textMuted()),
+      idLabel(Lang::tr(networkIdLabel()), 30, Theme::textMuted()),
       idText((char *) nullptr, 36, glm::vec4(1.0f, 0.55f, 0.0f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
@@ -128,7 +152,7 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
         append(entry.badgeImage);
     }
 
-    //! "Start with this user" above the selected tile
+    //! "Select this user" above the selected tile
     const char *bubbleNames[4] = {"bubbleLeft.png", "bubbleMid.png", "bubbleRight.png", "bubblePointerDown.png"};
     GuiImage **bubbleImages[4] = {&bubbleLeft, &bubbleMid, &bubbleRight, &bubblePointer};
     for (int32_t i = 0; i < 4; i++) {
