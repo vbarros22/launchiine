@@ -24,7 +24,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - The Wii U Menu's own music and sounds are not included (no Nintendo files) – you can add your own.
 - Starting a Wii U game shows the system's loading screen before the game's intro.
 - No Wara Wara Plaza.
-- Some games have no cover or description on GameTDB; injects are found by their name, so a name far from the GameTDB title is not found.
+- Some games have no description on GameTDB (a missing cover can be added as your own cover); injects are found by their name, so a name far from the GameTDB title is not found.
 
 Tested on a Wii U with the latest system update and the latest Aroma (November 2026), also together with Pretendo Network / Inkay.
 

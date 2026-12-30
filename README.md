@@ -157,8 +157,9 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 ### Known limitations
 Things launchiine itself doesn't do (yet):
 - No Wara Wara Plaza; the TV shows the selected game's info instead.
-- Some games have no cover or description on GameTDB, especially eShop titles. Wii / GameCube injects
-  are looked up by their name, so a name far from the GameTDB title is not found.
+- Some games have no description on GameTDB, especially eShop titles (a missing cover can be added as
+  [your own cover](#your-own-covers)). Wii / GameCube injects are looked up by their name, so a name far from
+  the GameTDB title is not found.
 - Starting a Wii U game shows the system's loading screen before the game's intro.
 
 ### Roadmap
