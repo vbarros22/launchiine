@@ -117,7 +117,7 @@ Put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/custom/` a
 Put a `.png` or `.jpg` in `sd:/wiiu/launchiine/custom/covers/` named after the title ID (for example `0005000F92533096.png`)
 to give any title a cover: homebrew, system apps, injects or a game whose GameTDB cover you don't like. For a game, its GameTDB ID works too (`ASVE52.jpg`).
 Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
-A portrait image about 480 × 680 pixels looks best.
+It is shown as big as a GameTDB cover: any other shape is cut to the shape of a Wii U case (keeping the middle), so a portrait image about 480 × 680 pixels looks best.
 
 ### Your own online badge
 The small badge on a Mii with a linked online account is launchiine's own design. To use another picture, put a square `.png` or `.jpg`

@@ -70,7 +70,9 @@ namespace {
     constexpr int COVER_MAX_W = 480;
     //! frontOnly: a full box (back, spine, front side by side) is cut to its front, the right
     //! part (GameCube case: 136 mm front, 14 mm spine)
-    std::shared_ptr<GameDb::Cover> jpegToCover(const std::string &jpeg, bool frontOnly = false) {
+    //! boxShape: your own covers are cut (centered) to the shape of a Wii U case, 135 x 190 mm,
+    //! so they fill the same space as the GameTDB covers whatever their shape
+    std::shared_ptr<GameDb::Cover> jpegToCover(const std::string &jpeg, bool frontOnly = false, bool boxShape = false) {
         bool png       = jpeg.size() > 4 && (uint8_t) jpeg[0] == 0x89 && jpeg[1] == 'P';
         gdImagePtr src = png ? gdImageCreateFromPngPtr((int) jpeg.size(), (void *) jpeg.data()) : gdImageCreateFromJpegPtr((int) jpeg.size(), (void *) jpeg.data());
         if (src == nullptr) {
@@ -88,6 +90,27 @@ namespace {
             gdImageDestroy(src);
             src = part;
             w   = frontW;
+        }
+        if (boxShape) {
+            constexpr float BOX = 135.0f / 190.0f;
+            int cw = w, ch = h;
+            if ((float) w / h > BOX) {
+                cw = (int) (h * BOX);
+            } else {
+                ch = (int) (w / BOX);
+            }
+            if (cw != w || ch != h) {
+                gdImagePtr part = gdImageCreateTrueColor(cw, ch);
+                if (part == nullptr) {
+                    gdImageDestroy(src);
+                    return nullptr;
+                }
+                gdImageCopy(part, src, 0, 0, (w - cw) / 2, (h - ch) / 2, cw, ch);
+                gdImageDestroy(src);
+                src = part;
+                w   = cw;
+                h   = ch;
+            }
         }
         gdImagePtr img = src;
         if (w > COVER_MAX_W) {
@@ -1031,7 +1054,7 @@ namespace {
                 uint8_t *data = nullptr;
                 uint32_t size = 0;
                 if (FSUtils::LoadFileToMem(customPath.c_str(), &data, &size) >= 0 && data != nullptr) {
-                    cover = jpegToCover(std::string((const char *) data, size));
+                    cover = jpegToCover(std::string((const char *) data, size), false, true);
                     free(data);
                 }
                 DEBUG_FUNCTION_LINE("Your cover for %s (%s): %s in %lld ms", id.c_str(), customPath.c_str(), cover != nullptr ? "ok" : "could not be read",
