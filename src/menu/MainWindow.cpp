@@ -1094,9 +1094,14 @@ void MainWindow::OnFolderMenuRequested(GuiTitleBrowser *element, uint64_t titleI
         menuDestinations.push_back(0);
         labels.emplace_back(Lang::tr("Main grid"));
     }
-    if (natural != 0 && current != natural) {
-        menuDestinations.push_back(natural);
-        labels.push_back(Lang::trf("%s folder", Folders::folderName(natural)));
+    //! the fixed folders take any title (a forwarder like The Homebrew Channel into Homebrew),
+    //! the title's own one first
+    for (uint64_t fixed : {natural, Folders::FOLDER_HOMEBREW, Folders::FOLDER_SYSTEM}) {
+        if (fixed == 0 || fixed == current || std::find(menuDestinations.begin(), menuDestinations.end(), fixed) != menuDestinations.end()) {
+            continue;
+        }
+        menuDestinations.push_back(fixed);
+        labels.push_back(Lang::trf("%s folder", Folders::folderName(fixed)));
     }
     for (auto &folder : Folders::userFolders()) {
         if (folder.id != current) {

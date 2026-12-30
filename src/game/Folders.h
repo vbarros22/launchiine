@@ -9,7 +9,7 @@
  *  - fixed ones: "System" (System Settings, eShop, ...) and "Homebrew" (sd:/wiiu/apps),
  *    which titles belong to by their type ("natural" folder)
  *  - folders the user creates
- * Every title can be moved: to the main grid, back to its natural folder or into a user
+ * Every title can be moved: to the main grid, into either fixed folder or into a user
  * folder. Everything is stored in sd:/wiiu/launchiine/folders.txt.
  * Render thread only.
  */
