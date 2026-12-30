@@ -32,7 +32,7 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
       allowCancel(allowCancel),
       divider(2, 108, dividerColor()),
       hintText(Lang::tr(allowCancel ? "A Select    B Cancel" : "A Select"), 30, Theme::textStrong()),
-      bubbleText(Lang::tr("Start with this user"), 34, Theme::text()),
+      bubbleText(Lang::tr("Select this user"), 34, Theme::text()),
       nickLabel(Lang::tr("Nickname"), 30, Theme::textMuted()),
       nickText((char *) nullptr, 36, Theme::textStrong()),
       idLabel(Lang::tr("Nintendo Network ID"), 30, Theme::textMuted()),

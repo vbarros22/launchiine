@@ -24,7 +24,7 @@ namespace {
         {"Folder settings",            {"Réglages du dossier", "Ordnereinstellungen", "Impostazioni cartella", "Ajustes de la carpeta", "Configurações da pasta"}},
         {"System Settings",            {"Paramètres de la console", "Systemeinstellungen", "Impostazioni della console", "Configuración de la consola", "Configurações do Console"}},
         {"Original Wii U Menu",        {"Menu Wii U d'origine", "Originales Wii U-Menü", "Menu Wii U originale", "Menú de Wii U original", "Wii U Menu original"}},
-        {"Start with this user",       {"Commencer avec cet utilisateur", "Mit diesem Benutzer starten", "Inizia con questo utente", "Empezar con este usuario", "Iniciar com este usuário"}},
+        {"Select this user", {"Sélectionner cet utilisateur", "Diesen Benutzer auswählen", "Seleziona questo utente", "Seleccionar este usuario", "Selecionar este usuário"}},
         {"Nickname",                   {"Surnom", "Spitzname", "Soprannome", "Apodo", "Apelido"}},
         {"Nintendo Network ID",        {"Identifiant Nintendo Network", "Nintendo Network ID", "ID Nintendo Network", "ID de Nintendo Network", "Identificação do Nintendo Network"}},
         {"Dark theme",                 {"Thème sombre", "Dunkles Design", "Tema scuro", "Tema oscuro", "Tema escuro"}},
