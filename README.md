@@ -119,6 +119,9 @@ Put a `font.ttf` (or `font.otf` / `font.ttc`) in `sd:/wiiu/launchiine/custom/` a
 ### Your own covers
 Put a `.png` or `.jpg` in `sd:/wiiu/launchiine/custom/covers/` named after the title ID (for example `0005000F92533096.png`)
 to give any title a cover: homebrew, system apps, injects or a game whose GameTDB cover you don't like. For a game, its GameTDB ID works too (`ASVE52.jpg`).
+The name of the title works too, exactly as the bubble shows it (`RetroArch.png`, `The Homebrew Channel.jpg`); upper or lower case
+doesn't matter, and characters a file name can't hold (`: / \ ? * " < > |`) are written as `_` (`Batman_ Arkham Origins.png`).
+The title ID comes first, then the GameTDB ID, then the name; titles with the same name all get that cover.
 Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
 It is shown as big as a GameTDB cover: any other shape is cut to the shape of a Wii U case (keeping the middle), so a portrait image about 480 × 680 pixels looks best.
 

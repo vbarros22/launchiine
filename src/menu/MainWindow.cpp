@@ -277,6 +277,29 @@ void MainWindow::updateEffects() {
     }
 }
 
+//! a title's name as a cover file name: like the bubble shows it (line breaks and repeated
+//! spaces as one space), characters a file name can't hold as "_", no dots or spaces at the
+//! end (Windows drops them), upper case like the keys of customCoverFiles()
+static std::string coverFileKey(const std::string &name) {
+    std::string out;
+    for (char c : name) {
+        if (c == '\n' || c == '\r' || c == '\t') {
+            c = ' ';
+        }
+        if (c == ' ' && (out.empty() || out.back() == ' ')) {
+            continue;
+        }
+        if (strchr(":/\\?*\"<>|", c) != nullptr) {
+            c = '_';
+        }
+        out += (char) toupper((unsigned char) c);
+    }
+    while (!out.empty() && (out.back() == ' ' || out.back() == '.')) {
+        out.pop_back();
+    }
+    return out;
+}
+
 //! the image files in custom/covers/ by their upper-case name without extension
 std::map<std::string, std::string> MainWindow::customCoverFiles() {
     std::map<std::string, std::string> files;
@@ -336,6 +359,7 @@ void MainWindow::process() {
             std::map<std::string, std::string> customFiles = customCoverFiles(); // upper-case name -> path
             std::map<std::string, std::string> customCovers;                     // GameDb key -> path
             std::map<uint64_t, std::string> customByTitle;
+            std::map<uint64_t, std::string> customByName;
             char hex[17];
             gameList.lock();
             for (auto *info : gameList.getFullGameList()) {
@@ -343,6 +367,16 @@ void MainWindow::process() {
                 auto file = customFiles.find(hex);
                 if (file != customFiles.end()) {
                     customByTitle[info->titleId] = file->second;
+                } else {
+                    //! by name: the full name the bubble shows, or the short one. Comes after
+                    //! the title ID and, for games, after the GameTDB ID
+                    for (const std::string *n : {&info->longName, &info->name}) {
+                        std::string byName = coverFileKey(*n);
+                        if (!byName.empty() && (file = customFiles.find(byName)) != customFiles.end()) {
+                            customByName[info->titleId] = file->second;
+                            break;
+                        }
+                    }
                 }
                 uint32_t type = (uint32_t) (info->titleId >> 32);
                 if (type != 0x00050000 && type != 0x00050002) {
@@ -377,6 +411,8 @@ void MainWindow::process() {
                     customCovers[c.second] = byTitle->second;
                 } else if (byTdbId != customFiles.end()) {
                     customCovers[c.second] = byTdbId->second;
+                } else if (customByName.count(c.first) != 0) {
+                    customCovers[c.second] = customByName[c.first];
                 }
             }
             GameDb::setCustomCovers(customCovers);
