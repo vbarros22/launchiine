@@ -65,11 +65,11 @@ def convert(src, dst, darkest, span):
 
 def dark_background():
     """Its own design, not the light one turned around (its bright spots became dark holes):
-    a calm vertical gradient with a faint glow at the top, 1280x720 with an ordered dither so
+    a calm vertical gradient with a faint glow at the top, 1920x1080 (the TV picture, so the dither is not stretched) with an ordered dither so
     the few grey levels of a dark gradient show no bands."""
     import numpy as np
 
-    width, height = 1280, 720
+    width, height = 1920, 1080
     y, x = np.mgrid[0:height, 0:width].astype(np.float32)
     t = y / (height - 1)
     top = np.array([44, 46, 50], np.float32)
