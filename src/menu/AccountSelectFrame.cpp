@@ -4,32 +4,8 @@
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include <algorithm>
-#include <coreinit/dynload.h>
-#include <sys/stat.h>
 
 namespace {
-    //! Which online network the console uses, for the label of the account ID. Inkay
-    //! (Pretendo) is an Aroma module that reports whether it patched the console; OpenPak
-    //! ships its own build of it next to the Pretendo one.
-    const char *networkIdLabel() {
-        struct stat st {};
-        if (stat("fs:/vol/external01/wiiu/environments/aroma/modules/Inkay-openpak.wms", &st) == 0) {
-            return "Online ID";
-        }
-        OSDynLoad_Module module = nullptr;
-        if (OSDynLoad_Acquire("inkay", &module) != OS_DYNLOAD_OK) {
-            return "Nintendo Network ID";
-        }
-        int32_t (*getStatus)() = nullptr;
-        int32_t status         = -1;
-        if (OSDynLoad_FindExport(module, {} /* function export */, "Inkay_GetStatus", reinterpret_cast<void **>(&getStatus)) == OS_DYNLOAD_OK && getStatus != nullptr) {
-            status = getStatus(); // 0 not ready, 1 Nintendo, 2 Pretendo
-        }
-        OSDynLoad_Release(module);
-        DEBUG_FUNCTION_LINE("Inkay status %d", status);
-        return status == 2 ? "Pretendo Network ID" : "Nintendo Network ID";
-    }
-
     //! layout units (1280 x 720, 0/0 in the middle, y up); the images are 1.5x for 1080p
     constexpr float HIDPI      = 1.0f / 1.5f;
     constexpr float TILE_SCALE = 0.5f; // tile.png is 384 px: a 192 tile with the corners
@@ -54,12 +30,13 @@ namespace {
 AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<Accounts::Account> &accounts, uint8_t currentSlot, bool allowCancel)
     : GuiFrame(w, h),
       allowCancel(allowCancel),
+      particles(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f),
       divider(2, 108, dividerColor()),
       hintText(Lang::tr(allowCancel ? "A Select    B Cancel" : "A Select"), 30, Theme::textStrong()),
       bubbleText(Lang::tr("Select this user"), 34, Theme::text()),
       nickLabel(Lang::tr("Nickname"), 30, Theme::textMuted()),
       nickText((char *) nullptr, 36, Theme::textStrong()),
-      idLabel(Lang::tr(networkIdLabel()), 30, Theme::textMuted()),
+      idLabel(Lang::tr(Accounts::networkIdLabel()), 30, Theme::textMuted()),
       idText((char *) nullptr, 36, glm::vec4(1.0f, 0.55f, 0.0f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
@@ -77,6 +54,9 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
     background->setScaleX((float) w / background->getWidth());
     background->setScaleY((float) h / background->getHeight());
     append(background);
+    //! the same bubbles as the icon grid, they also hide the steps of the dark gradient
+    particles.setColorIntensity(Theme::particles());
+    append(&particles);
 
     panelData = Resources::GetImageData("userPanel.png");
     panel     = hidpiImage(panelData);
@@ -96,7 +76,9 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
     tileData    = Resources::GetImageData("tile.png");
     tileSelData = Resources::GetImageData("tileSelected.png");
     cornersData = Resources::GetImageData("userSelect.png");
-    badgeData   = Resources::GetImageData("onlineBadge.png");
+    //! your own badge picture for the network (custom/badges/...), else the built-in one
+    customBadge = Accounts::customBadge() != nullptr;
+    badgeData   = customBadge ? Accounts::customBadge() : Resources::GetImageData("onlineBadge.png");
 
     int32_t count = (int32_t) accounts.size();
     int32_t rows  = (count + COLUMNS - 1) / COLUMNS;
@@ -147,7 +129,9 @@ AccountSelectFrame::AccountSelectFrame(int32_t w, int32_t h, const std::vector<A
             continue;
         }
         entry.badgeImage = new GuiImage(badgeData);
-        entry.badgeImage->setScale(0.85f);
+        //! the built-in badge is 51 px (1.5x): 43 px here, your own picture fits the same box
+        float badgeSize = std::max(entry.badgeImage->getWidth(), entry.badgeImage->getHeight());
+        entry.badgeImage->setScale(customBadge ? 43.0f / std::max(1.0f, badgeSize) : 0.85f);
         entry.badgeImage->setPosition(entry.x + 58.0f, entry.y + 58.0f);
         append(entry.badgeImage);
     }
@@ -217,6 +201,9 @@ AccountSelectFrame::~AccountSelectFrame() {
             remove(image);
             delete image;
         }
+    }
+    if (customBadge) {
+        badgeData = nullptr; // kept by Accounts
     }
     for (GuiImageData *data : {backgroundData, tileData, tileSelData, cornersData, badgeData, panelData, tabData, bubbleData[0], bubbleData[1], bubbleData[2], bubbleData[3]}) {
         if (data) {

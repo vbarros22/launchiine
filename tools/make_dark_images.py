@@ -8,7 +8,7 @@ Images that already look right on a dark background (arrows, pointers, colored b
 the dark dialog header) have no dark version; the menu then uses the light one.
 
 Run it again after changing one of the light images:  python3 tools/make_dark_images.py
-Needs Pillow (pip install pillow).
+Needs Pillow and numpy (pip install pillow numpy).
 """
 import colorsys
 import os
@@ -20,7 +20,6 @@ IMAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", 
 
 #! name -> (darkest, range): a grey value v becomes darkest + (255 - v) * range
 DARK = {
-    "background.png": (16, 0.85),
     "tile.png": (30, 0.80),
     "iconEmpty.png": (30, 0.80),
     "noGameIcon.png": (30, 0.80),
@@ -40,6 +39,8 @@ DARK = {
     "userFrame.png": (34, 0.80),
     "userPanel.png": (34, 0.80),
     "userTab.png": (34, 0.80),
+    "leftArrow.png": (48, 0.80),
+    "rightArrow.png": (48, 0.80),
     "buttonBadge.png": (34, 0.80),
     "settingsButton.png": (34, 0.80),
 }
@@ -62,7 +63,26 @@ def convert(src, dst, darkest, span):
     image.save(dst, optimize=True)
 
 
+def dark_background():
+    """The light background turned around like the others, but at 1280x720 and with an
+    ordered dither: the dark gradient only spans ~14 grey levels, stretched from 640x360
+    its steps showed as bands."""
+    import numpy as np
+
+    width, height = 1280, 720
+    light = Image.open(os.path.join(IMAGES, "background.png")).convert("RGB").resize((width, height), Image.BICUBIC)
+    px = np.asarray(light, dtype=np.float32)
+    lum = px[..., 0] * 0.299 + px[..., 1] * 0.587 + px[..., 2] * 0.114
+    grey = 16 + (255 - lum) * 0.85
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 0.5
+    grey = np.floor(grey + 0.5 + np.tile(bayer, (height // 4 + 1, width // 4 + 1))[:height, :width])
+    out = np.clip(grey, 0, 255).astype(np.uint8)
+    Image.fromarray(np.stack([out] * 3, -1), "RGB").save(os.path.join(IMAGES, "dark_background.png"), optimize=True)
+    print("dark_background.png")
+
+
 def main():
+    dark_background()
     for name, (darkest, span) in DARK.items():
         src = os.path.join(IMAGES, name)
         if not os.path.exists(src):

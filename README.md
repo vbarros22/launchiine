@@ -119,6 +119,12 @@ to give any title a cover: homebrew, system apps, injects or a game whose GameTD
 Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
 A portrait image about 480 × 680 pixels looks best.
 
+### Your own online badge
+The small badge on a Mii with a linked online account is launchiine's own design. To use another picture, put a square `.png`
+in `sd:/wiiu/launchiine/custom/badges/`: `nintendo.png` is used when the console connects to Nintendo Network,
+`pretendo.png` when Inkay connects it to Pretendo Network and `online.png` with OpenPak. The ID label in the user picker
+follows the network too (*Pretendo Network ID* with Pretendo). Network logos are not included: they belong to their owners.
+
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of older versions are moved there automatically.
 
@@ -140,6 +146,7 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 - `music.ogg` / `music.mp3` / `music.wav` – your own background music
 - `sounds/` – your own menu sounds
 - `covers/` – your own covers
+- `badges/` – your own online badge (`nintendo.png`, `pretendo.png`, `online.png`)
 - `wiiutdb.zip` – the GameTDB database copied by hand, if the console cannot download it
 
 `restore-men.txt` only exists in `sd:/wiiu/launchiine/` while the original Wii U Menu is in use (until the console restarts).

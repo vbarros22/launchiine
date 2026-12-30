@@ -5,12 +5,15 @@
 #include "utils/TgaUtils.h"
 #include "utils/logger.h"
 #include <coreinit/cache.h>
+#include <coreinit/dynload.h>
 #include <coreinit/time.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <gui/GuiImageData.h>
 #include <malloc.h>
 #include <nn/act.h>
+#include <sys/stat.h>
 #include <sysapp/launch.h>
 
 namespace {
@@ -169,4 +172,73 @@ bool Accounts::switchTo(uint8_t slot) {
     //! restart the menu so everything (save data, friends, ...) uses the new account
     SYSLaunchMenu();
     return true;
+}
+
+Accounts::Network Accounts::network() {
+    static int32_t cached = -1;
+    if (cached >= 0) {
+        return (Network) cached;
+    }
+    Network result = Network::Nintendo;
+    struct stat st {};
+    if (stat("fs:/vol/external01/wiiu/environments/aroma/modules/Inkay-openpak.wms", &st) == 0) {
+        result = Network::Other;
+    } else {
+        OSDynLoad_Module module = nullptr;
+        if (OSDynLoad_Acquire("inkay", &module) == OS_DYNLOAD_OK) {
+            int32_t (*getStatus)() = nullptr;
+            int32_t status         = -1;
+            if (OSDynLoad_FindExport(module, {} /* function export */, "Inkay_GetStatus", reinterpret_cast<void **>(&getStatus)) == OS_DYNLOAD_OK && getStatus != nullptr) {
+                status = getStatus(); // 0 not ready, 1 Nintendo, 2 Pretendo
+            }
+            OSDynLoad_Release(module);
+            DEBUG_FUNCTION_LINE("Inkay status %d", status);
+            if (status == 2) {
+                result = Network::Pretendo;
+            }
+        }
+    }
+    //! Inkay can still be getting ready right after the boot: only keep a definite answer
+    if (result != Network::Nintendo) {
+        cached = (int32_t) result;
+    }
+    return result;
+}
+
+const char *Accounts::networkIdLabel() {
+    switch (network()) {
+        case Network::Pretendo:
+            return "Pretendo Network ID";
+        case Network::Other:
+            return "Online ID";
+        default:
+            return "Nintendo Network ID";
+    }
+}
+
+GuiImageData *Accounts::customBadge() {
+    static GuiImageData *badges[3] = {};
+    static bool tried[3]           = {};
+    auto index                     = (int32_t) network();
+    if (tried[index]) {
+        return badges[index];
+    }
+    tried[index]         = true;
+    const char *names[3] = {"nintendo", "pretendo", "online"};
+    std::string path     = std::string(LAUNCHIINE_CUSTOM "/badges/") + names[index] + ".png";
+    uint8_t *buffer      = nullptr;
+    uint32_t size        = 0;
+    if (FSUtils::LoadFileToMem(path.c_str(), &buffer, &size) <= 0 || buffer == nullptr) {
+        return nullptr;
+    }
+    auto *data = new GuiImageData(buffer, size, GX2_TEX_CLAMP_MODE_CLAMP);
+    free(buffer);
+    if (data->getTexture() == nullptr) {
+        DEBUG_FUNCTION_LINE("Your badge %s could not be read (png only)", path.c_str());
+        delete data;
+        return nullptr;
+    }
+    DEBUG_FUNCTION_LINE("Your badge: %s (%dx%d)", path.c_str(), data->getWidth(), data->getHeight());
+    badges[index] = data;
+    return data;
 }

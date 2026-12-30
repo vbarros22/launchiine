@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+class GuiImageData;
+
 /**
  * Wii U user accounts (nn::act). Render thread only.
  */
@@ -35,4 +37,19 @@ namespace Accounts {
 
     //! load another account and restart the menu with it; false if loading failed
     bool switchTo(uint8_t slot);
+
+    //! the online network the console connects to: Inkay (Pretendo's Aroma module) tells
+    //! whether it patched the console, OpenPak ships its own build of Inkay
+    enum class Network { Nintendo,
+                         Pretendo,
+                         Other };
+    Network network();
+
+    //! label for the account ID ("Nintendo Network ID", ...), not translated yet
+    const char *networkIdLabel();
+
+    //! Your own picture for the online badge of this network from the SD card
+    //! (custom/badges/nintendo.png, pretendo.png or online.png), loaded once and kept;
+    //! nullptr: use the built-in badge. Never free it.
+    GuiImageData *customBadge();
 } // namespace Accounts

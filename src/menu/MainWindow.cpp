@@ -116,9 +116,12 @@ void MainWindow::setupUserButton() {
 
     //! like the Wii U Menu's badge for a linked online account (own design, not a network logo)
     if (account->isNetwork) {
-        onlineBadgeData  = Resources::GetImageData("onlineBadge.png");
-        onlineBadgeImage = new GuiImage(onlineBadgeData);
-        onlineBadgeImage->setScale(1.0f / 1.5f);
+        //! your own badge picture for the network (custom/badges/...) in the same 34 px box
+        GuiImageData *custom = Accounts::customBadge();
+        onlineBadgeData      = custom ? custom : Resources::GetImageData("onlineBadge.png");
+        onlineBadgeImage     = new GuiImage(onlineBadgeData);
+        float badgeSize      = std::max(onlineBadgeImage->getWidth(), onlineBadgeImage->getHeight());
+        onlineBadgeImage->setScale(custom ? 34.0f / std::max(1.0f, badgeSize) : 1.0f / 1.5f);
         onlineBadgeImage->setAlignment(ALIGN_LEFT | ALIGN_TOP);
         onlineBadgeImage->setPosition(userButton->getOffsetX() + userButton->getWidth() - 30.0f, userButton->getOffsetY() + 6.0f);
         userFrame->append(onlineBadgeImage);

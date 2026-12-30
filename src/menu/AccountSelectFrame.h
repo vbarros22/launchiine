@@ -5,6 +5,7 @@
 #include <gui/GuiFrame.h>
 #include <gui/GuiImage.h>
 #include <gui/GuiImageData.h>
+#include <gui/GuiParticleImage.h>
 #include <gui/GuiText.h>
 #include <gui/GuiTrigger.h>
 #include <gui/sigslot.h>
@@ -70,6 +71,8 @@ private:
     GuiImage *corners    = nullptr;
     GuiImage *bubbleLeft = nullptr, *bubbleMid = nullptr, *bubbleRight = nullptr, *bubblePointer = nullptr;
     GuiImage *bigMii = nullptr;
+    bool customBadge = false;
+    GuiParticleImage particles;
     GuiImage divider;
 
     GuiText hintText;
