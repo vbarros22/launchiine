@@ -4,12 +4,15 @@
 #include "game/Lang.h"
 #include "utils/TgaUtils.h"
 #include "utils/logger.h"
+#include <algorithm>
+#include <cmath>
 #include <coreinit/cache.h>
 #include <coreinit/dynload.h>
 #include <coreinit/time.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <gd.h>
 #include <gui/GuiImageData.h>
 #include <malloc.h>
 #include <nn/act.h>
@@ -240,7 +243,45 @@ GuiImageData *Accounts::customBadge() {
         DEBUG_FUNCTION_LINE("No badge picture %s/badges/%s.png, using the built-in badge", LAUNCHIINE_CUSTOM, names[index]);
         return nullptr;
     }
-    auto *data = new GuiImageData(buffer, size, GX2_TEX_CLAMP_MODE_CLAMP);
+    //! rounded corners like the built-in badge: decode, fade the corners out (anti-aliased),
+    //! hand it over as a png
+    bool png       = size >= 4 && buffer[0] == 0x89 && buffer[1] == 'P';
+    gdImagePtr src = png ? gdImageCreateFromPngPtr((int) size, buffer) : gdImageCreateFromJpegPtr((int) size, buffer);
+    void *rounded  = nullptr;
+    int roundedLen = 0;
+    if (src != nullptr) {
+        int w = gdImageSX(src), h = gdImageSY(src);
+        gdImagePtr dst = gdImageCreateTrueColor(w, h);
+        if (dst != nullptr) {
+            gdImageAlphaBlending(dst, 0);
+            gdImageSaveAlpha(dst, 1);
+            float radius = std::min(w, h) * 0.22f;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int c       = gdImageGetTrueColorPixel(src, x, y);
+                    int alpha   = gdTrueColorGetAlpha(c); // 0 opaque .. 127 transparent
+                    float cover = 1.0f;
+                    float cx    = x + 0.5f < radius ? radius : (x + 0.5f > w - radius ? w - radius : x + 0.5f);
+                    float cy    = y + 0.5f < radius ? radius : (y + 0.5f > h - radius ? h - radius : y + 0.5f);
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    if (dx != 0.0f || dy != 0.0f) {
+                        float dist = std::sqrt(dx * dx + dy * dy);
+                        cover      = std::max(0.0f, std::min(1.0f, radius - dist + 0.5f));
+                    }
+                    int opaque = (int) ((127 - alpha) * cover + 0.5f);
+                    gdImageSetPixel(dst, x, y, gdTrueColorAlpha(gdTrueColorGetRed(c), gdTrueColorGetGreen(c), gdTrueColorGetBlue(c), 127 - opaque));
+                }
+            }
+            rounded = gdImagePngPtr(dst, &roundedLen);
+            gdImageDestroy(dst);
+        }
+        gdImageDestroy(src);
+    }
+    GuiImageData *data = rounded != nullptr ? new GuiImageData((const uint8_t *) rounded, roundedLen, GX2_TEX_CLAMP_MODE_CLAMP)
+                                            : new GuiImageData(buffer, size, GX2_TEX_CLAMP_MODE_CLAMP);
+    if (rounded != nullptr) {
+        gdFree(rounded);
+    }
     free(buffer);
     if (data->getTexture() == nullptr) {
         DEBUG_FUNCTION_LINE("Your badge %s could not be read", path.c_str());

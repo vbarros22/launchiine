@@ -120,10 +120,10 @@ Your cover is used instead of GameTDB's; restart the menu after adding one. The 
 A portrait image about 480 × 680 pixels looks best.
 
 ### Your own online badge
-The small badge on a Mii with a linked online account is launchiine's own design. To use another picture, put a square `.png`
+The small badge on a Mii with a linked online account is launchiine's own design. To use another picture, put a square `.png` or `.jpg`
 in `sd:/wiiu/launchiine/custom/badges/`: `nintendo.png` is used when the console connects to Nintendo Network,
 `pretendo.png` when Inkay connects it to Pretendo Network and `online.png` with OpenPak. The ID label in the user picker
-follows the network too (*Pretendo Network ID* with Pretendo). Network logos are not included: they belong to their owners.
+follows the network too (*Pretendo Network ID* with Pretendo). Its corners are rounded like the built-in badge. Network logos are not included: they belong to their owners.
 
 ### Files on the SD card
 Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of older versions are moved there automatically.
