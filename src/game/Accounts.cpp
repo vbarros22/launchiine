@@ -225,16 +225,25 @@ GuiImageData *Accounts::customBadge() {
     }
     tried[index]         = true;
     const char *names[3] = {"nintendo", "pretendo", "online"};
-    std::string path     = std::string(LAUNCHIINE_CUSTOM "/badges/") + names[index] + ".png";
-    uint8_t *buffer      = nullptr;
-    uint32_t size        = 0;
-    if (FSUtils::LoadFileToMem(path.c_str(), &buffer, &size) <= 0 || buffer == nullptr) {
+    std::string path;
+    uint8_t *buffer = nullptr;
+    uint32_t size   = 0;
+    //! png or jpg; Windows hides known extensions, so "pretendo.png.png" is accepted too
+    for (const char *ext : {".png", ".jpg", ".jpeg", ".png.png", ".jpg.png", ".png.jpg"}) {
+        path = std::string(LAUNCHIINE_CUSTOM "/badges/") + names[index] + ext;
+        if (FSUtils::LoadFileToMem(path.c_str(), &buffer, &size) > 0 && buffer != nullptr) {
+            break;
+        }
+        buffer = nullptr;
+    }
+    if (buffer == nullptr) {
+        DEBUG_FUNCTION_LINE("No badge picture %s/badges/%s.png, using the built-in badge", LAUNCHIINE_CUSTOM, names[index]);
         return nullptr;
     }
     auto *data = new GuiImageData(buffer, size, GX2_TEX_CLAMP_MODE_CLAMP);
     free(buffer);
     if (data->getTexture() == nullptr) {
-        DEBUG_FUNCTION_LINE("Your badge %s could not be read (png only)", path.c_str());
+        DEBUG_FUNCTION_LINE("Your badge %s could not be read", path.c_str());
         delete data;
         return nullptr;
     }

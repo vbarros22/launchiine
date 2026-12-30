@@ -146,7 +146,9 @@ void TvInfoFrame::setCover(RawImage *image) {
         delete image;
         return;
     }
-    coverImage  = image;
+    coverImage = image;
+    //! the cover replaces the icon (its tile showed behind a wide cover of your own)
+    showIcon(false);
     float scale = std::min(COVER_MAX_W / coverImage->getWidth(), COVER_MAX_H / coverImage->getHeight());
     coverImage->setScale(scale);
     coverImage->setPosition(COVER_X, 0);
@@ -418,7 +420,7 @@ void TvInfoFrame::draw(CVideo *pVideo) {
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
     //! the icon only stands in for a missing cover: never draw it over one (an empty icon
     //! tile was seen over a cover for a moment, after the grid moved to the TV)
-    if (iconImage != nullptr && coverImage != nullptr && iconImage->isVisible()) {
+    if (iconImage != nullptr && coverImage != nullptr) {
         iconShown = false;
         iconImage->setVisible(false);
     }

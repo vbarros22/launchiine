@@ -64,20 +64,25 @@ def convert(src, dst, darkest, span):
 
 
 def dark_background():
-    """The light background turned around like the others, but at 1280x720 and with an
-    ordered dither: the dark gradient only spans ~14 grey levels, stretched from 640x360
-    its steps showed as bands."""
+    """Its own design, not the light one turned around (its bright spots became dark holes):
+    a calm vertical gradient with a faint glow at the top, 1280x720 with an ordered dither so
+    the few grey levels of a dark gradient show no bands."""
     import numpy as np
 
     width, height = 1280, 720
-    light = Image.open(os.path.join(IMAGES, "background.png")).convert("RGB").resize((width, height), Image.BICUBIC)
-    px = np.asarray(light, dtype=np.float32)
-    lum = px[..., 0] * 0.299 + px[..., 1] * 0.587 + px[..., 2] * 0.114
-    grey = 16 + (255 - lum) * 0.85
+    y, x = np.mgrid[0:height, 0:width].astype(np.float32)
+    t = y / (height - 1)
+    top = np.array([44, 46, 50], np.float32)
+    bottom = np.array([22, 23, 25], np.float32)
+    base = top[None, None, :] * (1 - t[..., None]) + bottom[None, None, :] * t[..., None]
+    #! faint wide glow above the middle
+    d = np.sqrt(((x - width * 0.5) / (width * 0.55)) ** 2 + ((y - height * 0.1) / (height * 0.7)) ** 2)
+    glow = np.clip(1 - d, 0, 1) ** 2 * 10
+    img = base + glow[..., None]
     bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 0.5
-    grey = np.floor(grey + 0.5 + np.tile(bayer, (height // 4 + 1, width // 4 + 1))[:height, :width])
-    out = np.clip(grey, 0, 255).astype(np.uint8)
-    Image.fromarray(np.stack([out] * 3, -1), "RGB").save(os.path.join(IMAGES, "dark_background.png"), optimize=True)
+    dither = np.tile(bayer, (height // 4 + 1, width // 4 + 1))[:height, :width]
+    out = np.clip(np.floor(img + 0.5 + dither[..., None]), 0, 255).astype(np.uint8)
+    Image.fromarray(out, "RGB").save(os.path.join(IMAGES, "dark_background.png"), optimize=True)
     print("dark_background.png")
 
 
