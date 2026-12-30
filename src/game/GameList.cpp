@@ -10,6 +10,7 @@
 #include <map>
 #include <nn/acp/nn_acp_types.h>
 #include <nn/acp/title.h>
+#include <set>
 #include <string.h>
 #include <string>
 
@@ -168,7 +169,13 @@ namespace {
         return result;
     }
 
-    void saveNameCache(const std::map<uint64_t, CachedName> &names) {
+    //! merges into what is on the SD card: titles missing from this start (a USB drive that
+    //! wasn't ready) keep their entry
+    void saveNameCache(const std::map<uint64_t, CachedName> &fresh) {
+        std::map<uint64_t, CachedName> names = loadNameCache();
+        for (auto &entry : fresh) {
+            names[entry.first] = entry.second;
+        }
         std::string text;
         char id[20];
         for (auto &entry : names) {
@@ -223,7 +230,12 @@ namespace {
         return result;
     }
 
-    void saveIconCache(const std::map<uint64_t, std::vector<uint8_t>> &icons) {
+    //! merges into what is on the SD card, like the name cache
+    void saveIconCache(const std::map<uint64_t, std::vector<uint8_t>> &fresh) {
+        std::map<uint64_t, std::vector<uint8_t>> icons = loadIconCache();
+        for (auto &entry : fresh) {
+            icons[entry.first] = entry.second;
+        }
         std::vector<uint8_t> data;
         size_t total = 4;
         for (auto const &x : icons) {
@@ -397,31 +409,35 @@ void GameList::pollEvents() {
     }
 }
 
-int32_t GameList::readGameList() {
+std::vector<MCPTitleListType> GameList::readMenuTitles(int32_t &systemCount) {
+    systemCount = -1;
+    std::vector<MCPTitleListType> titles;
     MCPError mcp = MCP_Open();
     if (mcp < 0) {
         DEBUG_FUNCTION_LINE("MCP_Open failed");
-        return 0;
+        return titles;
     }
 
     MCPError titleCount = MCP_TitleCount(mcp);
     if (titleCount < 0) {
         MCP_Close(mcp);
-        return 0;
+        return titles;
     }
 
     //! MCP_TitleList instead of MCP_TitleListByAppType: the Aroma homebrew_on_menu plugin
     //! appends the homebrew titles to MCP_TitleList only. It writes them after the real
     //! titles without checking the buffer size, so leave plenty of room.
     constexpr uint32_t HOMEBREW_RESERVE = 1024;
-    std::vector<struct MCPTitleListType> titles(titleCount + HOMEBREW_RESERVE);
+    titles.resize(titleCount + HOMEBREW_RESERVE);
     uint32_t realTitleCount = 0;
     MCPError err            = MCP_TitleList(mcp, &realTitleCount, titles.data(), titles.size() * sizeof(decltype(titles)::value_type));
     MCP_Close(mcp);
     if (err < 0) {
         DEBUG_FUNCTION_LINE("MCP_TitleList failed: %08X", err);
-        return 0;
+        titles.clear();
+        return titles;
     }
+    systemCount = titleCount;
 
     static const std::vector<MCPAppType> menuAppTypes{
             MCP_APP_TYPE_GAME,
@@ -447,42 +463,47 @@ int32_t GameList::readGameList() {
         }
     }
     DEBUG_FUNCTION_LINE("MCP_TitleList: %u titles total, %u for the menu, %u homebrew", realTitleCount, (uint32_t) titles.size(), homebrewCount);
+    return titles;
+}
 
-
-    std::vector<gameInfo *> newList;
-    newList.reserve(titles.size());
-    for (auto &title_candidate : titles) {
-        // the same title can show up in more than one list, keep the first one
-        bool duplicate = false;
-        for (auto *existing : newList) {
-            if (existing->titleId == title_candidate.titleId) {
-                duplicate = true;
-                break;
-            }
-        }
-        if (duplicate) {
-            continue;
-        }
-
-        auto *newGameInfo      = new gameInfo;
-        newGameInfo->titleId   = title_candidate.titleId;
-        newGameInfo->appType   = title_candidate.appType;
-        newGameInfo->gamePath  = title_candidate.path;
-        newGameInfo->name      = "<unknown>";
-        newGameInfo->imageData = nullptr;
-        newGameInfo->mcpInfo   = title_candidate;
-        newList.push_back(newGameInfo);
-    }
-
-    //! names from the last run, so the menu and search have them right away
-    auto cache = loadNameCache();
-    for (auto *info : newList) {
+namespace {
+    gameInfo *newGameInfo(const MCPTitleListType &title, const std::map<uint64_t, CachedName> &cache) {
+        auto *info      = new gameInfo;
+        info->titleId   = title.titleId;
+        info->appType   = title.appType;
+        info->gamePath  = title.path;
+        info->name      = "<unknown>";
+        info->imageData = nullptr;
+        info->mcpInfo   = title;
+        //! names from the last run, so the menu and search have them right away
         auto it = cache.find(info->titleId);
         if (it != cache.end()) {
             info->name        = it->second.name;
             info->longName    = it->second.longName;
             info->productCode = it->second.productCode;
         }
+        return info;
+    }
+} // namespace
+
+int32_t GameList::readGameList() {
+    int32_t systemCount  = -1;
+    auto titles          = readMenuTitles(systemCount);
+    lastSystemTitleCount = systemCount;
+    if (titles.empty()) {
+        return 0;
+    }
+
+    auto cache = loadNameCache();
+    std::vector<gameInfo *> newList;
+    newList.reserve(titles.size());
+    std::set<uint64_t> seen;
+    for (auto &title_candidate : titles) {
+        // the same title can show up in more than one list, keep the first one
+        if (!seen.insert(title_candidate.titleId).second) {
+            continue;
+        }
+        newList.push_back(newGameInfo(title_candidate, cache));
     }
 
     lock();
@@ -499,7 +520,58 @@ int32_t GameList::readGameList() {
     return cnt;
 }
 
-void GameList::loadTitleDetails(uint64_t priorityTitleId) {
+std::vector<gameInfo *> GameList::addNewTitles() {
+    std::vector<gameInfo *> added;
+    int32_t systemCount = -1;
+    auto titles         = readMenuTitles(systemCount);
+    if (systemCount < 0) {
+        return added;
+    }
+    lastSystemTitleCount = systemCount;
+
+    std::set<uint64_t> known;
+    lock();
+    for (auto *info : fullGameList) {
+        known.insert(info->titleId);
+    }
+    unlock();
+
+    auto cache = loadNameCache();
+    for (auto &title : titles) {
+        if (known.insert(title.titleId).second) {
+            added.push_back(newGameInfo(title, cache));
+        }
+    }
+    if (added.empty()) {
+        return added;
+    }
+    lock();
+    //! appended only: the GUI keeps pointers to the existing gameInfo objects
+    fullGameList.insert(fullGameList.end(), added.begin(), added.end());
+    unlock();
+    DEBUG_FUNCTION_LINE("%d titles showed up after the start (USB drive late?), adding them", (int) added.size());
+    queueEvent(PendingEvent{PendingEvent::LIST_CHANGED});
+    return added;
+}
+
+void GameList::checkForNewTitles() {
+    MCPError mcp = MCP_Open();
+    if (mcp < 0) {
+        return;
+    }
+    MCPError count = MCP_TitleCount(mcp);
+    MCP_Close(mcp);
+    if (count < 0 || count == lastSystemTitleCount) {
+        return;
+    }
+    DEBUG_FUNCTION_LINE("System title count changed: %d -> %d", lastSystemTitleCount, count);
+    auto added = addNewTitles();
+    if (!added.empty()) {
+        loadTitleDetails(0, &added);
+    }
+}
+
+void GameList::loadTitleDetails(uint64_t priorityTitleId, const std::vector<gameInfo *> *only) {
     //! Take a snapshot so we don't hold the list lock while doing slow IO.
     //! The gameInfo pointers stay valid as long as the list is not cleared, which only
     //! happens in the destructor after this loader has stopped.
@@ -513,7 +585,7 @@ void GameList::loadTitleDetails(uint64_t priorityTitleId) {
     };
     std::vector<Job> jobs;
     lock();
-    for (auto *info : fullGameList) {
+    for (auto *info : only != nullptr ? *only : fullGameList) {
         jobs.push_back({info, info->titleId, metaDirectoryFor(info), info->name, info->longName, info->productCode});
     }
     unlock();
@@ -646,6 +718,19 @@ void GameList::loadTitleDetails(uint64_t priorityTitleId) {
         saveIconCache(freshIcons);
     }
 
+    if (only != nullptr) {
+        //! titles added after the start: their names and icons go into the caches, the
+        //! background checks below are for the titles of the start
+        if (!freshNames.empty()) {
+            saveNameCache(freshNames);
+        }
+        DEBUG_FUNCTION_LINE("Added titles loaded: %d", (int) jobs.size());
+        return;
+    }
+
+    //! a USB drive can still be listing its titles: add what showed up meanwhile
+    checkForNewTitles();
+
     //! Pass 2: in the background, check the cached names (updates, console language change)
     for (auto &job : jobs) {
         if (job.cachedName == "<unknown>") {
@@ -673,8 +758,9 @@ void GameList::loadTitleDetails(uint64_t priorityTitleId) {
     }
     DEBUG_FUNCTION_LINE("Names refreshed after %lld ms", OSTicksToMilliseconds(OSGetTime() - start));
 
-    //! also rewrite when titles were removed
-    if (cacheChanged || freshNames.size() != jobs.size()) {
+    //! titles missing from this start stay in the cache (saveNameCache merges): a USB drive
+    //! that wasn't ready must not cost the next start a full reload of its names
+    if (cacheChanged) {
         saveNameCache(freshNames);
     }
 
@@ -716,8 +802,23 @@ int32_t GameList::load(uint64_t priorityTitleId) {
         if (empty) {
             readGameList();
         }
-        res = size();
+        res              = size();
+        OSTime loadStart = OSGetTime();
         loadTitleDetails(priorityTitleId);
+
+        //! keep an eye on the title count for a while after the start: a USB drive that
+        //! wasn't ready lists its titles late (seen up to ~1/4 of the library missing)
+        constexpr int64_t WATCH_MS = 3 * 60 * 1000;
+        while (!stopAsyncLoading && OSTicksToMilliseconds(OSGetTime() - loadStart) < WATCH_MS) {
+            for (int i = 0; i < 20 && !stopAsyncLoading; i++) {
+                OSSleepTicks(OSMillisecondsToTicks(100));
+            }
+            if (!waitWhilePaused()) {
+                break;
+            }
+            checkForNewTitles();
+        }
+        res = size();
     }
     DEBUG_FUNCTION_LINE("Title loader finished (%d titles, stopped=%d)", res, (int) stopAsyncLoading);
     return res;

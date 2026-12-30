@@ -172,7 +172,19 @@ protected:
 
     int32_t readGameList();
 
-    void loadTitleDetails(uint64_t priorityTitleId);
+    //! the menu titles the system lists now (MCP_TitleList, filtered), and its title count
+    std::vector<MCPTitleListType> readMenuTitles(int32_t &systemCount);
+
+    //! The system can still be listing titles (a USB drive that isn't ready yet) when the
+    //! menu starts: add the titles that showed up since, keep the existing gameInfo objects
+    //! (the GUI points at them). Loader thread.
+    std::vector<gameInfo *> addNewTitles();
+    void checkForNewTitles();
+
+    //! only: just these titles (new ones), pass 1 only
+    void loadTitleDetails(uint64_t priorityTitleId, const std::vector<gameInfo *> *only = nullptr);
+
+    int32_t lastSystemTitleCount = -1;
 
     void queueEvent(PendingEvent &&event);
 
