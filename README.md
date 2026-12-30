@@ -18,6 +18,7 @@ The original was published as an unfinished work in progress; this fork picks it
 | ![Folder](docs/screenshots/folder.png)<br>Folder with its bar, back tab and wrench | ![Move to a folder](docs/screenshots/move-folder.png)<br>Any title can go to any folder |
 | ![Search](docs/screenshots/search.png)<br>Search results with the searched words | ![Wii Remote pointer](docs/screenshots/tv-grid-pointer.png)<br>Grid on the TV with the Wii Remote pointer |
 | ![ZL menu](docs/screenshots/menu.png)<br>ZL menu: System Settings, original Wii U Menu, theme | ![GameCube inject](docs/screenshots/inject-info.png)<br>Wii / GameCube injects get covers too |
+| ![Long description](docs/screenshots/long-description.png)<br>Long descriptions keep their layout and turn their pages | |
 
 ### What changed compared to the original
 **Tries to look like the Wii U Menu** (all graphics are new drawings, no Nintendo files are included)
