@@ -6,9 +6,9 @@ Extract `launchiine-v0.5.zip` to the root of the SD card (or copy `men.rpx` to `
 Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
 
 ## New in v0.5
+- **launchiine speaks the console language:** the menu's own texts (dialogs, folder menu, user picker, TV info) follow the language set on the console – English, French, German, Italian, Spanish or Portuguese. Game names and GameTDB descriptions follow it too.
 - **Tidy SD card:** everything in `sd:/wiiu/launchiine/` is sorted into `settings/`, `cache/` and `custom/`. Files of older versions are moved automatically on the first start; your own font, music and sounds now go into `custom/`.
 - **Your own covers:** a `.png` / `.jpg` named after the title ID in `custom/covers/` gives any title a cover, homebrew and system apps too.
-- **Menu texts in the console language:** French, German, Italian, Spanish and Portuguese.
 - **Long descriptions turn their pages:** a description that doesn't fit (big fonts like the console's own) is shown page by page, each page for as long as it takes to read it (ZR turns the page right away), then from the start again. The page number is shown below.
 - **Descriptions keep their layout:** paragraphs and list items ("Features:", "•") start on their own line instead of running together, and a short tagline in front of a long text is left out.
 - **RetroArch no longer freezes when changing core or game:** the console froze the second time RetroArch, started from launchiine, opened a new core or game (or went back to the menu). Every launchiine version had it. The Wii U Menu prepares the update of Health & Safety (the app homebrew runs in) before starting a homebrew; launchiine now does the same.
