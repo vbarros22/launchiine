@@ -879,7 +879,13 @@ namespace {
         }
         std::string text((const char *) buffer, size);
         free(buffer);
-        size_t pos = 0, kept = 0;
+        //! "v2": written since the other ids of a game are tried too; an older list is
+        //! forgotten, so the games in it are asked for again right away
+        if (text.compare(0, 3, "v2\n") != 0) {
+            DEBUG_FUNCTION_LINE("Covers not on GameTDB: old list, asking again");
+            return;
+        }
+        size_t pos = 3, kept = 0;
         while (pos < text.size()) {
             size_t end = text.find('\n', pos);
             if (end == std::string::npos) {
@@ -905,7 +911,7 @@ namespace {
     }
 
     void saveMissingCovers() {
-        std::string text;
+        std::string text = "v2\n";
         char line[64];
         for (auto &entry : coverNotOnServer) {
             snprintf(line, sizeof(line), " %lld\n", (long long) entry.second);
@@ -915,30 +921,9 @@ namespace {
         FSUtils::saveBufferToFile(MISSING_COVERS_FILE, (void *) text.data(), text.size());
     }
 
-    //! notOnServer: true when every address answered 404, so the cover does not exist (not a
-    //! network problem, a timeout or a broken image, which are tried again at the next start)
-    std::shared_ptr<GameDb::Cover> downloadCover(const std::string &fullId, const std::string &savePath, bool &notOnServer) {
-        notOnServer = false;
-        bool all404 = true;
-        //! "wii/G2RE08": a Wii / GameCube cover (PNG), otherwise a Wii U one (JPEG)
-        bool wii       = fullId.rfind("wii/", 0) == 0;
-        std::string id = wii ? fullId.substr(4) : fullId;
-        char region    = id.size() >= 4 ? id[3] : 'E';
-        std::vector<std::string> regions;
-        if (region == 'J') {
-            regions = {"JA", "US"};
-        } else if (region == 'P') {
-            regions = {"EN", "PT", "FR", "DE", "ES", "IT", "US"};
-        } else {
-            regions = {"US", "EN"};
-        }
-        //! GameCube games only have small fronts: try the full box in high quality before
-        bool gameCube                   = wii && !id.empty() && (id[0] == 'G' || id[0] == 'D');
-        std::vector<const char *> kinds = {"coverHQ", "coverM"};
-        if (gameCube) {
-            kinds.push_back("coverfullHQ");
-        }
-        kinds.push_back("cover");
+    //! one GameTDB id: every kind of cover in the given region folders. Fills status/all404.
+    std::shared_ptr<GameDb::Cover> downloadCoverOf(const std::string &id, bool wii, const std::vector<const char *> &kinds,
+                                                   const std::vector<std::string> &regions, const std::string &savePath, bool &all404) {
         for (const char *kind : kinds) {
             for (auto &r : regions) {
                 if (stopRequested) {
@@ -950,15 +935,82 @@ namespace {
                     auto cover = jpegToCover(data, strcmp(kind, "coverfullHQ") == 0);
                     if (cover == nullptr) {
                         DEBUG_FUNCTION_LINE("Could not decode the cover of %s", id.c_str());
+                        all404 = false;
                         return nullptr;
                     }
                     saveCover(savePath, *cover);
                     return cover;
                 }
                 if (networkFailed) {
+                    all404 = false;
                     return nullptr;
                 }
                 all404 &= status == 404;
+            }
+        }
+        return nullptr;
+    }
+
+    std::vector<std::string> regionFolders(char region) {
+        if (region == 'J') {
+            return {"JA", "US"};
+        }
+        if (region == 'P') {
+            return {"EN", "PT", "FR", "DE", "ES", "IT", "US"};
+        }
+        return {"US", "EN"};
+    }
+
+    //! notOnServer: true when every address answered 404, so the cover does not exist (not a
+    //! network problem, a timeout or a broken image, which are tried again at the next start).
+    //! otherIds: the same game under other GameTDB ids (eShop "AVEE" vs. our "AVEE01" from the
+    //! product code, the disc release), tried when the first one has no cover.
+    std::shared_ptr<GameDb::Cover> downloadCover(const std::string &fullId, const std::string &savePath, bool &notOnServer,
+                                                 const std::vector<std::string> &otherIds = {}) {
+        notOnServer = false;
+        bool all404 = true;
+        //! "wii/G2RE08": a Wii / GameCube cover (PNG), otherwise a Wii U one (JPEG)
+        bool wii       = fullId.rfind("wii/", 0) == 0;
+        std::string id = wii ? fullId.substr(4) : fullId;
+        char region    = id.size() >= 4 ? id[3] : 'E';
+        //! GameCube games only have small fronts: try the full box in high quality before
+        bool gameCube                   = wii && !id.empty() && (id[0] == 'G' || id[0] == 'D');
+        std::vector<const char *> kinds = {"coverHQ", "coverM"};
+        if (gameCube) {
+            kinds.push_back("coverfullHQ");
+        }
+        kinds.push_back("cover");
+        auto cover = downloadCoverOf(id, wii, kinds, regionFolders(region), savePath, all404);
+        if (cover != nullptr || !all404 || wii) {
+            notOnServer = cover == nullptr && all404 && !stopRequested;
+            return cover;
+        }
+        //! Wii U games: the same game under other ids, then in the other regions ("AVEE" has
+        //! no cover on GameTDB, "AVEP" has). Only the big covers, in the region's own folder.
+        std::vector<std::string> tried = {id};
+        std::vector<std::string> more  = otherIds;
+        if (id.size() >= 4) {
+            std::string code = id.substr(0, 3);
+            for (char r : std::string("EPJ")) {
+                if (r != region) {
+                    more.push_back(code + r);
+                }
+            }
+        }
+        for (auto &other : more) {
+            if (other.size() < 4 || std::find(tried.begin(), tried.end(), other) != tried.end()) {
+                continue;
+            }
+            tried.push_back(other);
+            char r                        = other[3];
+            std::vector<std::string> fold = {r == 'J' ? "JA" : (r == 'P' ? "EN" : "US")};
+            cover                         = downloadCoverOf(other, false, {"coverHQ", "coverM"}, fold, savePath, all404);
+            if (cover != nullptr) {
+                DEBUG_FUNCTION_LINE("No cover for %s on GameTDB, using the one of %s", id.c_str(), other.c_str());
+                return cover;
+            }
+            if (!all404) {
+                return nullptr;
             }
         }
         notOnServer = all404 && !stopRequested;
@@ -1076,7 +1128,12 @@ namespace {
                         tdbId = info->second.tdbId;
                     }
                 }
-                cover = downloadCover(tdbId, coverFile(id), notOnServer);
+                //! our id from the product code ("AVEE01") when GameTDB knows the game as "AVEE"
+                std::vector<std::string> otherIds;
+                if (tdbId != id && id.size() == 6) {
+                    otherIds.push_back(id);
+                }
+                cover = downloadCover(tdbId, coverFile(id), notOnServer, otherIds);
             }
             std::lock_guard<std::mutex> guard(lock);
             if (cover == nullptr) {
