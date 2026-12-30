@@ -52,6 +52,7 @@ The original was published as an unfinished work in progress; this fork picks it
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
 - **Your own covers:** a picture in `custom/covers/` gives any title a cover, homebrew too – see [Your own covers](#your-own-covers).
 - **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
+- **Your own theme:** your own background, tiles, arrows and colors from `custom/theme/` – see [Your own theme](#your-own-theme).
 - ZL opens a small menu: System Settings, the **original Wii U Menu** or the other theme.
   The original menu needs the included `launchiine_helper.wps` plugin (in `wiiu/environments/aroma/plugins/`):
   launchiine steps aside and the original menu stays (also after leaving a game or homebrew)
@@ -124,6 +125,40 @@ doesn't matter, and characters a file name can't hold (`: / \ ? * " < > |`) are 
 The title ID comes first, then the GameTDB ID, then the name; titles with the same name all get that cover.
 Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
 It is shown as big as a GameTDB cover: any other shape is cut to the shape of a Wii U case (keeping the middle), so a portrait image about 480 × 680 pixels looks best.
+
+### Your own theme
+Put images in `sd:/wiiu/launchiine/custom/theme/` to replace launchiine's own: a file with the name of a built-in image
+(`.png` or `.jpg`) is used instead of it, in both themes. `dark_<name>` is used only in the dark theme. Restart the menu after a change.
+The built-in images are in [data/images](data/images) – use them as templates and keep their size (the background is stretched
+to the screen, so any 16:9 picture works, 1920 × 1080 is best). The most useful ones:
+
+| File | What it is |
+|---|---|
+| `background.png` | background of every screen |
+| `tile.png`, `tileSelected.png` | the glass tile behind every icon, and the selected one |
+| `leftArrow.png`, `rightArrow.png` | page arrows |
+| `folderBar.png`, `folderBack.png` | bar at the bottom of a folder, and its back tab |
+| `dialogRow.png`, `dialogSelect.png` | rows of the dialogs, and the selected row |
+| `userPanel.png`, `userTab.png` | panel and button tab of the user picker |
+
+Colors go in `custom/theme/colors.txt` (both themes) or `dark_colors.txt` (dark theme only), one per line as `#RRGGBB`
+(or `#RRGGBBAA`):
+
+```
+text-strong = #FFFFFF
+text = #E0E0E0
+text-muted = #A0A0A0
+text-faint = #808080
+folder-name = #202020
+folder-name-glow = #FFFFFF
+bubbles = none
+user-picker-background = #101418
+```
+
+`text-strong` is used for names and titles, `text` for descriptions, `text-muted` for the second line of the TV view, `text-faint`
+for the smallest print; `bubbles` are the floating bubbles of the background (`none` hides them). An image or color
+that can't be read is left out, and the log says why. Themes made for the original Wii U Menu (Themiify, StyleMiiU)
+can't be used: they change the menu's own files, which launchiine doesn't use.
 
 ### Your own online badge
 The small badge on a Mii with a linked online account is launchiine's own design. To use another picture, put a square `.png` or `.jpg`

@@ -34,6 +34,9 @@ namespace Theme {
     //! the smallest print (GameTDB credit)
     glm::vec4 textFaint();
 
+    //! folder names over the folder icon (the same in both themes: the folder icon is light)
+    glm::vec4 labelText();
+
     //! glow behind folder names over the folder icon
     glm::vec4 labelGlow();
 

@@ -316,7 +316,7 @@ void GuiIconGrid::setupFolders() {
         if (label == nullptr) {
             //! dark text with a white halo, readable on the light squares
             //! (the same in the dark theme: the squares of the folder icon are light there too)
-            label = new GuiText((char *) nullptr, 24, glm::vec4(0.12f, 0.14f, 0.16f, 1.0f));
+            label = new GuiText((char *) nullptr, 24, Theme::labelText());
             label->setParent(this);
             label->setMaxWidth(118, GuiText::DOTTED);
             label->setBlurGlowColor(6.0f, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));

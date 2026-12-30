@@ -17,6 +17,14 @@ public:
 
     static bool HasFile(const char *filename);
 
+    //! your own theme: the images in custom/theme/ (png / jpg, named like the built-in ones,
+    //! "background.png" or "background.jpg"; "dark_<name>" only for the dark theme) are used
+    //! instead of the built-in ones. Called once at start, before any image is loaded.
+    static void LoadUserImages(const char *dir);
+
+    //! an image of your own theme with this name (any case)
+    static bool HasUserFile(const char *filename);
+
     static const uint8_t *GetFile(const char *filename);
 
     static uint32_t GetFileSize(const char *filename);
