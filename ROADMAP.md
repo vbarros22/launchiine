@@ -2,6 +2,12 @@
 
 Ideas and requests for the next versions. Not promises – just what's on the list.
 
+## Done in v0.5
+- **Your own covers** – any title, homebrew too, from `custom/covers/`.
+- **Your own online badge** and a user picker like the Wii U Menu's, with Pretendo detection.
+- **RetroArch freeze** when changing core or game – fixed.
+- **Late USB titles** (issue #4) – added while the menu runs.
+
 ## Done in v0.4
 - **Custom font** – `sd:/wiiu/launchiine/font.ttf` instead of the built-in one.
 - **Dark theme** – chosen in the ZL menu and remembered.

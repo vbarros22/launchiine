@@ -2,10 +2,10 @@
 Nothing is written to the NAND: deleting `men.rpx` from the SD card brings back the original Wii U Menu.
 
 ### Installation
-Extract `launchiine-v0.4.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
+Extract `launchiine-v0.5.zip` to the root of the SD card (or copy `men.rpx` to `sd:/wiiu/environments/aroma/men.rpx` and `launchiine_helper.wps` to `sd:/wiiu/environments/aroma/plugins/`) and start the console as usual.
 Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
 
-## Coming in the next version (not released yet)
+## New in v0.5
 - **Tidy SD card:** everything in `sd:/wiiu/launchiine/` is sorted into `settings/`, `cache/` and `custom/`. Files of older versions are moved automatically on the first start; your own font, music and sounds now go into `custom/`.
 - **Your own covers:** a `.png` / `.jpg` named after the title ID in `custom/covers/` gives any title a cover, homebrew and system apps too.
 - **Menu texts in the console language:** French, German, Italian, Spanish and Portuguese.
