@@ -361,6 +361,9 @@ void TvCarouselFrame::draw(CVideo *pVideo) {
                 visible.emplace_back((float) i - position, order[i]);
             }
         }
+        //! resolved again every frame: an icon that arrived later (or was replaced when the
+        //! icons were reloaded) is shown, never an old pointer
+        items.clear();
         //! at most one new texture per frame, the middle one first
         std::sort(visible.begin(), visible.end(), [](const auto &l, const auto &r) { return std::fabs(l.first) < std::fabs(r.first); });
         bool budget = true;
