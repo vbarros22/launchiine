@@ -150,6 +150,7 @@ private:
     GuiText bubbleText;
     GuiText folderBarText;
     GuiText folderLabels[2];
+    GuiText folderLabelShadows[2];
 
     GuiImageData *dotData = nullptr, *dotActiveData = nullptr;
     GuiImage *dotImage = nullptr, *dotActiveImage = nullptr;

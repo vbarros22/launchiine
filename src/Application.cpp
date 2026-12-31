@@ -22,6 +22,7 @@
 #include "utils/logger.h"
 #include <coreinit/core.h>
 #include <coreinit/foreground.h>
+#include <coreinit/memory.h>
 #include <coreinit/title.h>
 #include <gui/FreeTypeGX.h>
 #include <gui/VPadController.h>
@@ -198,7 +199,17 @@ bool Application::procUI() {
                     //! setup default Font (only once, see PROCUI_STATUS_RELEASE_FOREGROUND)
                     if (fontSystem == nullptr) {
                         DEBUG_FUNCTION_LINE("Initialize main font system");
-                        fontSystem = new FreeTypeGX(Resources::GetFile("font.ttf"), Resources::GetFileSize("font.ttf"), true);
+                        //! the console's own font (the one of the Wii U Menu), read from the system
+                        //! at run time; the bundled font only if the system doesn't give it
+                        void *sharedFont    = nullptr;
+                        uint32_t sharedSize = 0;
+                        if (OSGetSharedData(OS_SHAREDDATATYPE_FONT_STANDARD, 0, &sharedFont, &sharedSize) && sharedFont != nullptr && sharedSize > 0) {
+                            DEBUG_FUNCTION_LINE("Font: the system's (%u bytes)", sharedSize);
+                            fontSystem = new FreeTypeGX((const uint8_t *) sharedFont, sharedSize, true);
+                        } else {
+                            DEBUG_FUNCTION_LINE("Font: built-in (the system font is not available)");
+                            fontSystem = new FreeTypeGX(Resources::GetFile("font.ttf"), Resources::GetFileSize("font.ttf"), true);
+                        }
                         GuiText::setPresetFont(fontSystem);
                     }
 

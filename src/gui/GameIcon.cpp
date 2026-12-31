@@ -162,13 +162,58 @@ namespace {
     //! 126 px icon, the selected one grows by 1.2 and gets cyan corner brackets.
     //! A GameIcon of 128 px draws the default quad (+-1) 128 px wide; the icon model spans
     //! +-1.053, so it is scaled to 126 px.
-    constexpr float cfIconScale     = 126.0f / (128.0f * 1.053f);
+    constexpr float cfIconScale     = 126.0f / 128.0f; // the flat icon below spans +-1
     constexpr float cfTileScale     = 176.0f / 128.0f; // tile.png: 176 px canvas
     constexpr float cfBracketsScale = 230.0f / 128.0f; // selectionBrackets.png, made for the grown tile
     constexpr float SELECTED_SCALE  = 1.2f;
     GuiImageData *tileData          = nullptr;
     GuiImageData *tileSelectedData  = nullptr;
     GuiImageData *bracketsData      = nullptr;
+
+    //! The icon: flat, with the small rounded corners of the Wii U Menu (12 of 126 px) that
+    //! fit the tile's inset. The original 3D model had much rounder corners (about 29 px).
+    constexpr int CORNER_SEGMENTS = 10;
+    constexpr int OUTLINE_POINTS  = 4 * (CORNER_SEGMENTS + 1);
+    constexpr int ICON_VERTICES   = OUTLINE_POINTS * 3;
+    float *iconPos                = nullptr;
+    float *iconTex                = nullptr;
+
+    void makeIconMesh() {
+        constexpr float RADIUS = 12.0f / 63.0f;
+        float outline[OUTLINE_POINTS][2];
+        const float centers[4][2] = {{1.0f - RADIUS, 1.0f - RADIUS}, {-1.0f + RADIUS, 1.0f - RADIUS}, {-1.0f + RADIUS, -1.0f + RADIUS}, {1.0f - RADIUS, -1.0f + RADIUS}};
+        int n                     = 0;
+        for (int corner = 0; corner < 4; corner++) {
+            for (int i = 0; i <= CORNER_SEGMENTS; i++) {
+                float a       = (corner * 90.0f + 90.0f * i / CORNER_SEGMENTS) * 3.14159265f / 180.0f;
+                outline[n][0] = centers[corner][0] + cosf(a) * RADIUS;
+                outline[n][1] = centers[corner][1] + sinf(a) * RADIUS;
+                n++;
+            }
+        }
+        iconPos = (float *) memalign(GX2_VERTEX_BUFFER_ALIGNMENT, ICON_VERTICES * 3 * sizeof(float));
+        iconTex = (float *) memalign(GX2_VERTEX_BUFFER_ALIGNMENT, ICON_VERTICES * 2 * sizeof(float));
+        if (iconPos == nullptr || iconTex == nullptr) {
+            return;
+        }
+        int v = 0;
+        for (int i = 0; i < OUTLINE_POINTS; i++) {
+            const float *points[3] = {nullptr, outline[i], outline[(i + 1) % OUTLINE_POINTS]};
+            for (int k = 0; k < 3; k++) {
+                float x = points[k] ? points[k][0] : 0.0f;
+                float y = points[k] ? points[k][1] : 0.0f;
+                //! like the default quad: (-1,-1) is the bottom left, texture v = 1
+                iconPos[v * 3 + 0] = x;
+                iconPos[v * 3 + 1] = y;
+                iconPos[v * 3 + 2] = 0.0f;
+                iconTex[v * 2 + 0] = (x + 1.0f) * 0.5f;
+                iconTex[v * 2 + 1] = (1.0f - y) * 0.5f;
+                v++;
+            }
+        }
+        GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER, iconPos, ICON_VERTICES * 3 * sizeof(float));
+        GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER, iconTex, ICON_VERTICES * 2 * sizeof(float));
+    }
 
     void drawQuad(GuiImageData *data, const glm::mat4 &projectionMtx, const glm::mat4 &viewMtx, const glm::mat4 &view,
                   const glm::vec4 &color, const glm::vec4 &alphaFadeOut) {
@@ -194,6 +239,7 @@ void GameIcon::loadTheme() {
         tileData         = Resources::GetImageData("tile.png");
         tileSelectedData = Resources::GetImageData("tileSelected.png");
         bracketsData     = Resources::GetImageData("selectionBrackets.png");
+        makeIconMesh();
     }
 }
 
@@ -231,7 +277,7 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
 
     //! 2. the icon
-    if (!bTileOnly) {
+    if (!bTileOnly && iconPos != nullptr && iconTex != nullptr) {
         Shader3D::instance()->setShaders();
         Shader3D::instance()->setProjectionMtx(projectionMtx);
         Shader3D::instance()->setViewMtx(viewMtx);
@@ -240,8 +286,8 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
         Shader3D::instance()->setDistanceFadeOut(distanceFadeout);
         Shader3D::instance()->setModelViewMtx(iconView);
         Shader3D::instance()->setColorIntensity(colorIntensity);
-        Shader3D::instance()->setAttributeBuffer(vtxCount, posVtxs, texCoords);
-        Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_QUADS, vtxCount);
+        Shader3D::instance()->setAttributeBuffer(ICON_VERTICES, iconPos, iconTex);
+        Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_TRIANGLES, ICON_VERTICES);
     }
 
     //! 3. selection: cyan corner brackets, fading in while the tile grows

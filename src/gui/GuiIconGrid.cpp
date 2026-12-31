@@ -144,12 +144,16 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
 
     bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
     folderBarText.setMaxWidth(560, GuiText::DOTTED);
-    for (auto &label : folderLabels) {
-        label.setFontSize(26);
-        label.setColor(glm::vec4(1.0f));
-        label.setBlurGlowColor(2.0f, glm::vec4(0.15f, 0.15f, 0.15f, 0.9f));
-        label.setMaxWidth(124, GuiText::WRAP);
-        label.setParent(this);
+    //! white names with a dark drop shadow (a second, dark copy drawn first, a bit lower)
+    for (int i = 0; i < 2; i++) {
+        for (GuiText *label : {&folderLabels[i], &folderLabelShadows[i]}) {
+            label->setFontSize(28);
+            label->setMaxWidth(124, GuiText::WRAP);
+            label->setParent(this);
+        }
+        folderLabels[i].setColor(glm::vec4(1.0f));
+        folderLabelShadows[i].setColor(glm::vec4(0.12f, 0.12f, 0.12f, 1.0f));
+        folderLabelShadows[i].setBlurGlowColor(4.0f, glm::vec4(0.1f, 0.1f, 0.1f, 0.85f));
     }
 
     //! back to the main grid: the round corner at the bottom left (B does the same)
@@ -1186,14 +1190,19 @@ void GuiIconGrid::drawFolderLabels(CVideo *pVideo) {
             continue;
         }
         GuiButton *button = it->second->button;
-        GuiText &label    = folderLabels[i];
         if (folderLabelNames[i] != folderInfos[i].name) {
             folderLabelNames[i] = folderInfos[i].name;
-            label.setText(folderLabelNames[i].c_str());
+            folderLabels[i].setText(folderLabelNames[i].c_str());
+            folderLabelShadows[i].setText(folderLabelNames[i].c_str());
         }
-        label.setPosition(button->getCenterX() - getCenterX(), button->getCenterY() - getCenterY());
-        label.setAlpha(button->getAlpha());
-        label.draw(pVideo);
+        float x = button->getCenterX() - getCenterX();
+        float y = button->getCenterY() - getCenterY();
+        folderLabelShadows[i].setPosition(x + 1.5f, y - 2.0f);
+        folderLabelShadows[i].setAlpha(button->getAlpha() * 0.9f);
+        folderLabelShadows[i].draw(pVideo);
+        folderLabels[i].setPosition(x, y);
+        folderLabels[i].setAlpha(button->getAlpha());
+        folderLabels[i].draw(pVideo);
     }
 }
 

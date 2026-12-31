@@ -31,9 +31,7 @@ public:
           settingsTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_ZL, true), switchLayoutTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_ZR, true),
           plusTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_PLUS, true),
           hintText("A Open   B Back   Y Folder in/out   + Search   L/R Pages   ZL Settings", 22, glm::vec4(0.3f, 0.32f, 0.34f, 1.0f)) {
-        //! ZL opens the menu; no tab on screen (the Wii U Menu has none there)
-        settingsButton.setClickable(true);
-        settingsButton.setTrigger(&settingsTrigger);
+        //! no settings menu for now: System Settings are in the System folder
         settingsButton.setAlignment(ALIGN_LEFT | ALIGN_TOP);
         settingsButton.setSoundClick(buttonClickSound);
         settingsButton.setEffectGrow();
