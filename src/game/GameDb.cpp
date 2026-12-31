@@ -22,6 +22,7 @@
 #include <nn/ac.h>
 #include <set>
 #include <sys/stat.h>
+#include <thread>
 #include <zlib.h>
 
 namespace {
@@ -31,11 +32,14 @@ namespace {
     //! the spine of a 3D box, in pixels next to a front of COVER_MAX_W (a Wii U case: 135 mm
     //! front, 17 mm spine; GameTDB's full covers: 768 + 96 px at 1080)
     constexpr int BOX_SPINE_W = 60;
-    std::atomic<bool> boxes{true};        // the covers are always 3D boxes now
-    std::set<std::string> fullMissing;    // "3d:<id>": no full cover on GameTDB (the front is used)
-    std::set<std::string> newlyFound;     // keys GameTDB knows since this start: no old "no cover" for them
-    std::deque<std::string> fullUpgrades; // "3d:<id>" shown from the front, full cover still to look for
-    std::set<std::string> upgraded;       // "3d:<id>" whose full cover arrived (for takeUpgradedCovers)
+    std::atomic<bool> boxes{true};         // the covers are always 3D boxes now
+    std::set<std::string> fullMissing;     // "3d:<id>": no full cover on GameTDB (the front is used)
+    std::set<std::string> newlyFound;      // keys GameTDB knows since this start: no old "no cover" for them
+    std::atomic<bool> dbRefreshing{false}; // GameTDB's database is being downloaded
+    std::set<std::string> deferred;        // covers to ask for again once the database is there
+    bool lastDeferred = false;             // worker: the last cover waits for the database
+    std::deque<std::string> fullUpgrades;  // "3d:<id>" shown from the front, full cover still to look for
+    std::set<std::string> upgraded;        // "3d:<id>" whose full cover arrived (for takeUpgradedCovers)
     constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
     constexpr const char *MANUAL_ZIP = LAUNCHIINE_CUSTOM "/wiiutdb.zip";
     constexpr const char *DB_URL     = "http://www.gametdb.com/wiiutdb.zip?LANG=";
@@ -1220,7 +1224,16 @@ namespace {
                 std::lock_guard<std::mutex> guard(lock);
                 known = coverMissing.count(id) != 0;
             }
-            if (!known) {
+            bool unknown;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                unknown = dbRefreshing && infos.count(id) == 0;
+            }
+            if (unknown) {
+                lastDeferred = true; // its GameTDB id may come with the database
+                std::lock_guard<std::mutex> guard(lock);
+                deferred.insert(id);
+            } else if (!known) {
                 std::vector<std::string> otherIds;
                 std::string tdbId = tdbIdOf(id, otherIds);
                 cover             = downloadCover(tdbId, coverFile(id), notOnServer, otherIds);
@@ -1290,7 +1303,29 @@ namespace {
             custom = customCovers.count(base) != 0;
         }
         std::shared_ptr<GameDb::Cover> box;
-        if (!custom) {
+        if (custom) {
+            //! your own cover as a box, kept on the SD card while the picture is not newer
+            //! (a PNG takes ~0.5 s to read)
+            std::string picture;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                picture = customCovers[base];
+            }
+            struct stat src {
+            }, dst{};
+            if (stat(picture.c_str(), &src) == 0 && stat(coverFile(id).c_str(), &dst) == 0 && dst.st_mtime >= src.st_mtime) {
+                box = loadCover(coverFile(id));
+            }
+            if (box == nullptr) {
+                bool unused = false;
+                auto front  = loadFront(base, unused, loadStart);
+                if (front != nullptr && (box = boxFromFront(*front)) != nullptr) {
+                    saveCover(coverFile(id), *box);
+                }
+            }
+            return box;
+        }
+        {
             box = loadCover(coverFile(id));
             bool noFull;
             {
@@ -1321,18 +1356,14 @@ namespace {
                 auto loaded = loadFront(base, notOnServer, loadStart);
                 front       = loaded;
                 std::lock_guard<std::mutex> guard(lock);
-                if (loaded == nullptr) {
+                if (loaded == nullptr && !lastDeferred) {
                     coverMissing.insert(base);
                     if (notOnServer) {
                         coverNotOnServer[base] = (int64_t) time(nullptr);
                         saveMissingCovers();
                     }
-                } else {
-                    coverCache.emplace_back(base, loaded);
-                    while (coverCache.size() > COVER_CACHE_SIZE) {
-                        coverCache.pop_front();
-                    }
                 }
+                //! the front is not kept: only the box is shown (the memory goes to more boxes)
             }
             if (front != nullptr) {
                 box = boxFromFront(*front);
@@ -1360,29 +1391,49 @@ namespace {
             missing |= cached.count(id) == 0;
         }
         int64_t now = (int64_t) time(nullptr);
-        if (missing && (checkedAt == 0 || now - checkedAt > RECHECK_SECONDS || now < checkedAt) && !stopRequested) {
-            std::map<std::string, GameDb::Info> fresh;
-            if (loadDatabase(ids, fresh) && !stopRequested) {
-                for (auto &x : fresh) {
-                    if (cached.count(x.first) == 0) {
-                        newlyFound.insert(x.first); // its cover is asked for again (see loadMissingCovers)
-                    }
-                    cached[x.first] = x.second;
-                }
-                //! the Wii / GameCube part failed: try again at the next start
-                saveCache(cached, wiiIncomplete ? 0 : now);
-                if (wiiIncomplete) {
-                    DEBUG_FUNCTION_LINE("Wii/GameCube database incomplete, trying again at the next start");
-                }
-                std::lock_guard<std::mutex> guard(lock);
-                infos = cached;
-                changeCounter++;
-            }
-        }
-
         {
             std::lock_guard<std::mutex> guard(lock);
             loadMissingCovers(now);
+        }
+        //! GameTDB's databases (up to ~4 MB, a minute or two) in their own thread: the covers
+        //! on the SD card and the ones of known games come meanwhile
+        std::thread dbThread;
+        if (missing && (checkedAt == 0 || now - checkedAt > RECHECK_SECONDS || now < checkedAt) && !stopRequested) {
+            dbRefreshing = true;
+            dbThread     = std::thread([ids, cached, now]() mutable {
+                std::map<std::string, GameDb::Info> fresh;
+                std::set<std::string> found;
+                if (loadDatabase(ids, fresh) && !stopRequested) {
+                    for (auto &x : fresh) {
+                        if (cached.count(x.first) == 0) {
+                            found.insert(x.first);
+                        }
+                        cached[x.first] = x.second;
+                    }
+                    //! the Wii / GameCube part failed: try again at the next start
+                    saveCache(cached, wiiIncomplete ? 0 : now);
+                    if (wiiIncomplete) {
+                        DEBUG_FUNCTION_LINE("Wii/GameCube database incomplete, trying again at the next start");
+                    }
+                }
+                std::lock_guard<std::mutex> guard(lock);
+                infos = cached;
+                //! games found just now (by name, by game code): an old "no cover" doesn't count
+                for (auto &key : found) {
+                    for (const std::string &id : {key, "3d:" + key}) {
+                        coverMissing.erase(id);
+                        coverNotOnServer.erase(id);
+                        fullMissing.erase(id);
+                    }
+                }
+                if (!found.empty()) {
+                    saveMissingCovers();
+                }
+                deferred.clear();
+                dbRefreshing = false;
+                changeCounter++;
+                wake.notify_all();
+                });
         }
 
         //! covers: first what the TV waits for, then the pages around the selection
@@ -1397,13 +1448,13 @@ namespace {
                             return true;
                         }
                     }
-                    return coverMissing.count(key) != 0;
+                    return coverMissing.count(key) != 0 || deferred.count(key) != 0;
                 };
                 while (!prefetch.empty() && cached(prefetch.front())) {
                     prefetch.pop_front();
                 }
                 wake.wait(guard, [&] {
-                    return stopRequested || (!coverRequest.empty() && !cached(coverRequest)) || !prefetch.empty() || (!fullUpgrades.empty() && !networkFailed);
+                    return stopRequested || (!coverRequest.empty() && !cached(coverRequest)) || !prefetch.empty() || (!fullUpgrades.empty() && !networkFailed && !dbRefreshing);
                 });
                 if (stopRequested) {
                     break;
@@ -1416,7 +1467,7 @@ namespace {
                     if (cached(id)) {
                         continue;
                     }
-                } else if (!fullUpgrades.empty() && !networkFailed) {
+                } else if (!fullUpgrades.empty() && !networkFailed && !dbRefreshing) {
                     upgrade = fullUpgrades.front();
                     fullUpgrades.pop_front();
                 } else {
@@ -1456,6 +1507,12 @@ namespace {
                 cover = loadFront(id, notOnServer, loadStart);
             }
             std::lock_guard<std::mutex> guard(lock);
+            if (cover == nullptr && lastDeferred) {
+                //! a game GameTDB's database (still loading) may know: asked again after it
+                lastDeferred = false;
+                deferred.insert(id);
+                continue;
+            }
             if (cover == nullptr) {
                 coverMissing.insert(id);
                 if (notOnServer) {
@@ -1470,6 +1527,9 @@ namespace {
                 }
             }
             changeCounter++;
+        }
+        if (dbThread.joinable()) {
+            dbThread.join();
         }
     }
 } // namespace

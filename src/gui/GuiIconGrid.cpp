@@ -1244,6 +1244,13 @@ void GuiIconGrid::linearStep(int32_t dir, int32_t steps) {
 }
 
 void GuiIconGrid::playMoveSound(int32_t pageBefore) {
+    //! held left / right: at most a sound every 0.12 s (restarting it faster crackles)
+    static OSTime lastSound = 0;
+    OSTime now              = OSGetTime();
+    if (OSTicksToMilliseconds(now - lastSound) < 120) {
+        return;
+    }
+    lastSound = now;
     if (curPage != pageBefore && pageSounds != 0) {
         playPageSound();
     } else {

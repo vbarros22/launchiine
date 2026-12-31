@@ -457,6 +457,11 @@ void MainWindow::process() {
         if (drcCarousel != nullptr && drcCarousel->isVisible() != onDrc) {
             drcCarousel->setVisible(onDrc);
         }
+        //! ZR: the info on the GamePad too, over the grid or the carousel (B goes back)
+        bool drcInfoVisible = carouselInfoShown && !gridOnTv;
+        if (drcInfo != nullptr && drcInfo->isVisible() != drcInfoVisible) {
+            drcInfo->setVisible(drcInfoVisible);
+        }
         if (swapFrame != nullptr && swapFrame->isVisible()) {
             swapFrame->setVisible(false); // no more swapping: ZL → Screens
         }
@@ -491,6 +496,9 @@ void MainWindow::process() {
             TvCarouselFrame::dropCover(key);
             if (tvInfo->currentGameDbId() == key) {
                 tvInfo->reloadCover();
+            }
+            if (drcInfo != nullptr && drcInfo->currentGameDbId() == key) {
+                drcInfo->reloadCover();
             }
         }
     }
@@ -618,8 +626,13 @@ void MainWindow::update(GuiController *controller) {
         if (controller->data.buttons_d & GuiTrigger::BUTTON_ZR) {
             if (!carouselInfoShown) {
                 carouselInfoShown = true; // the info on the TV, in every screen layout
-            } else if (tvInfo->isVisible()) {
-                tvInfo->nextPage();
+            } else {
+                if (tvInfo->isVisible()) {
+                    tvInfo->nextPage();
+                }
+                if (drcInfo != nullptr && drcInfo->isVisible()) {
+                    drcInfo->nextPage();
+                }
             }
         }
         //! B: from the info back to the carousel (and nothing else: a folder stays open)
@@ -660,7 +673,13 @@ void MainWindow::update(GuiController *controller) {
         //! middle it is A (start / open the folder). The hidden grid gets no touches.
         bool tap         = pad->data.touched && pad->data.validPointer && !drcTouchedBefore;
         drcTouchedBefore = pad->data.touched;
-        if (onDrc && tap && idle && pad->data.y > -260 && pad->data.y < 250) {
+        //! the info on the GamePad: a tap turns its page, the grid under it gets no touches
+        bool drcInfoShown = drcInfo != nullptr && drcInfo->isVisible();
+        if (drcInfoShown && tap && idle && pad->data.y > -260 && pad->data.y < 250) {
+            drcInfo->nextPage();
+        }
+        onDrc = onDrc || drcInfoShown;
+        if (onDrc && !drcInfoShown && tap && idle && pad->data.y > -260 && pad->data.y < 250) {
             int32_t third = width / 6;
             if (pad->data.x < -third || pad->data.x > third) {
                 auto order = currentDrcFrame->getDisplayOrder();
@@ -685,7 +704,7 @@ void MainWindow::update(GuiController *controller) {
         }
 
         for (uint32_t i = 0; (i < drcSize) && (i < drcElements.size()); ++i) {
-            if (onDrc && drcElements[i] == currentDrcFrame) {
+            if (onDrc && (drcElements[i] == currentDrcFrame || drcElements[i] == drcCarousel)) {
                 bool touched           = pad->data.touched;
                 bool validPointer      = pad->data.validPointer;
                 pad->data.touched      = false;
@@ -895,6 +914,15 @@ void MainWindow::SetupMainView() {
     for (uint32_t i = 0; i < drcElements.size(); i++) {
         if (drcElements[i] == currentDrcFrame) {
             insertDrc(i + 1, drcCarousel);
+            break;
+        }
+    }
+    //! ZR on the GamePad: the same info as on the TV, over the grid and the carousel
+    drcInfo = new TvInfoFrame(width, height);
+    drcInfo->setVisible(false);
+    for (uint32_t i = 0; i < drcElements.size(); i++) {
+        if (drcElements[i] == drcCarousel) {
+            insertDrc(i + 1, drcInfo);
             break;
         }
     }
@@ -1118,6 +1146,9 @@ void MainWindow::updateTvInfo(uint64_t titleId) {
         }
     }
     tvInfo->showTitle(titleId, name, dbId, icon); // cheap when nothing changed
+    if (drcInfo != nullptr && drcInfo->isVisible()) {
+        drcInfo->showTitle(titleId, name, dbId, icon);
+    }
 
     //! load the covers of this page and the ones next to it, so paging with L/R shows them at once
     if (gameDbStarted && currentDrcFrame != nullptr) {

@@ -26,6 +26,11 @@ namespace {
         }
     };
 
+    //! the routing each voice has now (changing it while it plays crackles)
+    int8_t routed[64];
+    void *routedVoice[64];
+    bool routedInit = false;
+
     //! TV and GamePad volume of the voice of a sound (0x8000: full, like libgui sets it)
     void route(GuiSound *sound, bool tv) {
         int32_t index = static_cast<SoundVoice *>(sound)->index();
@@ -33,6 +38,18 @@ namespace {
         auto *ax      = v != nullptr ? (AXVoice *) v->getVoice() : nullptr;
         if (ax == nullptr) {
             return;
+        }
+        if (!routedInit) {
+            memset(routed, -1, sizeof(routed));
+            memset(routedVoice, 0, sizeof(routedVoice));
+            routedInit = true;
+        }
+        if (index >= 0 && index < 64) {
+            if (routed[index] == (tv ? 1 : 0) && routedVoice[index] == ax) {
+                return;
+            }
+            routed[index]      = tv ? 1 : 0;
+            routedVoice[index] = ax;
         }
         AXVoiceDeviceMixData mix[6];
         memset(mix, 0, sizeof(mix));

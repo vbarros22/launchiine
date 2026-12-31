@@ -267,8 +267,9 @@ private:
 
     ListMenuFrame *listMenu = nullptr;
     //! TV: cover and description of the selected game (X puts the icon grid on the TV instead)
-    class TvInfoFrame *tvInfo = nullptr;
-    bool tvInfoEnabled        = true;
+    class TvInfoFrame *tvInfo  = nullptr;
+    class TvInfoFrame *drcInfo = nullptr; // ZR on the GamePad
+    bool tvInfoEnabled         = true;
     //! the TV shows the carousel instead of the game info (ZL menu); ZR shows the info of the
     //! selected title until the selection moves
     class TvCarouselFrame *tvCarousel = nullptr;

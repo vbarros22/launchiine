@@ -60,10 +60,11 @@ namespace {
     //! the spine's share of a box picture: 60 px next to a 480 px front
     constexpr float SPINE_U = 60.0f / 540.0f;
     //! the quad's corners like Shader3D's default quad, and the parts of the picture
-    float *quadPos = nullptr;
-    float *frontUv = nullptr;
-    float *spineUv = nullptr;
-    float *edgeUv  = nullptr;
+    float *quadPos    = nullptr;
+    float *frontUv    = nullptr;
+    float *spineUv    = nullptr;
+    float *edgeUv     = nullptr;
+    RawImage *plastic = nullptr; // the opening side of a Wii U case: blue plastic, a groove
 
     float *gpuArray(std::initializer_list<float> values) {
         auto *array = (float *) memalign(GX2_VERTEX_BUFFER_ALIGNMENT, values.size() * sizeof(float));
@@ -84,7 +85,22 @@ namespace {
             quadPos = gpuArray({-1.0f, -1.0f, 0.0f, 1.0f, -1.0f, 0.0f, 1.0f, 1.0f, 0.0f, -1.0f, 1.0f, 0.0f});
             frontUv = uvRange(SPINE_U, 1.0f);
             spineUv = uvRange(0.0f, SPINE_U);
-            edgeUv  = uvRange(0.996f, 1.0f); // the pages side: the front's right edge
+            edgeUv  = uvRange(0.0f, 1.0f); // the pages side: the whole plastic picture
+        }
+        if (plastic == nullptr) {
+            //! across the depth (u: front -> back): rim, side, a groove in the middle, side, rim
+            constexpr int W = 16, H = 4;
+            static const uint8_t shades[W] = {235, 205, 200, 196, 192, 150, 110, 150, 192, 196, 200, 205, 210, 214, 205, 170};
+            uint16_t pixels[W * H];
+            for (int x = 0; x < W; x++) {
+                float f = shades[x] / 255.0f;
+                int r = (int) (40 * f), g = (int) (165 * f), b = (int) (225 * f); // Wii U case blue
+                uint16_t rgb = (uint16_t) (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+                for (int y = 0; y < H; y++) {
+                    pixels[y * W + x] = rgb;
+                }
+            }
+            plastic = new RawImage(W, H, pixels, 0);
         }
         return quadPos != nullptr && frontUv != nullptr && spineUv != nullptr && edgeUv != nullptr;
     }
@@ -112,7 +128,7 @@ void RawImage::drawBox(const GX2Texture *texture, const GX2Sampler *sampler, flo
     const Face faces[] = {
             {{0.0f, 0.0f, halfD}, {0.0f, 0.0f, 1.0f}, 0.0f, halfW, frontUv, 1.0f},
             {{-halfW, 0.0f, 0.0f}, {-1.0f, 0.0f, 0.0f}, -90.0f, halfD, spineUv, 0.82f},
-            {{halfW, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 90.0f, halfD, edgeUv, 0.92f},
+            {{halfW, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 90.0f, halfD, edgeUv, 1.0f},
     };
     GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
     Shader3D::instance()->setShaders();
@@ -132,6 +148,12 @@ void RawImage::drawBox(const GX2Texture *texture, const GX2Sampler *sampler, flo
         glm::mat4 model = glm::translate(world, f.center);
         model           = glm::rotate(model, f.angle * 3.14159265f / 180.0f, glm::vec3(0.0f, 1.0f, 0.0f));
         model           = glm::scale(model, glm::vec3(f.halfWidth, halfH, 1.0f));
+        //! the pages side shows the case's plastic, not the picture stretched thin
+        if (i == 2 && plastic != nullptr && plastic->isValid()) {
+            Shader3D::instance()->setTextureAndSampler(plastic->getTexture(), plastic->getSampler());
+        } else {
+            Shader3D::instance()->setTextureAndSampler(texture, sampler);
+        }
         Shader3D::instance()->setModelViewMtx(view * mirror * model);
         Shader3D::instance()->setColorIntensity(glm::vec4(color.r * f.shade, color.g * f.shade, color.b * f.shade, color.a));
         Shader3D::instance()->setAttributeBuffer(4, quadPos, f.uv);
