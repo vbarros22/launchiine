@@ -59,7 +59,9 @@ namespace {
     std::set<std::string> coverMissing; // no cover: not on GameTDB, or could not be loaded this run
     //! covers GameTDB does not have (every address answered 404), kept on the SD card so they
     //! are not asked for again at every start; looked for again after RECHECK_SECONDS
-    constexpr const char *MISSING_COVERS_FILE = LAUNCHIINE_CACHE "/covers/missing.txt";
+    //! one line per cover GameTDB doesn't have: "<id> <when> <name>"
+    constexpr const char *MISSING_COVERS_FILE = LAUNCHIINE_CACHE "/missing-covers.txt";
+    constexpr const char *OLD_MISSING_FILE    = LAUNCHIINE_CACHE "/covers/missing.txt";
     std::map<std::string, int64_t> coverNotOnServer; // id -> when it was found missing
     std::map<std::string, std::string> customCovers; // key -> your own image file
     bool wiiIncomplete = false;                      // the Wii / GameCube download failed
@@ -983,6 +985,7 @@ namespace {
 
     //! front cover, by region of the id (4th letter), larger first
     void loadMissingCovers(int64_t now) {
+        remove(OLD_MISSING_FILE); // where it was before v0.6: asked again once
         uint8_t *buffer = nullptr;
         uint32_t size   = 0;
         if (FSUtils::LoadFileToMem(MISSING_COVERS_FILE, &buffer, &size) < 0 || buffer == nullptr) {
@@ -1028,10 +1031,20 @@ namespace {
         std::string text = "v2\n";
         char line[64];
         for (auto &entry : coverNotOnServer) {
-            snprintf(line, sizeof(line), " %lld\n", (long long) entry.second);
+            //! the name like the menu shows it, to find the game in the list (read back: only
+            //! the id and the time, the name is after them)
+            std::string key = entry.first.rfind("3d:", 0) == 0 ? entry.first.substr(3) : entry.first;
+            auto name       = wantedNames.find(key);
+            snprintf(line, sizeof(line), " %lld", (long long) entry.second);
             text += entry.first + line;
+            if (name != wantedNames.end() && !name->second.empty()) {
+                std::string clean = name->second;
+                std::replace(clean.begin(), clean.end(), '\n', ' ');
+                text += " " + clean;
+            }
+            text += "\n";
         }
-        FSUtils::CreateSubfolder(COVER_DIR);
+        FSUtils::CreateSubfolder(LAUNCHIINE_CACHE);
         FSUtils::saveBufferToFile(MISSING_COVERS_FILE, (void *) text.data(), text.size());
     }
 

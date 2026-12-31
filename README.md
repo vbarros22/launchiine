@@ -187,7 +187,8 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 - `names.txt`, `icons.bin` – title names and icons
 - `gamedb8.txt` – GameTDB info of your games
 - `covers3d/` – the 3D covers (boxes)
-- `covers/` – downloaded covers (about 600 KB each); `covers/missing.txt` lists the games GameTDB has no cover for, asked again after a week
+- `covers/` – downloaded covers (about 600 KB each)
+- `missing-covers.txt` – the games GameTDB has no cover for (ID, date and the name as the menu shows it), asked again after a week
 
 `custom/` – what you add (all optional):
 - `font.ttf` / `font.otf` / `font.ttc` – your own font
