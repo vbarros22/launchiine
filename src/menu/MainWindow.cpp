@@ -20,16 +20,16 @@
 #include "utils/logger.h"
 
 #include "GameSplashScreen.h"
+#include "fs/FSUtils.h"
 #include "gui/GuiIconGrid.h"
 #include "gui/GuiTitleBrowser.h"
 #include "resources/Resources.h"
-#include "fs/FSUtils.h"
 #include "utils/AsyncExecutor.h"
-#include <coreinit/title.h>
 #include <cinttypes>
+#include <coreinit/title.h>
 #include <cstdio>
-#include <malloc.h>
 #include <future>
+#include <malloc.h>
 #include <nn/acp/title.h>
 #include <sysapp/launch.h>
 
@@ -609,6 +609,24 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         MCPTitleListType homebrewInfo = info->mcpInfo;
         stopTitleLoader();
         saveLastTitle(titleId);
+        //! The Wii U Menu runs the update (patch) check of the title it starts, which the
+        //! homebrew_on_menu plugin points at Health & Safety, the app homebrew runs in.
+        //! Without it RetroArch froze at the second time it started a new core or game
+        //! (it starts Health & Safety again each time), so assign that update like for a game.
+        {
+            uint64_t region = (OSGetTitleID() >> 8) & 0xF;
+            uint64_t hsId   = 0x000500101004E000ULL | (region << 8);
+            MCPTitleListType hsInfo{};
+            int32_t mcp  = MCP_Open();
+            MCPError err = MCP_GetTitleInfo(mcp, hsId, &hsInfo);
+            MCP_Close(mcp);
+            if (err == 0) {
+                ACPResult res = ACPAssignTitlePatch(&hsInfo);
+                DEBUG_FUNCTION_LINE("Health & Safety %016llX: update assigned (%d)", hsId, res);
+            } else {
+                DEBUG_FUNCTION_LINE("Health & Safety %016llX: no title info (%d)", hsId, err);
+            }
+        }
         int32_t check = ACPCheckTitleLaunchByTitleListTypeEx(&homebrewInfo, 0);
         DEBUG_FUNCTION_LINE("Launching homebrew %016llX (%s), check %d", titleId, homebrewInfo.path, check);
         if (check != 0) {
