@@ -331,8 +331,13 @@ namespace {
             }
             std::string line = text.substr(pos, end - pos);
             pos              = end + 1;
+            //! "checked2": since download versions of disc games are found too; an older
+            //! cache ("checked") asks GameTDB again once for the games it misses
+            if (line.rfind("checked2 ", 0) == 0) {
+                checkedAt = strtoll(line.c_str() + 9, nullptr, 10);
+                continue;
+            }
             if (line.rfind("checked ", 0) == 0) {
-                checkedAt = strtoll(line.c_str() + 8, nullptr, 10);
                 continue;
             }
             auto f = splitTabs(line);
@@ -350,7 +355,7 @@ namespace {
     }
 
     void saveCache(const std::map<std::string, GameDb::Info> &data, int64_t checkedAt) {
-        std::string text = "checked " + std::to_string((long long) checkedAt) + "\n";
+        std::string text = "checked2 " + std::to_string((long long) checkedAt) + "\n";
         for (auto const &x : data) {
             const auto &i = x.second;
             text += x.first + "\t" + clean(i.title) + "\t" + clean(i.synopsis) + "\t" + clean(i.developer) + "\t" + clean(i.publisher) + "\t" +
@@ -846,6 +851,7 @@ namespace {
         size_t pos = 0;
         int found  = 0;
         std::set<std::string> rejected;
+        std::set<std::string> exactIds; // found by their own id: a loose match never replaces them
         std::string localeWanted = std::string("<locale lang=\"") + lang + "\">";
         while ((pos = xml.find("<game ", pos)) != std::string::npos) {
             size_t end = xml.find("</game>", pos);
@@ -854,10 +860,20 @@ namespace {
             }
             std::string tdbId = tagText(xml, "id", pos, end);
             std::string ours;
+            bool taken = false;
             if (ids.count(tdbId) != 0) {
                 ours = tdbId;
             } else if (tdbId.size() == 4 && shortIds.count(tdbId) != 0) {
                 ours = shortIds[tdbId];
+            } else if (tdbId.size() == 6 && shortIds.count(tdbId.substr(0, 4)) != 0) {
+                //! the same game code with another company code: the download version of a
+                //! disc game ("ATKEAF" on GameTDB for a "WUP-N-ATKE" from the eShop). Only when
+                //! nothing fits better, and the name must fit too (see below)
+                ours  = shortIds[tdbId.substr(0, 4)];
+                taken = exactIds.count(ours) != 0 || out.count(ours) != 0;
+                if (taken) {
+                    ours.clear();
+                }
             }
             if (!ours.empty() && !names.empty()) {
                 //! English pass: the code must also fit the name, or it is an inject
@@ -894,7 +910,10 @@ namespace {
                 info.year      = tagAttribute(xml, "date", "year", pos, end);
                 info.genre     = tagText(xml, "genre", pos, end);
                 info.players   = tagAttribute(xml, "input", "players", pos, end);
-                out[ours]      = info;
+                if (ours == tdbId || tdbId.size() == 4) {
+                    exactIds.insert(ours);
+                }
+                out[ours] = info;
                 found++;
             }
             pos = end + 7;
