@@ -78,10 +78,12 @@ namespace {
     bool networkFailed = false;
 
     std::string coverFile(const std::string &id) {
-        if (id.rfind("3d:", 0) == 0) {
-            return std::string(COVER3D_DIR) + "/" + id.substr(3) + ".lcv";
-        }
-        return std::string(COVER_DIR) + "/" + id + ".lcv";
+        bool box         = id.rfind("3d:", 0) == 0;
+        std::string name = box ? id.substr(3) : id;
+        //! "custom:<title id>": no ':' in a file name on the SD card (writing one hung the
+        //! SD card access of the whole menu)
+        std::replace(name.begin(), name.end(), ':', '_');
+        return std::string(box ? COVER3D_DIR : COVER_DIR) + "/" + name + ".lcv";
     }
 
     uint16_t rgb565(int c) {
