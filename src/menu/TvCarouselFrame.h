@@ -34,6 +34,9 @@ public:
     //! render thread: the titles in grid order and the selected one (cheap when unchanged)
     void show(const std::vector<uint64_t> &order, uint32_t orderVersion, uint64_t selected);
 
+    //! the cover style changed (flat / 3D): load the covers again
+    void reloadCovers();
+
     void process() override;
     void draw(CVideo *pVideo) override;
 

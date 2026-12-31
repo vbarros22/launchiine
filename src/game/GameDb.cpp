@@ -25,8 +25,14 @@
 #include <zlib.h>
 
 namespace {
-    constexpr const char *DIR_PATH   = LAUNCHIINE_CACHE;
-    constexpr const char *COVER_DIR  = LAUNCHIINE_CACHE "/covers";
+    constexpr const char *DIR_PATH    = LAUNCHIINE_CACHE;
+    constexpr const char *COVER_DIR   = LAUNCHIINE_CACHE "/covers";
+    constexpr const char *COVER3D_DIR = LAUNCHIINE_CACHE "/covers3d";
+    //! the spine of a 3D box, in pixels next to a front of COVER_MAX_W (a Wii U case: 135 mm
+    //! front, 17 mm spine; GameTDB's full covers: 768 + 96 px at 1080)
+    constexpr int BOX_SPINE_W = 60;
+    std::atomic<bool> boxes{false};
+    std::set<std::string> fullMissing; // "3d:<id>": no full cover on GameTDB (the front is used)
     constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
     constexpr const char *MANUAL_ZIP = LAUNCHIINE_CUSTOM "/wiiutdb.zip";
     constexpr const char *DB_URL     = "http://www.gametdb.com/wiiutdb.zip?LANG=";
@@ -63,7 +69,83 @@ namespace {
     bool networkFailed = false;
 
     std::string coverFile(const std::string &id) {
+        if (id.rfind("3d:", 0) == 0) {
+            return std::string(COVER3D_DIR) + "/" + id.substr(3) + ".lcv";
+        }
         return std::string(COVER_DIR) + "/" + id + ".lcv";
+    }
+
+    uint16_t rgb565(int c) {
+        return (uint16_t) (((gdTrueColorGetRed(c) >> 3) << 11) | ((gdTrueColorGetGreen(c) >> 2) << 5) | (gdTrueColorGetBlue(c) >> 3));
+    }
+
+    //! a full cover (back | spine | front, like GameTDB's coverfullHQ, 1632 x 1080) -> a box:
+    //! BOX_SPINE_W px of spine, then the front COVER_MAX_W wide
+    std::shared_ptr<GameDb::Cover> boxFromFull(const std::string &jpeg) {
+        gdImagePtr src = gdImageCreateFromJpegPtr((int) jpeg.size(), (void *) jpeg.data());
+        if (src == nullptr) {
+            return nullptr;
+        }
+        int w = gdImageSX(src), h = gdImageSY(src);
+        if (h <= 0 || w * 10 < h * 13) { // not a full cover (wider than 1.3 : 1)
+            gdImageDestroy(src);
+            return nullptr;
+        }
+        int frontW = w * 768 / 1632, spineW = w * 96 / 1632;
+        int outH       = h * 480 / frontW;
+        int outW       = BOX_SPINE_W + 480;
+        gdImagePtr img = gdImageCreateTrueColor(outW, outH);
+        if (img == nullptr) {
+            gdImageDestroy(src);
+            return nullptr;
+        }
+        gdImageCopyResampled(img, src, 0, 0, w - frontW - spineW, 0, BOX_SPINE_W, outH, spineW, h);
+        gdImageCopyResampled(img, src, BOX_SPINE_W, 0, w - frontW, 0, 480, outH, frontW, h);
+        gdImageDestroy(src);
+        auto cover    = std::make_shared<GameDb::Cover>();
+        cover->width  = outW;
+        cover->height = outH;
+        cover->spine  = BOX_SPINE_W;
+        cover->pixels.resize((size_t) outW * outH);
+        uint16_t *px = cover->pixels.data();
+        for (int y = 0; y < outH; y++) {
+            for (int x = 0; x < outW; x++) {
+                *px++ = rgb565(gdImageTrueColorPixel(img, x, y));
+            }
+        }
+        gdImageDestroy(img);
+        return cover;
+    }
+
+    //! a front -> a box with a plain spine in the color of the front's left edge, a little darker
+    std::shared_ptr<GameDb::Cover> boxFromFront(const GameDb::Cover &front) {
+        if (front.width == 0 || front.height == 0 || front.spine != 0) {
+            return nullptr;
+        }
+        int spine  = std::max(8, front.width * BOX_SPINE_W / 480);
+        uint32_t r = 0, g = 0, b = 0, n = 0;
+        for (int y = 0; y < front.height; y += 4) {
+            for (int x = 0; x < std::min<int>(4, front.width); x++) {
+                uint16_t c = front.pixels[(size_t) y * front.width + x];
+                r += (c >> 11) & 0x1F;
+                g += (c >> 5) & 0x3F;
+                b += c & 0x1F;
+                n++;
+            }
+        }
+        n             = std::max<uint32_t>(n, 1);
+        uint16_t edge = (uint16_t) (((r * 4 / 5 / n) << 11) | ((g * 4 / 5 / n) << 5) | (b * 4 / 5 / n));
+        auto cover    = std::make_shared<GameDb::Cover>();
+        cover->width  = front.width + spine;
+        cover->height = front.height;
+        cover->spine  = spine;
+        cover->pixels.resize((size_t) cover->width * cover->height);
+        for (int y = 0; y < front.height; y++) {
+            uint16_t *row = cover->pixels.data() + (size_t) y * cover->width;
+            std::fill(row, row + spine, edge);
+            memcpy(row + spine, front.pixels.data() + (size_t) y * front.width, front.width * 2);
+        }
+        return cover;
     }
 
     //! JPEG -> RGB565 at most COVER_MAX_W wide. File: "LCV1", width, height (u16), pixels.
@@ -140,15 +222,21 @@ namespace {
         return cover;
     }
 
+    //! "LCV1", width, height (u16), pixels; a box: "LCV2", width, height, spine, pixels
     void saveCover(const std::string &path, const GameDb::Cover &cover) {
-        std::vector<uint8_t> data(8 + cover.pixels.size() * 2);
-        memcpy(&data[0], "LCV1", 4);
+        size_t head = cover.spine != 0 ? 10 : 8;
+        std::vector<uint8_t> data(head + cover.pixels.size() * 2);
+        memcpy(&data[0], cover.spine != 0 ? "LCV2" : "LCV1", 4);
         data[4] = cover.width >> 8;
         data[5] = cover.width & 0xFF;
         data[6] = cover.height >> 8;
         data[7] = cover.height & 0xFF;
-        memcpy(&data[8], cover.pixels.data(), cover.pixels.size() * 2); // big endian, like the GPU wants
-        FSUtils::CreateSubfolder(COVER_DIR);
+        if (cover.spine != 0) {
+            data[8] = cover.spine >> 8;
+            data[9] = cover.spine & 0xFF;
+        }
+        memcpy(&data[head], cover.pixels.data(), cover.pixels.size() * 2); // big endian, like the GPU wants
+        FSUtils::CreateSubfolder(path.substr(0, path.rfind('/')).c_str());
         FSUtils::saveBufferToFile(path.c_str(), data.data(), data.size());
     }
 
@@ -159,14 +247,18 @@ namespace {
             return nullptr;
         }
         std::shared_ptr<GameDb::Cover> cover;
-        if (size > 8 && memcmp(buffer, "LCV1", 4) == 0) {
+        bool box = size > 10 && memcmp(buffer, "LCV2", 4) == 0;
+        if (box || (size > 8 && memcmp(buffer, "LCV1", 4) == 0)) {
             uint16_t w = (buffer[4] << 8) | buffer[5], h = (buffer[6] << 8) | buffer[7];
-            if (w > 0 && h > 0 && size >= 8 + (uint32_t) w * h * 2) {
+            uint32_t head  = box ? 10 : 8;
+            uint16_t spine = box ? (uint16_t) ((buffer[8] << 8) | buffer[9]) : 0;
+            if (w > 0 && h > 0 && spine < w && size >= head + (uint32_t) w * h * 2) {
                 cover         = std::make_shared<GameDb::Cover>();
                 cover->width  = w;
                 cover->height = h;
+                cover->spine  = spine;
                 cover->pixels.resize((size_t) w * h);
-                memcpy(cover->pixels.data(), buffer + 8, (size_t) w * h * 2);
+                memcpy(cover->pixels.data(), buffer + head, (size_t) w * h * 2);
             }
         }
         free(buffer);
@@ -901,7 +993,10 @@ namespace {
             int64_t since  = strtoll(line.c_str() + space + 1, nullptr, 10);
             //! a week later (or with a clock that went back) GameTDB is asked again; your own
             //! cover wins over the entry
-            if (since > 0 && since <= now && now - since < RECHECK_SECONDS && customCovers.count(id) == 0) {
+            if (since > 0 && since <= now && now - since < RECHECK_SECONDS && id.rfind("3d:", 0) == 0) {
+                coverNotOnServer[id] = since; // no full cover: the box is made from the front
+                fullMissing.insert(id);
+            } else if (since > 0 && since <= now && now - since < RECHECK_SECONDS && customCovers.count(id) == 0) {
                 coverNotOnServer[id] = since;
                 coverMissing.insert(id);
                 kept++;
@@ -1017,6 +1112,180 @@ namespace {
         return nullptr;
     }
 
+    //! the GameTDB id of a key (eShop games: 4 characters) and the other ids worth a try
+    std::string tdbIdOf(const std::string &id, std::vector<std::string> &otherIds) {
+        std::string tdbId = id;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            auto info = infos.find(id);
+            if (info != infos.end() && !info->second.tdbId.empty()) {
+                tdbId = info->second.tdbId;
+            }
+        }
+        //! our id from the product code ("AVEE01") when GameTDB knows the game as "AVEE"
+        if (tdbId != id && id.size() == 6) {
+            otherIds.push_back(id);
+        }
+        return tdbId;
+    }
+
+    //! the flat cover (front) of a key: your own, from the SD card or from GameTDB
+    std::shared_ptr<GameDb::Cover> loadFront(const std::string &id, bool &notOnServer, OSTime loadStart) {
+        std::shared_ptr<GameDb::Cover> cover;
+        std::string customPath;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            auto custom = customCovers.find(id);
+            if (custom != customCovers.end()) {
+                customPath = custom->second;
+            }
+        }
+        if (!customPath.empty()) {
+            uint8_t *data = nullptr;
+            uint32_t size = 0;
+            if (FSUtils::LoadFileToMem(customPath.c_str(), &data, &size) >= 0 && data != nullptr) {
+                cover = jpegToCover(std::string((const char *) data, size), false, true);
+                free(data);
+            }
+            DEBUG_FUNCTION_LINE("Your cover for %s (%s): %s in %lld ms", id.c_str(), customPath.c_str(), cover != nullptr ? "ok" : "could not be read",
+                                OSTicksToMilliseconds(OSGetTime() - loadStart));
+        }
+        if (cover == nullptr) {
+            cover = loadCover(coverFile(id));
+            if (cover != nullptr) {
+                DEBUG_FUNCTION_LINE("Cover %s from the SD card in %lld ms", id.c_str(), OSTicksToMilliseconds(OSGetTime() - loadStart));
+            }
+        }
+        //! "custom:<title id>": homebrew / system apps, only your own cover, never GameTDB
+        if (cover == nullptr && !networkFailed && id.rfind("custom:", 0) != 0) {
+            bool known;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                known = coverMissing.count(id) != 0;
+            }
+            if (!known) {
+                std::vector<std::string> otherIds;
+                std::string tdbId = tdbIdOf(id, otherIds);
+                cover             = downloadCover(tdbId, coverFile(id), notOnServer, otherIds);
+            }
+        }
+        return cover;
+    }
+
+    //! GameTDB's full cover (back, spine, front) of the game or the same game elsewhere -> a box
+    std::shared_ptr<GameDb::Cover> downloadFullBox(const std::string &id, const std::string &savePath, bool &all404) {
+        std::vector<std::string> otherIds;
+        std::string tdbId = tdbIdOf(id, otherIds);
+        all404            = true;
+        if (tdbId.rfind("wii/", 0) == 0 || tdbId.size() < 4) {
+            return nullptr; // Wii / GameCube boxes are made from the front
+        }
+        std::vector<std::string> ids = {tdbId};
+        ids.insert(ids.end(), otherIds.begin(), otherIds.end());
+        for (char r : std::string("EPJ")) {
+            if (r != tdbId[3]) {
+                ids.push_back(tdbId.substr(0, 3) + r);
+            }
+        }
+        std::vector<std::string> tried;
+        for (auto &candidate : ids) {
+            if (candidate.size() < 4 || std::find(tried.begin(), tried.end(), candidate) != tried.end()) {
+                continue;
+            }
+            tried.push_back(candidate);
+            std::vector<std::string> folders = candidate == tdbId ? regionFolders(candidate[3])
+                                                                  : std::vector<std::string>{candidate[3] == 'J' ? "JA" : (candidate[3] == 'P' ? "EN" : "US")};
+            for (auto &folder : folders) {
+                if (stopRequested) {
+                    all404 = false;
+                    return nullptr;
+                }
+                std::string data;
+                long status = 0;
+                if (download(std::string(COVER_URL) + "coverfullHQ/" + folder + "/" + candidate + ".jpg", data, &status)) {
+                    auto box = boxFromFull(data);
+                    if (box == nullptr) {
+                        DEBUG_FUNCTION_LINE("Could not decode the full cover of %s", candidate.c_str());
+                        all404 = false;
+                        return nullptr;
+                    }
+                    saveCover(savePath, *box);
+                    DEBUG_FUNCTION_LINE("3D cover of %s from the full cover of %s", id.c_str(), candidate.c_str());
+                    return box;
+                }
+                if (networkFailed) {
+                    all404 = false;
+                    return nullptr;
+                }
+                all404 &= status == 404;
+            }
+        }
+        return nullptr;
+    }
+
+    //! "3d:<key>": the box of a key. Your own cover first (with a plain spine), then the box
+    //! on the SD card, GameTDB's full cover, and the front with a plain spine.
+    std::shared_ptr<GameDb::Cover> loadBox(const std::string &id, OSTime loadStart) {
+        std::string base = id.substr(3);
+        bool custom;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            custom = customCovers.count(base) != 0;
+        }
+        std::shared_ptr<GameDb::Cover> box;
+        if (!custom) {
+            box = loadCover(coverFile(id));
+            bool noFull;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                noFull = fullMissing.count(id) != 0;
+            }
+            if (box == nullptr && !noFull && !networkFailed && base.rfind("custom:", 0) != 0) {
+                bool all404 = false;
+                box         = downloadFullBox(base, coverFile(id), all404);
+                if (box == nullptr && all404 && !stopRequested) {
+                    std::lock_guard<std::mutex> guard(lock);
+                    fullMissing.insert(id);
+                    coverNotOnServer[id] = (int64_t) time(nullptr);
+                    saveMissingCovers();
+                }
+            }
+        }
+        if (box == nullptr) {
+            std::shared_ptr<const GameDb::Cover> front;
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                for (auto &entry : coverCache) {
+                    if (entry.first == base) {
+                        front = entry.second;
+                    }
+                }
+            }
+            bool notOnServer = false;
+            if (front == nullptr) {
+                auto loaded = loadFront(base, notOnServer, loadStart);
+                front       = loaded;
+                std::lock_guard<std::mutex> guard(lock);
+                if (loaded == nullptr) {
+                    coverMissing.insert(base);
+                    if (notOnServer) {
+                        coverNotOnServer[base] = (int64_t) time(nullptr);
+                        saveMissingCovers();
+                    }
+                } else {
+                    coverCache.emplace_back(base, loaded);
+                    while (coverCache.size() > COVER_CACHE_SIZE) {
+                        coverCache.pop_front();
+                    }
+                }
+            }
+            if (front != nullptr) {
+                box = boxFromFront(*front);
+            }
+        }
+        return box;
+    }
+
     void run() {
         std::set<std::string> ids;
         {
@@ -1094,46 +1363,10 @@ namespace {
             OSTime loadStart = OSGetTime();
             bool notOnServer = false;
             std::shared_ptr<GameDb::Cover> cover;
-            std::string customPath;
-            {
-                std::lock_guard<std::mutex> guard(lock);
-                auto custom = customCovers.find(id);
-                if (custom != customCovers.end()) {
-                    customPath = custom->second;
-                }
-            }
-            if (!customPath.empty()) {
-                uint8_t *data = nullptr;
-                uint32_t size = 0;
-                if (FSUtils::LoadFileToMem(customPath.c_str(), &data, &size) >= 0 && data != nullptr) {
-                    cover = jpegToCover(std::string((const char *) data, size), false, true);
-                    free(data);
-                }
-                DEBUG_FUNCTION_LINE("Your cover for %s (%s): %s in %lld ms", id.c_str(), customPath.c_str(), cover != nullptr ? "ok" : "could not be read",
-                                    OSTicksToMilliseconds(OSGetTime() - loadStart));
-            }
-            if (cover == nullptr) {
-                cover = loadCover(coverFile(id));
-                if (cover != nullptr) {
-                    DEBUG_FUNCTION_LINE("Cover %s from the SD card in %lld ms", id.c_str(), OSTicksToMilliseconds(OSGetTime() - loadStart));
-                }
-            }
-            //! "custom:<title id>": homebrew / system apps, only your own cover, never GameTDB
-            if (cover == nullptr && !networkFailed && id.rfind("custom:", 0) != 0) {
-                std::string tdbId = id;
-                {
-                    std::lock_guard<std::mutex> guard(lock);
-                    auto info = infos.find(id);
-                    if (info != infos.end() && !info->second.tdbId.empty()) {
-                        tdbId = info->second.tdbId;
-                    }
-                }
-                //! our id from the product code ("AVEE01") when GameTDB knows the game as "AVEE"
-                std::vector<std::string> otherIds;
-                if (tdbId != id && id.size() == 6) {
-                    otherIds.push_back(id);
-                }
-                cover = downloadCover(tdbId, coverFile(id), notOnServer, otherIds);
+            if (id.rfind("3d:", 0) == 0) {
+                cover = loadBox(id, loadStart);
+            } else {
+                cover = loadFront(id, notOnServer, loadStart);
             }
             std::lock_guard<std::mutex> guard(lock);
             if (cover == nullptr) {
@@ -1219,10 +1452,11 @@ bool GameDb::get(const std::string &id, Info &out) {
     return true;
 }
 
-GameDb::CoverState GameDb::getCover(const std::string &id, std::shared_ptr<const Cover> &out) {
-    if (id.empty()) {
+GameDb::CoverState GameDb::getCover(const std::string &key, std::shared_ptr<const Cover> &out) {
+    if (key.empty()) {
         return CoverState::None;
     }
+    std::string id = boxes ? "3d:" + key : key;
     std::lock_guard<std::mutex> guard(lock);
     for (auto it = coverCache.begin(); it != coverCache.end(); ++it) {
         if (it->first == id) {
@@ -1244,9 +1478,20 @@ GameDb::CoverState GameDb::getCover(const std::string &id, std::shared_ptr<const
     return CoverState::Pending;
 }
 
+void GameDb::setCovers3D(bool on) {
+    boxes = on;
+}
+
+bool GameDb::covers3D() {
+    return boxes;
+}
+
 void GameDb::prefetchCovers(const std::vector<std::string> &ids) {
     std::lock_guard<std::mutex> guard(lock);
-    prefetch.assign(ids.begin(), ids.end());
+    prefetch.clear();
+    for (auto &id : ids) {
+        prefetch.push_back(boxes && !id.empty() ? "3d:" + id : id);
+    }
     wake.notify_all();
 }
 

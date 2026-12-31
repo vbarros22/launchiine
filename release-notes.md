@@ -6,6 +6,8 @@ Extract `launchiine-v0.5.zip` to the root of the SD card (or copy `men.rpx` to `
 Coming from an older version: just overwrite the files. Your folders and settings in `sd:/wiiu/launchiine/` are kept; the new `launchiine_helper.wps` plugin is only needed for the *Original Wii U Menu* option.
 
 ## Coming in the next version (not released yet)
+- **3D covers:** ZL menu → *3D covers* shows the covers as boxes in 3D with their spine, in the TV view and in the carousel, made from GameTDB's full covers in high quality.
+- **Carousel:** left / right go to the previous / next cover, in the carousel's order (they followed the grid before and skipped titles).
 - **Carousel on the TV:** ZL menu → *Carousel on the TV* shows the covers in a row in 3D, the selected one big in the middle with its name below, a reflection on the floor. ZR shows the description of the selected title.
 - **More covers for eShop games:** when GameTDB has no cover under a game's own ID (often eShop games, e.g. Axiom Verge), the cover of the same game from another region is used.
 - **Your own theme:** images in `custom/theme/` replace launchiine's own (background, tiles, arrows, dialogs, folder bar …), `colors.txt` changes the text colors and the background bubbles.

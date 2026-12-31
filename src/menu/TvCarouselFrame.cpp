@@ -106,7 +106,7 @@ TvCarouselFrame::Cover *TvCarouselFrame::coverFor(const std::string &gameDbId, b
     Cover cover;
     if (state == GameDb::CoverState::Ready && data != nullptr) {
         budget      = false;
-        cover.image = new RawImage(data->width, data->height, data->pixels.data());
+        cover.image = new RawImage(data->width, data->height, data->pixels.data(), data->spine);
         if (!cover.image->isValid()) {
             delete cover.image;
             cover.image = nullptr;
@@ -128,6 +128,16 @@ TvCarouselFrame::Cover *TvCarouselFrame::coverFor(const std::string &gameDbId, b
         coverAge.pop_front();
     }
     return &covers[gameDbId];
+}
+
+void TvCarouselFrame::reloadCovers() {
+    for (auto &cover : covers) {
+        if (cover.second.image != nullptr) {
+            AsyncExecutor::pushForDelete(cover.second.image);
+        }
+    }
+    covers.clear();
+    coverAge.clear();
 }
 
 void TvCarouselFrame::updateTexts() {
@@ -214,6 +224,21 @@ void TvCarouselFrame::drawItem(CVideo *pVideo, uint64_t id, float offset, const 
     }
     float fade  = a <= VISIBLE - 1 ? 1.0f : std::max(0.0f, VISIBLE - a); // the outermost fades in
     float floor = CENTER_Y - COVER_H;                                    // every item stands on it
+
+    if (cover != nullptr && cover->image != nullptr && cover->image->getSpine() != 0) {
+        //! a 3D box: its front as high as a flat cover, the spine or the pages to the side
+        halfW           = COVER_H * cover->image->getFrontWidth() / (float) cover->image->getHeight();
+        glm::mat4 world = glm::translate(glm::mat4(1.0f), glm::vec3(x, floor + halfH, z));
+        world           = glm::rotate(world, rad(angle), glm::vec3(0.0f, 1.0f, 0.0f));
+        glm::vec4 color(1.0f, 1.0f, 1.0f, fade);
+        if (reflection) {
+            color = glm::vec4(1.0f, 1.0f, 1.0f, 0.22f * fade);
+        } else if (a > 0.5f) {
+            color = glm::vec4(0.78f, 0.78f, 0.78f, fade);
+        }
+        RawImage::drawBox(texture, sampler, halfW, halfH, world, projection, view, glm::vec3(0.0f, 0.0f, CAMERA_Z), color, reflection, floor);
+        return;
+    }
 
     glm::mat4 model = glm::translate(view, glm::vec3(x, floor + halfH, z));
     model           = glm::rotate(model, rad(angle), glm::vec3(0.0f, 1.0f, 0.0f));

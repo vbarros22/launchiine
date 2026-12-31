@@ -49,6 +49,8 @@ The original was published as an unfinished work in progress; this fork picks it
   A description longer than the screen turns its pages by itself, or with ZR (page number at the bottom).
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
+- **3D covers** (ZL menu → *3D covers*): the covers as boxes in 3D, with their spine, on the TV view and in the carousel – made from GameTDB's full covers
+  (back, spine and front), or from the front with a plain spine. Kept in `cache/covers3d/`.
 - **Carousel on the TV** (ZL menu → *Carousel on the TV*): the covers in a row in 3D, the selected one big in the middle, with its name below.
   ZR shows the description of the selected title, moving the selection goes back to the carousel.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
@@ -182,6 +184,7 @@ Everything lives in `sd:/wiiu/launchiine/`, sorted into three folders. Files of 
 `cache/` – what launchiine downloads or builds itself (safe to delete, it is rebuilt):
 - `names.txt`, `icons.bin` – title names and icons
 - `gamedb8.txt` – GameTDB info of your games
+- `covers3d/` – the 3D covers (boxes)
 - `covers/` – downloaded covers (about 600 KB each); `covers/missing.txt` lists the games GameTDB has no cover for, asked again after a week
 
 `custom/` – what you add (all optional):

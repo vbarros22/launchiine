@@ -35,6 +35,16 @@ public:
     void nextPage();
 
     //! the description is longer than the screen (turns its pages)
+    //! the cover style changed (flat / 3D): load the cover again
+    void reloadCover() {
+        framesSinceShown = 0;
+        coverLoaded      = false;
+        setCover(nullptr);
+        if (!gameDbId.empty()) {
+            tryCover();
+        }
+    }
+
     bool hasPages() const {
         return synopsisPages.size() > 1;
     }

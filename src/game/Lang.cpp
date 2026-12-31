@@ -32,6 +32,8 @@ namespace {
         {"Dark theme",                 {"Thème sombre", "Dunkles Design", "Tema scuro", "Tema oscuro", "Tema escuro"}},
         {"Light theme",                {"Thème clair", "Helles Design", "Tema chiaro", "Tema claro", "Tema claro"}},
         {"Carousel on the TV",         {"Carrousel sur la TV", "Karussell auf dem Fernseher", "Carosello sulla TV", "Carrusel en la TV", "Carrossel na TV"}},
+        {"3D covers",                  {"Jaquettes 3D", "3D-Cover", "Copertine 3D", "Portadas 3D", "Capas 3D"}},
+        {"Flat covers",                {"Jaquettes plates", "Flache Cover", "Copertine piatte", "Portadas planas", "Capas planas"}},
         {"Game info on the TV",        {"Infos du jeu sur la TV", "Spielinfos auf dem Fernseher", "Info gioco sulla TV", "Información del juego en la TV", "Informações do jogo na TV"}},
         {"men.rpx not found on the SD card", {"men.rpx introuvable sur la carte SD", "men.rpx nicht auf der SD-Karte gefunden", "men.rpx non trovato sulla scheda SD", "No se encontró men.rpx en la tarjeta SD", "men.rpx não encontrado no cartão SD"}},
         {"Needs %s in the plugins folder (see README)", {"Nécessite %s dans le dossier plugins (voir README)", "Benötigt %s im Ordner plugins (siehe README)", "Serve %s nella cartella plugins (vedi README)", "Necesita %s en la carpeta plugins (ver README)", "Precisa do %s na pasta plugins (veja o README)"}},

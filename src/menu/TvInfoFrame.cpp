@@ -203,7 +203,8 @@ void TvInfoFrame::setCover(RawImage *image) {
     coverImage = image;
     //! the cover replaces the icon (its tile showed behind a wide cover of your own)
     showIcon(false);
-    float scale = std::min(COVER_MAX_W / coverImage->getWidth(), COVER_MAX_H / coverImage->getHeight());
+    //! a box: its front fills the space (the spine is seen from the side)
+    float scale = std::min(COVER_MAX_W / coverImage->getFrontWidth(), COVER_MAX_H / coverImage->getHeight());
     coverImage->setScale(scale);
     coverImage->setPosition(COVER_X, 0);
     append(coverImage);
@@ -215,7 +216,7 @@ bool TvInfoFrame::tryCover() {
     auto state = GameDb::getCover(gameDbId, cover);
     if (state == GameDb::CoverState::Ready) {
         //! raw pixels from the worker: a row copy, nothing to decode here
-        setCover(new RawImage(cover->width, cover->height, cover->pixels.data()));
+        setCover(new RawImage(cover->width, cover->height, cover->pixels.data(), cover->spine));
         coverLoaded = coverImage != nullptr;
         showIcon(!coverLoaded);
         if (creditText.isVisible() != (hasInfo || coverLoaded)) {

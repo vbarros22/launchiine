@@ -53,8 +53,17 @@ namespace GameDb {
     struct Cover {
         uint16_t width  = 0;
         uint16_t height = 0;
+        //! a box for the 3D covers: the spine is the left part of the picture (this many
+        //! pixels), the front the rest. 0: a flat cover (the front only)
+        uint16_t spine = 0;
         std::vector<uint16_t> pixels;
     };
+
+    //! 3D covers (ZL menu): getCover and prefetchCovers give boxes (spine + front) instead of
+    //! the fronts. Built from GameTDB's full covers (back, spine, front), else from the front
+    //! with a plain spine. Kept in cache/covers3d/. Render thread.
+    void setCovers3D(bool on);
+    bool covers3D();
 
     enum class CoverState { Pending,
                             Ready,
