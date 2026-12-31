@@ -61,7 +61,8 @@ public:
     //! that order) instead of the neighbour on the grid
     //! pageSound: the page sound when the selection goes to another page (only when the
     //! grid is seen); instantPages: no page animation (the grid is hidden behind the carousel)
-    virtual void setLinearNavigation(bool linear, bool pageSound = true, bool instantPages = false) {}
+    //! pageSound: 0 none (only the select sound), 1 on the GamePad only, 2 on both
+    virtual void setLinearNavigation(bool linear, int32_t pageSound = 2, bool instantPages = false) {}
 
     //! select a title and tell it like a move with the D-pad (the carousel's L / R)
     virtual void selectTitle(uint64_t id) {}

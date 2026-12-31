@@ -39,6 +39,9 @@ public:
     //! the cover style changed (flat / 3D): load the covers again
     void reloadCovers();
 
+    //! a better cover arrived for this key (shared textures: once for both carousels)
+    static void dropCover(const std::string &gameDbId);
+
     void process() override;
     void draw(CVideo *pVideo) override;
 

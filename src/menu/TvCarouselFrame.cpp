@@ -173,6 +173,17 @@ RawImage *TvCarouselFrame::folderBox(uint32_t rgb) {
     return image;
 }
 
+void TvCarouselFrame::dropCover(const std::string &gameDbId) {
+    auto it = covers.find(gameDbId);
+    if (it != covers.end()) {
+        if (it->second.image != nullptr) {
+            AsyncExecutor::pushForDelete(it->second.image);
+        }
+        covers.erase(it);
+        coverAge.remove(gameDbId);
+    }
+}
+
 void TvCarouselFrame::reloadCovers() {
     for (auto &cover : covers) {
         if (cover.second.image != nullptr) {

@@ -36,6 +36,10 @@ public:
 
     //! the description is longer than the screen (turns its pages)
     //! the cover style changed (flat / 3D): load the cover again
+    const std::string &currentGameDbId() const {
+        return gameDbId;
+    }
+
     void reloadCover() {
         framesSinceShown = 0;
         coverLoaded      = false;

@@ -63,6 +63,11 @@ namespace GameDb {
     //! the fronts. Built from GameTDB's full covers (back, spine, front), else from the front
     //! with a plain spine. Kept in cache/covers3d/. Render thread.
     void setCovers3D(bool on);
+
+    //! keys (as given to getCover) whose box was replaced by a better one since the last call:
+    //! a box made from the front comes at once, GameTDB's full cover is looked for afterwards,
+    //! when nothing else waits. Render thread.
+    std::vector<std::string> takeUpgradedCovers();
     bool covers3D();
 
     enum class CoverState { Pending,

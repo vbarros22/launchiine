@@ -842,7 +842,7 @@ void GuiIconGrid::changePage(int32_t delta) {
     if (newPage < 0 || newPage > lastPage) {
         return;
     }
-    Sounds::play(Sounds::Id::Page);
+    playPageSound();
 
     //! keep the selection in the same slot (row/column) on the new page
     int32_t offset        = offsetForTitleId(selectedGame);
@@ -1244,7 +1244,15 @@ void GuiIconGrid::linearStep(int32_t dir, int32_t steps) {
 }
 
 void GuiIconGrid::playMoveSound(int32_t pageBefore) {
-    Sounds::play(curPage != pageBefore && pageSounds ? Sounds::Id::Page : Sounds::Id::Select);
+    if (curPage != pageBefore && pageSounds != 0) {
+        playPageSound();
+    } else {
+        Sounds::play(Sounds::Id::Select);
+    }
+}
+
+void GuiIconGrid::playPageSound() {
+    Sounds::play(Sounds::Id::Page, pageSounds == 1 ? Sounds::Device::GamePad : Sounds::Device::Both);
 }
 
 void GuiIconGrid::selectTitle(uint64_t id) {

@@ -439,6 +439,8 @@ void MainWindow::process() {
         //! grid on the TV: the info is on the GamePad
         //! only on changes: GuiFrame::setVisible shows every child again (icons inside
         //! folders, the folder bar, the cover or the icon of the TV view)
+        //! grid on both: the TV shows the grid (like the GamePad) until ZR shows the info
+        tvInfoEnabled    = screenMode != 1 || carouselInfoShown;
         bool carousel    = carouselOnTv() && !carouselInfoShown && tvCarousel != nullptr;
         bool onDrc       = carouselOnDrc() && drcCarousel != nullptr;
         bool gridVisible = gridOnTv || !tvInfoEnabled;
@@ -455,12 +457,13 @@ void MainWindow::process() {
         if (drcCarousel != nullptr && drcCarousel->isVisible() != onDrc) {
             drcCarousel->setVisible(onDrc);
         }
-        if (swapFrame != nullptr && swapFrame->isVisible() != (screenMode == 2)) {
-            swapFrame->setVisible(screenMode == 2); // X only swaps grid and game info
+        if (swapFrame != nullptr && swapFrame->isVisible()) {
+            swapFrame->setVisible(false); // no more swapping: ZL → Screens
         }
         if (currentDrcFrame != nullptr) {
             //! the page sound only when the grid is seen; behind the carousel no page animation
-            currentDrcFrame->setLinearNavigation(carouselOnTv() || onDrc, !onDrc, onDrc);
+            //! page sound: none behind the carousel, only on the GamePad when the TV shows the carousel
+            currentDrcFrame->setLinearNavigation(carouselOnTv() || onDrc, onDrc ? 0 : (carouselOnTv() ? 1 : 2), onDrc);
         }
         if (onDrc && currentDrcFrame != nullptr) {
             uint32_t version = currentDrcFrame->getDisplayOrderVersion();
@@ -482,6 +485,13 @@ void MainWindow::process() {
         }
         if (currentDrcFrame != nullptr) {
             updateTvInfo(currentDrcFrame->getSelectedGame());
+        }
+        //! full covers that replaced boxes made from the front
+        for (auto &key : GameDb::takeUpgradedCovers()) {
+            TvCarouselFrame::dropCover(key);
+            if (tvInfo->currentGameDbId() == key) {
+                tvInfo->reloadCover();
+            }
         }
     }
 
@@ -591,7 +601,7 @@ void MainWindow::update(GuiController *controller) {
     //! buttons for every controller (Pro Controller / Wii Remote too, without a GamePad)
     bool idle = accountFrame == nullptr && listMenu == nullptr && !isKeyboardOpen() && pendingKeyboardFrames == 0 && !launchInProgress && !isInputBlocked();
     if (idle && currentDrcFrame != nullptr && tvInfo != nullptr) {
-        if ((controller->data.buttons_d & GuiTrigger::BUTTON_X) && screenMode == 2) {
+        if ((controller->data.buttons_d & GuiTrigger::BUTTON_X) && false) {
             //! back to the GamePad: the TV shows the game info again (not the ZR mirror)
             if (gridOnTv && !tvInfoEnabled) {
                 tvInfoEnabled = true;
@@ -606,14 +616,14 @@ void MainWindow::update(GuiController *controller) {
         //! ZR: next page of a long description on the TV. With the carousel: the info of the
         //! selected title, ZR again turns its pages (or goes back to the carousel)
         if (controller->data.buttons_d & GuiTrigger::BUTTON_ZR) {
-            if (carouselOnTv() && !carouselInfoShown) {
-                carouselInfoShown = true;
+            if (!carouselInfoShown) {
+                carouselInfoShown = true; // the info on the TV, in every screen layout
             } else if (tvInfo->isVisible()) {
                 tvInfo->nextPage();
             }
         }
         //! B: from the info back to the carousel (and nothing else: a folder stays open)
-        if ((controller->data.buttons_d & GuiTrigger::BUTTON_B) && carouselOnTv() && carouselInfoShown) {
+        if ((controller->data.buttons_d & GuiTrigger::BUTTON_B) && carouselInfoShown) {
             carouselInfoShown = false;
             Sounds::play(Sounds::Id::Back);
             return;
@@ -717,7 +727,7 @@ void MainWindow::update(GuiController *controller) {
             pad->data.y            = pointerY;
         };
         bool tvShowsInfo = !gridOnTv && tvInfoEnabled && tvInfo != nullptr;
-        if (tvShowsInfo && screenMode == 2 && validPointer && (pad->data.buttons_d & GuiTrigger::BUTTON_A) && idle) {
+        if (tvShowsInfo && false && validPointer && (pad->data.buttons_d & GuiTrigger::BUTTON_A) && idle) {
             //! a Wii Remote pointing at the TV while the TV only shows the game info: there is
             //! nothing to click there, and A used to launch the game selected on the GamePad.
             //! Bring the grid to the TV instead, so the pointer can select and launch.
@@ -963,13 +973,13 @@ void MainWindow::OnSwapButtonClicked(GuiButton *button, const GuiController *con
 }
 
 void MainWindow::setScreenMode(int32_t mode) {
-    if (mode != 2 && gridOnTv) {
-        setGridOnTv(false); // the carousel needs the grid on the GamePad
+    if (gridOnTv) {
+        setGridOnTv(false); // the grid stays on the GamePad (the TV shows a copy or the carousel)
     }
     screenMode        = mode;
     carouselInfoShown = false;
     tvInfoEnabled     = true;
-    DEBUG_FUNCTION_LINE("Screens: %s", mode == 0 ? "carousel on both" : (mode == 1 ? "carousel on the TV, grid on the GamePad" : "grid and game info"));
+    DEBUG_FUNCTION_LINE("Screens: %s", mode == 0 ? "carousel on both" : (mode == 1 ? "grid on both" : "grid on the GamePad, carousel on the TV"));
     saveScreenSettings();
 }
 
@@ -1066,20 +1076,21 @@ void MainWindow::loadScreenSettings() {
     free(buffer);
     //! the ZR mirror mode is gone: the TV always shows the game info when the grid is on the GamePad
     tvInfoEnabled = true;
-    //! "screens=N"; before: "carousel=1" was the carousel on the TV only, without it the grid
+    //! "layout=N"; before: "screens=" (0 both, 1 TV carousel, 2 grid + info) and "carousel=1"
+    size_t layout  = text.find("layout=");
     size_t screens = text.find("screens=");
-    if (screens != std::string::npos) {
-        screenMode = std::clamp(atoi(text.c_str() + screens + 8), 0, 2);
+    if (layout != std::string::npos) {
+        screenMode = std::clamp(atoi(text.c_str() + layout + 7), 0, 2);
+    } else if (screens != std::string::npos) {
+        int32_t old = atoi(text.c_str() + screens + 8);
+        screenMode  = old == 1 ? 2 : (old == 2 ? 1 : 0);
     } else if (text.find("carousel=") != std::string::npos) {
-        screenMode = text.find("carousel=1") != std::string::npos ? 1 : 2;
-    }
-    if (screenMode == 2 && text.find("gridOnTv=1") != std::string::npos) {
-        setGridOnTv(true);
+        screenMode = text.find("carousel=1") != std::string::npos ? 2 : 1;
     }
 }
 
 void MainWindow::saveScreenSettings() {
-    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\nscreens=" + std::to_string(screenMode) + "\n";
+    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\nlayout=" + std::to_string(screenMode) + "\n";
     FSUtils::CreateSubfolder(LAUNCHIINE_SETTINGS);
     FSUtils::saveBufferToFile(SCREEN_SETTINGS, (void *) text.data(), text.size());
 }
@@ -1468,8 +1479,8 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
                 openOriginalMenu();
             } else if (index == 2) {
                 menuKind = MenuKind::Screens;
-                openListMenu(Lang::tr("Screens"), {Lang::tr("Carousel on the TV and the GamePad"), Lang::tr("Carousel on the TV, grid on the GamePad"),
-                                                   Lang::tr("Grid on the GamePad, game info on the TV")});
+                openListMenu(Lang::tr("Screens"), {Lang::tr("Carousel on the TV and the GamePad"), Lang::tr("Grid on the TV and the GamePad"),
+                                                   Lang::tr("Grid on the GamePad, carousel on the TV")});
             } else if (index == 3) {
                 switchTheme();
             }

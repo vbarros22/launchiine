@@ -21,5 +21,9 @@ namespace Sounds {
 
     //! loads the sounds (call once the sound system runs)
     void init();
-    void play(Id id);
+    //! where a sound is heard: both speakers, or only the GamePad's (a page turn of the
+    //! grid on the GamePad while the TV shows the carousel)
+    enum class Device { Both,
+                        GamePad };
+    void play(Id id, Device device = Device::Both);
 } // namespace Sounds

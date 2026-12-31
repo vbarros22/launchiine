@@ -11,8 +11,9 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - **3D covers:** the covers are boxes in 3D with their spine, in the TV view and in the carousel, made from GameTDB's full covers in high quality.
 - **Covers for folders:** a picture named like the folder in `custom/covers/` (`Homebrew.png`). In the carousel, folders without one are boxes in their color with their icon.
 - **Carousel:** left / right go to the previous / next cover, in the carousel's order (they followed the grid before and skipped titles); held, they go faster and faster.
-- **Carousel:** the covers in a row in 3D, the selected one big in the middle with its name below, a reflection on the floor – on the TV and the GamePad from the start. ZL menu → *Screens*: carousel on both, carousel on the TV with the grid on the GamePad, or the grid with the game info like before. ZR shows the description, B goes back; L / R jump by letter; on the GamePad a tap moves or starts.
-- **Smoother page turns** on the grid; the page sound only when the grid is seen.
+- **Carousel:** the covers in a row in 3D, the selected one big in the middle with its name below, a reflection on the floor – on the TV and the GamePad from the start. ZL menu → *Screens*: carousel on both, grid on both, or grid on the GamePad with the carousel on the TV. ZR shows the description on the TV in every layout, B goes back; L / R jump by letter; on the GamePad a tap moves or starts. X no longer swaps the screens.
+- **Covers come faster:** 3D boxes are shown from the front at once, GameTDB's full cover replaces it when it arrives; covers are prepared about 4 times faster.
+- **Smoother page turns** on the grid; the page sound only when the grid is seen, and only from the GamePad when the TV shows the carousel.
 - **More covers for eShop games:** when GameTDB has no cover under a game's own ID (often eShop games, e.g. Axiom Verge), the cover of the same game from another region is used.
 - **Your own theme:** images in `custom/theme/` replace launchiine's own (background, tiles, arrows, dialogs, folder bar …), `colors.txt` changes the text colors and the background bubbles.
 - **Covers by name:** a cover in `custom/covers/` can be named like the title in the bubble (`RetroArch.png`), not only after the title ID.

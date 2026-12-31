@@ -2,7 +2,12 @@
 #include "common/Paths.h"
 #include "resources/Resources.h"
 #include "utils/logger.h"
+#include <cstring>
 #include <gui/GuiSound.h>
+#include <gui/sounds/SoundHandler.hpp>
+#include <sndcore2/core.h>
+#include <sndcore2/device.h>
+#include <sndcore2/voice.h>
 #include <string>
 #include <sys/stat.h>
 
@@ -13,7 +18,34 @@ namespace {
     constexpr off_t MAX_USER_SIZE = 2 * 1024 * 1024;
 
     GuiSound *sounds[(int) Sounds::Id::Count] = {};
-    bool loaded                               = false;
+
+    //! GuiSound keeps its voice number to itself
+    struct SoundVoice : GuiSound {
+        int32_t index() const {
+            return voice;
+        }
+    };
+
+    //! TV and GamePad volume of the voice of a sound (0x8000: full, like libgui sets it)
+    void route(GuiSound *sound, bool tv) {
+        int32_t index = static_cast<SoundVoice *>(sound)->index();
+        Voice *v      = SoundHandler::instance()->getVoice(index);
+        auto *ax      = v != nullptr ? (AXVoice *) v->getVoice() : nullptr;
+        if (ax == nullptr) {
+            return;
+        }
+        AXVoiceDeviceMixData mix[6];
+        memset(mix, 0, sizeof(mix));
+        mix[0].bus[0].volume = tv ? 0x8000 : 0;
+        mix[1].bus[0].volume = tv ? 0x8000 : 0;
+        AXVoiceBegin(ax);
+        AXSetVoiceDeviceMix(ax, AX_DEVICE_TYPE_TV, 0, mix);
+        mix[0].bus[0].volume = 0x8000;
+        mix[1].bus[0].volume = 0x8000;
+        AXSetVoiceDeviceMix(ax, AX_DEVICE_TYPE_DRC, 0, mix);
+        AXVoiceEnd(ax);
+    }
+    bool loaded = false;
 } // namespace
 
 namespace Sounds {
@@ -47,12 +79,13 @@ namespace Sounds {
         DEBUG_FUNCTION_LINE("Sounds: %d of %d from the SD card", users, (int) Id::Count);
     }
 
-    void play(Id id) {
+    void play(Id id, Device device) {
         if (!loaded) {
             init();
         }
         GuiSound *sound = sounds[(int) id];
         if (sound != nullptr) {
+            route(sound, device == Device::Both);
             sound->Play();
         }
     }

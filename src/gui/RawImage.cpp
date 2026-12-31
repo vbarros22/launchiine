@@ -21,14 +21,28 @@ RawImage::RawImage(uint32_t w, uint32_t h, const uint16_t *rgb565, uint32_t spin
     if (texture.surface.image == nullptr) {
         return;
     }
+    //! one table lookup a pixel (a cover box is 365 000 pixels: the shifts took ~18 ms a frame)
+    static uint32_t *lut = nullptr;
+    if (lut == nullptr) {
+        lut = (uint32_t *) malloc(65536 * sizeof(uint32_t));
+        if (lut != nullptr) {
+            for (uint32_t c = 0; c < 65536; c++) {
+                uint32_t r = (c >> 11) & 0x1F, g = (c >> 5) & 0x3F, b = c & 0x1F;
+                lut[c] = (((r << 3) | (r >> 2)) << 24) | (((g << 2) | (g >> 4)) << 16) | (((b << 3) | (b >> 2)) << 8) | 0xFF;
+            }
+        }
+    }
+    if (lut == nullptr) {
+        free(texture.surface.image);
+        texture.surface.image = nullptr;
+        return;
+    }
     auto *dst = (uint32_t *) texture.surface.image;
     for (uint32_t y = 0; y < h; y++) {
         uint32_t *row       = dst + y * texture.surface.pitch;
         const uint16_t *src = rgb565 + y * w;
         for (uint32_t x = 0; x < w; x++) {
-            uint16_t c = src[x];
-            uint32_t r = (c >> 11) & 0x1F, g = (c >> 5) & 0x3F, b = c & 0x1F;
-            row[x] = (((r << 3) | (r >> 2)) << 24) | (((g << 2) | (g >> 4)) << 16) | (((b << 3) | (b >> 2)) << 8) | 0xFF;
+            row[x] = lut[src[x]];
         }
     }
     GX2Invalidate(GX2_INVALIDATE_MODE_CPU_TEXTURE, texture.surface.image, texture.surface.imageSize);

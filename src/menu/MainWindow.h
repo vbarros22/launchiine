@@ -273,8 +273,8 @@ private:
     //! selected title until the selection moves
     class TvCarouselFrame *tvCarousel = nullptr;
     //! the screens (ZL menu): 0 carousel on the TV and the GamePad (the grid stays behind
-    //! the GamePad's carousel for the buttons), 1 carousel on the TV and the grid on the
-    //! GamePad, 2 grid on the GamePad and game info on the TV (X swaps them)
+    //! the GamePad's carousel for the buttons), 1 grid on both, 2 grid on the GamePad and
+    //! carousel on the TV. The game info: ZR (B goes back)
     int32_t screenMode                 = 0;
     class TvCarouselFrame *drcCarousel = nullptr;
     bool carouselInfoShown             = false;
@@ -283,7 +283,7 @@ private:
     uint32_t drcCarouselOrderVersion   = 0xFFFFFFFF;
     bool drcTouchedBefore              = false;
     bool carouselOnTv() const {
-        return screenMode != 2 && !gridOnTv && tvInfoEnabled;
+        return screenMode != 1 && !gridOnTv;
     }
     bool carouselOnDrc() const {
         return screenMode == 0 && !gridOnTv;

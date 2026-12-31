@@ -31,8 +31,10 @@ namespace {
     //! the spine of a 3D box, in pixels next to a front of COVER_MAX_W (a Wii U case: 135 mm
     //! front, 17 mm spine; GameTDB's full covers: 768 + 96 px at 1080)
     constexpr int BOX_SPINE_W = 60;
-    std::atomic<bool> boxes{true};     // the covers are always 3D boxes now
-    std::set<std::string> fullMissing; // "3d:<id>": no full cover on GameTDB (the front is used)
+    std::atomic<bool> boxes{true};        // the covers are always 3D boxes now
+    std::set<std::string> fullMissing;    // "3d:<id>": no full cover on GameTDB (the front is used)
+    std::deque<std::string> fullUpgrades; // "3d:<id>" shown from the front, full cover still to look for
+    std::set<std::string> upgraded;       // "3d:<id>" whose full cover arrived (for takeUpgradedCovers)
     constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
     constexpr const char *MANUAL_ZIP = LAUNCHIINE_CUSTOM "/wiiutdb.zip";
     constexpr const char *DB_URL     = "http://www.gametdb.com/wiiutdb.zip?LANG=";
@@ -1273,13 +1275,11 @@ namespace {
                 noFull = fullMissing.count(id) != 0;
             }
             if (box == nullptr && !noFull && !networkFailed && base.rfind("custom:", 0) != 0) {
-                bool all404 = false;
-                box         = downloadFullBox(base, coverFile(id), all404);
-                if (box == nullptr && all404 && !stopRequested) {
-                    std::lock_guard<std::mutex> guard(lock);
-                    fullMissing.insert(id);
-                    coverNotOnServer[id] = (int64_t) time(nullptr);
-                    saveMissingCovers();
+                //! the box from the front now, the full cover later (each miss costs ~2.5 s
+                //! of requests, the covers on the screen must not wait for them)
+                std::lock_guard<std::mutex> guard(lock);
+                if (std::find(fullUpgrades.begin(), fullUpgrades.end(), id) == fullUpgrades.end()) {
+                    fullUpgrades.push_back(id);
                 }
             }
         }
@@ -1360,6 +1360,7 @@ namespace {
         }
 
         //! covers: first what the TV waits for, then the pages around the selection
+        std::string upgrade;
         while (!stopRequested) {
             std::string id;
             {
@@ -1375,7 +1376,9 @@ namespace {
                 while (!prefetch.empty() && cached(prefetch.front())) {
                     prefetch.pop_front();
                 }
-                wake.wait(guard, [&] { return stopRequested || (!coverRequest.empty() && !cached(coverRequest)) || !prefetch.empty(); });
+                wake.wait(guard, [&] {
+                    return stopRequested || (!coverRequest.empty() && !cached(coverRequest)) || !prefetch.empty() || (!fullUpgrades.empty() && !networkFailed);
+                });
                 if (stopRequested) {
                     break;
                 }
@@ -1387,9 +1390,35 @@ namespace {
                     if (cached(id)) {
                         continue;
                     }
+                } else if (!fullUpgrades.empty() && !networkFailed) {
+                    upgrade = fullUpgrades.front();
+                    fullUpgrades.pop_front();
                 } else {
                     continue;
                 }
+            }
+            if (!upgrade.empty()) {
+                //! nothing else waits: GameTDB's full cover of a box made from the front
+                bool all404 = false;
+                auto box    = downloadFullBox(upgrade.substr(3), coverFile(upgrade), all404);
+                std::lock_guard<std::mutex> guard(lock);
+                if (box != nullptr) {
+                    for (auto it = coverCache.begin(); it != coverCache.end();) {
+                        it = it->first == upgrade ? coverCache.erase(it) : std::next(it);
+                    }
+                    coverCache.emplace_back(upgrade, box);
+                    while (coverCache.size() > COVER_CACHE_SIZE) {
+                        coverCache.pop_front();
+                    }
+                    upgraded.insert(upgrade);
+                    changeCounter++;
+                } else if (all404 && !stopRequested) {
+                    fullMissing.insert(upgrade);
+                    coverNotOnServer[upgrade] = (int64_t) time(nullptr);
+                    saveMissingCovers();
+                }
+                upgrade.clear();
+                continue;
             }
 
             OSTime loadStart = OSGetTime();
@@ -1508,6 +1537,16 @@ GameDb::CoverState GameDb::getCover(const std::string &key, std::shared_ptr<cons
         wake.notify_all();
     }
     return CoverState::Pending;
+}
+
+std::vector<std::string> GameDb::takeUpgradedCovers() {
+    std::lock_guard<std::mutex> guard(lock);
+    std::vector<std::string> keys;
+    for (auto &id : upgraded) {
+        keys.push_back(id.substr(3));
+    }
+    upgraded.clear();
+    return keys;
 }
 
 void GameDb::setCovers3D(bool on) {

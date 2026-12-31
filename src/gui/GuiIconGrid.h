@@ -65,7 +65,7 @@ public:
 
     uint64_t neighborOf(uint64_t titleId) override;
 
-    void setLinearNavigation(bool linear, bool pageSound, bool instant) override {
+    void setLinearNavigation(bool linear, int32_t pageSound, bool instant) override {
         linearNavigation = linear;
         pageSounds       = pageSound;
         instantPages     = instant;
@@ -112,8 +112,9 @@ private:
     //! folder whose content is shown, 0 for the main grid
     uint64_t currentFolder = 0;
     bool linearNavigation  = false;
-    bool pageSounds        = true;
-    bool instantPages      = false;
+    int32_t pageSounds     = 2;
+    void playPageSound();
+    bool instantPages = false;
     //! page animation: from where, since when, to where (ease-out over PAGE_ANIM_MS)
     int32_t pageAnimFrom   = 0;
     int32_t pageAnimTarget = 0;
