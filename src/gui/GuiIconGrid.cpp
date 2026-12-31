@@ -1211,8 +1211,57 @@ void GuiIconGrid::setVisible(bool v) {
     }
 }
 
+void GuiIconGrid::linearStep(int32_t dir, int32_t steps) {
+    auto layout    = currentLayout();
+    int32_t offset = offsetForTitleId(getSelectedGame());
+    if (offset < 0) {
+        return;
+    }
+    uint64_t target = 0;
+    for (int32_t i = 0; i < steps; i++) {
+        uint64_t next = linearNeighbor(layout, offset, dir);
+        if (next == 0) {
+            break; // the first / last title
+        }
+        target = next;
+        offset = offsetForTitleId(next);
+    }
+    if (target != 0) {
+        int32_t pageBefore = curPage;
+        setSelectedGame(target);
+        gameSelectionChanged(this, selectedGame);
+        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+    }
+}
+
 void GuiIconGrid::update(GuiController *c) {
     GuiFrame::update(c);
+    if (!linearNavigation || c == nullptr) {
+        holds.clear();
+        return;
+    }
+    //! the press itself moved one title (OnLeftClick / OnRightClick); held: after 0.4 s it
+    //! repeats every 0.16 s, faster to every 0.06 s, and after 2 s / 4 s in steps of 2 / 4
+    uint32_t held = c->data.buttons_h;
+    int32_t dir   = (held & (GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT))     ? -1
+                    : (held & (GuiTrigger::BUTTON_RIGHT | GuiTrigger::STICK_L_RIGHT)) ? 1
+                                                                                      : 0;
+    Hold &hold    = holds[c->chan];
+    OSTime now    = OSGetTime();
+    if (dir == 0 || dir != hold.dir) {
+        hold.dir   = dir;
+        hold.start = now;
+        hold.next  = now + OSMillisecondsToTicks(400);
+        return;
+    }
+    if (now < hold.next) {
+        return;
+    }
+    int64_t heldMs   = OSTicksToMilliseconds(now - hold.start);
+    int64_t interval = std::max<int64_t>(60, 160 - (heldMs - 400) / 15);
+    int32_t steps    = heldMs > 4000 ? 4 : (heldMs > 2000 ? 2 : 1);
+    hold.next        = now + OSMillisecondsToTicks(interval);
+    linearStep(dir, steps);
 }
 
 void GuiIconGrid::updateButtonPositions() {

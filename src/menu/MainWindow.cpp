@@ -416,6 +416,20 @@ void MainWindow::process() {
                     customCovers[c.second] = customByName[c.first];
                 }
             }
+            //! folders: a cover named like the folder ("Homebrew.png", "Emulators.jpg")
+            std::vector<uint64_t> folderIds = {Folders::FOLDER_SYSTEM, Folders::FOLDER_HOMEBREW};
+            for (auto &folder : Folders::userFolders()) {
+                folderIds.push_back(folder.id);
+            }
+            for (uint64_t folder : folderIds) {
+                auto file = customFiles.find(coverFileKey(Folders::folderName(folder)));
+                if (file != customFiles.end()) {
+                    snprintf(hex, sizeof(hex), "%016llX", (unsigned long long) folder);
+                    std::string folderKey   = std::string("custom:") + hex;
+                    gameDbKeys[folder]      = folderKey;
+                    customCovers[folderKey] = file->second;
+                }
+            }
             GameDb::setCustomCovers(customCovers);
             DEBUG_FUNCTION_LINE("GameTDB: %d games", (int) games.size());
             GameDb::start(games);
@@ -780,8 +794,12 @@ void MainWindow::SetupMainView() {
     tvCarousel = new TvCarouselFrame(width, height, [this](uint64_t id) {
         TvCarouselFrame::Item item;
         if (Folders::isFolder(id)) {
-            item.name = Folders::folderName(id);
-            item.icon = currentDrcFrame != nullptr ? currentDrcFrame->folderIcon(id) : nullptr;
+            item.name        = Folders::folderName(id);
+            item.icon        = currentDrcFrame != nullptr ? currentDrcFrame->folderIcon(id) : nullptr;
+            item.folder      = true;
+            item.folderColor = Folders::folderColor(id);
+            auto key         = gameDbKeys.find(id);
+            item.gameDbId    = key != gameDbKeys.end() ? key->second : "";
         } else if (gameInfo *info = gameList.getGameInfo(id)) {
             item.name     = info->longName.empty() ? info->name : info->longName;
             auto key      = gameDbKeys.find(id);
@@ -899,14 +917,13 @@ void MainWindow::loadScreenSettings() {
     //! the ZR mirror mode is gone: the TV always shows the game info when the grid is on the GamePad
     tvInfoEnabled   = true;
     carouselEnabled = text.find("carousel=1") != std::string::npos;
-    GameDb::setCovers3D(text.find("covers3d=1") != std::string::npos);
     if (text.find("gridOnTv=1") != std::string::npos) {
         setGridOnTv(true);
     }
 }
 
 void MainWindow::saveScreenSettings() {
-    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\ncarousel=" + (carouselEnabled ? "1" : "0") + "\ncovers3d=" + (GameDb::covers3D() ? "1" : "0") + "\n";
+    std::string text = std::string("gridOnTv=") + (gridOnTv ? "1" : "0") + "\ntvInfo=" + (tvInfoEnabled ? "1" : "0") + "\ncarousel=" + (carouselEnabled ? "1" : "0") + "\n";
     FSUtils::CreateSubfolder(LAUNCHIINE_SETTINGS);
     FSUtils::saveBufferToFile(SCREEN_SETTINGS, (void *) text.data(), text.size());
 }
@@ -920,7 +937,10 @@ void MainWindow::updateTvInfo(uint64_t titleId) {
     std::string dbId;
     GuiImageData *icon = nullptr;
     if (Folders::isFolder(titleId)) {
-        name = Folders::folderName(titleId);
+        name     = Folders::folderName(titleId);
+        auto key = gameDbKeys.find(titleId); // a cover of its own, named like the folder
+        dbId     = key != gameDbKeys.end() ? key->second : "";
+        icon     = currentDrcFrame != nullptr ? currentDrcFrame->folderIcon(titleId) : nullptr;
     } else {
         gameInfo *info = gameList.getGameInfo(titleId);
         if (info != nullptr) {
@@ -1006,11 +1026,10 @@ void MainWindow::OnSettingsButtonClicked(GuiElement *element) {
     menuFolder            = grid != nullptr ? grid->getCurrentFolder() : 0;
     std::string theme     = Lang::tr(Theme::isDark() ? "Light theme" : "Dark theme");
     std::string tvView    = Lang::tr(carouselEnabled ? "Game info on the TV" : "Carousel on the TV");
-    std::string covers    = Lang::tr(GameDb::covers3D() ? "Flat covers" : "3D covers");
     if (menuFolder != 0) {
-        openListMenu("launchiine", {Lang::tr("Folder settings"), Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, covers, theme});
+        openListMenu("launchiine", {Lang::tr("Folder settings"), Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, theme});
     } else {
-        openListMenu("launchiine", {Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, covers, theme});
+        openListMenu("launchiine", {Lang::tr("System Settings"), Lang::tr("Original Wii U Menu"), tvView, theme});
     }
 }
 
@@ -1297,15 +1316,6 @@ void MainWindow::OnListMenuChosen(ListMenuFrame *menu, int32_t index) {
                 DEBUG_FUNCTION_LINE("TV: %s", carouselEnabled ? "carousel" : "game info");
                 saveScreenSettings();
             } else if (index == 3) {
-                GameDb::setCovers3D(!GameDb::covers3D());
-                DEBUG_FUNCTION_LINE("Covers: %s", GameDb::covers3D() ? "3D" : "flat");
-                saveScreenSettings();
-                prefetchKey = -1; // the pages around the selection in the new style
-                tvInfo->reloadCover();
-                if (tvCarousel != nullptr) {
-                    tvCarousel->reloadCovers();
-                }
-            } else if (index == 4) {
                 switchTheme();
             }
             break;

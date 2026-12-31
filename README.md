@@ -49,10 +49,11 @@ The original was published as an unfinished work in progress; this fork picks it
   A description longer than the screen turns its pages by itself, or with ZR (page number at the bottom).
   Downloaded once and kept on the SD card.
   Homebrew, system apps and games without a cover show their icon.
-- **3D covers** (ZL menu → *3D covers*): the covers as boxes in 3D, with their spine, on the TV view and in the carousel – made from GameTDB's full covers
+- **3D covers:** the covers are boxes in 3D, with their spine, on the TV view and in the carousel – made from GameTDB's full covers
   (back, spine and front), or from the front with a plain spine. Kept in `cache/covers3d/`.
 - **Carousel on the TV** (ZL menu → *Carousel on the TV*): the covers in a row in 3D, the selected one big in the middle, with its name below.
-  ZR shows the description of the selected title, moving the selection goes back to the carousel.
+  Left / right go through the covers in their order; held, faster and faster. ZR shows the description of the selected title,
+  moving the selection goes back to the carousel. Folders are boxes in their color with their icon, or show a cover of their own.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
 - **Your own covers:** a picture in `custom/covers/` gives any title a cover, homebrew too – see [Your own covers](#your-own-covers).
 - **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
@@ -127,6 +128,7 @@ to give any title a cover: homebrew, system apps, injects or a game whose GameTD
 The name of the title works too, exactly as the bubble shows it (`RetroArch.png`, `The Homebrew Channel.jpg`); upper or lower case
 doesn't matter, and characters a file name can't hold (`: / \ ? * " < > |`) are written as `_` (`Batman_ Arkham Origins.png`).
 The title ID comes first, then the GameTDB ID, then the name; titles with the same name all get that cover.
+Folders get a cover the same way, named like the folder (`Homebrew.png`, `Emulators.jpg`); restart the menu after renaming a folder.
 Your cover is used instead of GameTDB's; restart the menu after adding one. The title ID of a title is in the log when you start it (`Tried to launch …`).
 It is shown as big as a GameTDB cover: any other shape is cut to the shape of a Wii U case (keeping the middle), so a portrait image about 480 × 680 pixels looks best.
 

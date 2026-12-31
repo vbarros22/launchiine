@@ -31,7 +31,7 @@ namespace {
     //! the spine of a 3D box, in pixels next to a front of COVER_MAX_W (a Wii U case: 135 mm
     //! front, 17 mm spine; GameTDB's full covers: 768 + 96 px at 1080)
     constexpr int BOX_SPINE_W = 60;
-    std::atomic<bool> boxes{false};
+    std::atomic<bool> boxes{true};     // the covers are always 3D boxes now
     std::set<std::string> fullMissing; // "3d:<id>": no full cover on GameTDB (the front is used)
     constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
     constexpr const char *MANUAL_ZIP = LAUNCHIINE_CUSTOM "/wiiutdb.zip";

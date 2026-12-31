@@ -54,6 +54,11 @@ TvCarouselFrame::TvCarouselFrame(int32_t w, int32_t h, std::function<Item(uint64
 TvCarouselFrame::~TvCarouselFrame() {
     delete background;
     Resources::RemoveImageData(backgroundData);
+    for (auto &box : folderBoxes) {
+        if (box.second != nullptr) {
+            AsyncExecutor::pushForDelete(box.second);
+        }
+    }
     for (auto &cover : covers) {
         if (cover.second.image != nullptr) {
             AsyncExecutor::pushForDelete(cover.second.image);
@@ -130,6 +135,31 @@ TvCarouselFrame::Cover *TvCarouselFrame::coverFor(const std::string &gameDbId, b
     return &covers[gameDbId];
 }
 
+RawImage *TvCarouselFrame::folderBox(uint32_t rgb) {
+    auto it = folderBoxes.find(rgb);
+    if (it != folderBoxes.end()) {
+        return it->second;
+    }
+    //! 9 x 16: 1 column of spine (1/9 of the width, like a cover box), 8 of front, lighter at the top
+    constexpr int W = 9, H = 16;
+    uint16_t pixels[W * H];
+    int r0 = (rgb >> 16) & 0xFF, g0 = (rgb >> 8) & 0xFF, b0 = rgb & 0xFF;
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+            float f = (x == 0 ? 0.70f : 1.0f) * (1.08f - 0.22f * y / (H - 1));
+            int r = std::min(255, (int) (r0 * f)), g = std::min(255, (int) (g0 * f)), b = std::min(255, (int) (b0 * f));
+            pixels[y * W + x] = (uint16_t) (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+        }
+    }
+    auto *image = new RawImage(W, H, pixels, 1);
+    if (!image->isValid()) {
+        delete image;
+        image = nullptr;
+    }
+    folderBoxes[rgb] = image;
+    return image;
+}
+
 void TvCarouselFrame::reloadCovers() {
     for (auto &cover : covers) {
         if (cover.second.image != nullptr) {
@@ -201,6 +231,11 @@ void TvCarouselFrame::drawItem(CVideo *pVideo, uint64_t id, float offset, const 
     if (cover != nullptr && cover->image != nullptr) {
         texture = cover->image->getTexture();
         sampler = cover->image->getSampler();
+    } else if (item.folder && folderBox(item.folderColor) != nullptr) {
+        //! a folder without a cover: a box in its color with its icon on the front
+        RawImage *box = folderBox(item.folderColor);
+        texture       = box->getTexture();
+        sampler       = box->getSampler();
     } else if (item.icon != nullptr && item.icon->getTexture() != nullptr) {
         //! no cover: the icon, square, standing on the same floor
         texture = item.icon->getTexture();
@@ -225,9 +260,10 @@ void TvCarouselFrame::drawItem(CVideo *pVideo, uint64_t id, float offset, const 
     float fade  = a <= VISIBLE - 1 ? 1.0f : std::max(0.0f, VISIBLE - a); // the outermost fades in
     float floor = CENTER_Y - COVER_H;                                    // every item stands on it
 
-    if (cover != nullptr && cover->image != nullptr && cover->image->getSpine() != 0) {
+    bool folderBoxShown = !(cover != nullptr && cover->image != nullptr) && item.folder && folderBox(item.folderColor) != nullptr;
+    if (folderBoxShown || (cover != nullptr && cover->image != nullptr && cover->image->getSpine() != 0)) {
         //! a 3D box: its front as high as a flat cover, the spine or the pages to the side
-        halfW           = COVER_H * cover->image->getFrontWidth() / (float) cover->image->getHeight();
+        halfW           = folderBoxShown ? COVER_H * COVER_ASPECT : COVER_H * cover->image->getFrontWidth() / (float) cover->image->getHeight();
         glm::mat4 world = glm::translate(glm::mat4(1.0f), glm::vec3(x, floor + halfH, z));
         world           = glm::rotate(world, rad(angle), glm::vec3(0.0f, 1.0f, 0.0f));
         glm::vec4 color(1.0f, 1.0f, 1.0f, fade);
@@ -237,6 +273,33 @@ void TvCarouselFrame::drawItem(CVideo *pVideo, uint64_t id, float offset, const 
             color = glm::vec4(0.78f, 0.78f, 0.78f, fade);
         }
         RawImage::drawBox(texture, sampler, halfW, halfH, world, projection, view, glm::vec3(0.0f, 0.0f, CAMERA_Z), color, reflection, floor);
+        if (folderBoxShown && item.icon != nullptr && item.icon->getTexture() != nullptr) {
+            //! the folder's icon on the front of its box (when the front faces the camera)
+            glm::vec3 front = glm::vec3(world * glm::vec4(0.0f, 0.0f, halfW * 0.125f, 1.0f));
+            glm::vec3 n     = glm::mat3(world) * glm::vec3(0.0f, 0.0f, 1.0f);
+            if (glm::dot(n, glm::vec3(0.0f, 0.0f, CAMERA_Z) - front) > 0.0f) {
+                glm::mat4 model = glm::translate(world, glm::vec3(0.0f, 0.0f, halfW * 0.125f + 0.002f));
+                model           = glm::scale(model, glm::vec3(halfW * 0.8f, halfW * 0.8f, 1.0f));
+                glm::mat4 mirror(1.0f);
+                if (reflection) {
+                    mirror = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, floor, 0.0f));
+                    mirror = glm::scale(mirror, glm::vec3(1.0f, -1.0f, 1.0f));
+                    mirror = glm::translate(mirror, glm::vec3(0.0f, -floor, 0.0f));
+                }
+                Shader3D::instance()->setShaders();
+                Shader3D::instance()->setProjectionMtx(projection);
+                Shader3D::instance()->setViewMtx(glm::mat4(1.0f));
+                Shader3D::instance()->setTextureAndSampler(item.icon->getTexture(), item.icon->getSampler());
+                Shader3D::instance()->setAlphaFadeOut(glm::vec4(0.0f));
+                Shader3D::instance()->setDistanceFadeOut(0.0f);
+                Shader3D::instance()->setModelViewMtx(view * mirror * model);
+                Shader3D::instance()->setColorIntensity(color);
+                Shader3D::instance()->setAttributeBuffer();
+                GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
+                Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_QUADS, 4);
+                GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
+            }
+        }
         return;
     }
 

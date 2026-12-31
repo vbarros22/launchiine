@@ -24,7 +24,9 @@ public:
     struct Item {
         std::string name;
         std::string gameDbId; // empty: no GameTDB data, the icon is shown
-        GuiImageData *icon = nullptr;
+        GuiImageData *icon   = nullptr;
+        bool folder          = false; // without a cover of its own: a box in its color
+        uint32_t folderColor = 0;     // 0xRRGGBB
     };
 
     //! resolver: a title or folder id -> what to show; called on the render thread
@@ -47,6 +49,9 @@ private:
     };
 
     Cover *coverFor(const std::string &gameDbId, bool &budget);
+    //! a small box picture in a folder's color (spine darker), its icon is drawn on the front
+    RawImage *folderBox(uint32_t rgb);
+    std::map<uint32_t, RawImage *> folderBoxes;
     void updateTexts();
     void drawItem(CVideo *pVideo, uint64_t id, float offset, const glm::mat4 &projection, const glm::mat4 &view, bool reflection);
 

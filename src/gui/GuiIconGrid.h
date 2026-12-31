@@ -108,6 +108,14 @@ private:
     //! folder whose content is shown, 0 for the main grid
     uint64_t currentFolder = 0;
     bool linearNavigation  = false;
+    //! holding left / right in linear mode: repeats, faster and in bigger steps the longer
+    struct Hold {
+        int32_t dir  = 0;
+        OSTime start = 0;
+        OSTime next  = 0;
+    };
+    std::map<int32_t, Hold> holds; // per controller channel
+    void linearStep(int32_t dir, int32_t steps);
     //! the next title in display order from offset, in steps of +1 / -1 (gaps skipped), 0 if none
     uint64_t linearNeighbor(const std::vector<uint64_t> &layout, int32_t offset, int32_t step);
     std::map<uint64_t, gameInfo *> folderInfos;      // fixed and user folders

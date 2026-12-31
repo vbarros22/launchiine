@@ -7,8 +7,9 @@ Coming from an older version: just overwrite the files. Your folders and setting
 
 ## Coming in the next version (not released yet)
 - **Download versions of disc games** get their info and cover from GameTDB too (e.g. Tank! Tank! Tank! from the eShop, listed there as the disc version).
-- **3D covers:** ZL menu → *3D covers* shows the covers as boxes in 3D with their spine, in the TV view and in the carousel, made from GameTDB's full covers in high quality.
-- **Carousel:** left / right go to the previous / next cover, in the carousel's order (they followed the grid before and skipped titles).
+- **3D covers:** the covers are boxes in 3D with their spine, in the TV view and in the carousel, made from GameTDB's full covers in high quality.
+- **Covers for folders:** a picture named like the folder in `custom/covers/` (`Homebrew.png`). In the carousel, folders without one are boxes in their color with their icon.
+- **Carousel:** left / right go to the previous / next cover, in the carousel's order (they followed the grid before and skipped titles); held, they go faster and faster.
 - **Carousel on the TV:** ZL menu → *Carousel on the TV* shows the covers in a row in 3D, the selected one big in the middle with its name below, a reflection on the floor. ZR shows the description of the selected title.
 - **More covers for eShop games:** when GameTDB has no cover under a game's own ID (often eShop games, e.g. Axiom Verge), the cover of the same game from another region is used.
 - **Your own theme:** images in `custom/theme/` replace launchiine's own (background, tiles, arrows, dialogs, folder bar …), `colors.txt` changes the text colors and the background bubbles.
