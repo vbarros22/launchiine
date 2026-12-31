@@ -57,6 +57,10 @@ public:
     //! short message in the title bar, until the selection changes
     virtual void showMessage(const std::string &message) {}
 
+    //! left / right go to the previous / next title in display order (the TV carousel shows
+    //! that order) instead of the neighbour on the grid
+    virtual void setLinearNavigation(bool linear) {}
+
     //! the icon of a folder of this view (for the TV carousel), nullptr if it is none
     virtual GuiImageData *folderIcon(uint64_t id) {
         return nullptr;

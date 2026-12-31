@@ -437,6 +437,9 @@ void MainWindow::process() {
         if (tvCarousel != nullptr && tvCarousel->isVisible() != carousel) {
             tvCarousel->setVisible(carousel);
         }
+        if (currentDrcFrame != nullptr) {
+            currentDrcFrame->setLinearNavigation(carousel);
+        }
         if (carousel && currentDrcFrame != nullptr) {
             uint32_t version = currentDrcFrame->getDisplayOrderVersion();
             if (version != carouselOrderVersion) {

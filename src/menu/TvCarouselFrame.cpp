@@ -64,7 +64,12 @@ TvCarouselFrame::~TvCarouselFrame() {
 void TvCarouselFrame::show(const std::vector<uint64_t> &newOrder, uint32_t version, uint64_t newSelected) {
     if (version != orderVersion) {
         orderVersion = version;
-        order        = newOrder;
+        order.clear();
+        for (uint64_t id : newOrder) {
+            if (id != 0) { // gaps of the grid (folders, search results)
+                order.push_back(id);
+            }
+        }
         items.clear(); // names and icons may have changed with the order
     }
     selected   = newSelected;

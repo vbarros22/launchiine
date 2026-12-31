@@ -65,6 +65,10 @@ public:
 
     uint64_t neighborOf(uint64_t titleId) override;
 
+    void setLinearNavigation(bool linear) override {
+        linearNavigation = linear;
+    }
+
     GuiImageData *folderIcon(uint64_t id) override {
         auto it = folderInfos.find(id);
         return it != folderInfos.end() ? it->second->imageData : nullptr;
@@ -103,6 +107,9 @@ private:
 
     //! folder whose content is shown, 0 for the main grid
     uint64_t currentFolder = 0;
+    bool linearNavigation  = false;
+    //! the next title in display order from offset, in steps of +1 / -1 (gaps skipped), 0 if none
+    uint64_t linearNeighbor(const std::vector<uint64_t> &layout, int32_t offset, int32_t step);
     std::map<uint64_t, gameInfo *> folderInfos;      // fixed and user folders
     std::map<uint32_t, GuiImageData *> folderImages; // by color
 

@@ -890,6 +890,15 @@ void GuiIconGrid::OnRightArrowClick(GuiButton *button, const GuiController *cont
     changePage(1);
 }
 
+uint64_t GuiIconGrid::linearNeighbor(const std::vector<uint64_t> &layout, int32_t offset, int32_t step) {
+    for (int32_t i = offset + step; i >= 0 && i < (int32_t) layout.size(); i += step) {
+        if (layout[i] != 0) {
+            return layout[i];
+        }
+    }
+    return 0;
+}
+
 void GuiIconGrid::OnLeftClick(GuiButton *button, const GuiController *controller, GuiTrigger *trigger) {
     auto layout    = currentLayout();
     int32_t offset = offsetForTitleId(getSelectedGame());
@@ -897,7 +906,9 @@ void GuiIconGrid::OnLeftClick(GuiButton *button, const GuiController *controller
         return;
     }
     uint64_t newTitleId = 0;
-    if ((offset % MAX_COLS) == 0) {
+    if (linearNavigation) {
+        newTitleId = linearNeighbor(layout, offset, -1);
+    } else if ((offset % MAX_COLS) == 0) {
         //! from the left column to the right column of the same row on the previous page;
         //! a gap there (folders, search results) takes the closest title of that page
         offset -= ((MAX_COLS * MAX_ROWS) - MAX_COLS) + 1;
@@ -927,7 +938,9 @@ void GuiIconGrid::OnRightClick(GuiButton *button, const GuiController *controlle
         return;
     }
     uint64_t newTitleId = 0;
-    if ((offset % MAX_COLS) == MAX_COLS - 1) {
+    if (linearNavigation) {
+        newTitleId = linearNeighbor(layout, offset, 1);
+    } else if ((offset % MAX_COLS) == MAX_COLS - 1) {
         //! from the right column to the left column of the same row on the next page. When
         //! that page has fewer titles (the last page often has only a row or two), take the
         //! closest one instead of staying put: before, only the top row reached the next page.
