@@ -488,6 +488,47 @@ void MainWindow::OnGameSelectionChange(GuiTitleBrowser *element, uint64_t select
     }
 }
 
+//! Wii VC titles and injects: Wii app type, or the Wii game id in meta.xml's reserved_flag2
+//! with reserved_flag6 set (Wii U games leave them 0)
+bool MainWindow::isWiiTitle(gameInfo *info) {
+    constexpr uint32_t APP_TYPE_GAME_WII = 0x8000002E;
+    if (info == nullptr) {
+        return false;
+    }
+    if ((uint32_t) info->appType == APP_TYPE_GAME_WII) {
+        return true;
+    }
+    if (info->gamePath.empty()) {
+        return false;
+    }
+    std::string path = std::string("fs:") + info->gamePath + "/meta/meta.xml";
+    uint8_t *buffer  = nullptr;
+    uint32_t size    = 0;
+    if (FSUtils::LoadFileToMem(path.c_str(), &buffer, &size) <= 0 || buffer == nullptr) {
+        return false;
+    }
+    std::string text((const char *) buffer, size);
+    free(buffer);
+    auto value = [&text](const char *tag) -> uint32_t {
+        std::string open = std::string("<") + tag;
+        size_t a         = text.find(open + ">");
+        if (a == std::string::npos) {
+            a = text.find(open + " ");
+        }
+        if (a == std::string::npos) {
+            return 0;
+        }
+        size_t b = text.find('>', a);
+        if (b == std::string::npos) {
+            return 0;
+        }
+        return (uint32_t) strtoul(text.c_str() + b + 1, nullptr, 16);
+    };
+    bool wii = value("reserved_flag2") != 0 && value("reserved_flag6") != 0;
+    DEBUG_FUNCTION_LINE("%016llX: Wii title %d", info->titleId, (int) wii);
+    return wii;
+}
+
 void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleID) {
     if (launchInProgress) {
         //! A pressed twice, or touch + button in the same frame
@@ -501,6 +542,16 @@ void MainWindow::OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t tit
         //! render thread and the file system for themselves
         gameList.setPaused(true);
         DEBUG_FUNCTION_LINE("Launch requested for %016llX, loader paused", titleID);
+        if (!isHomebrewTitle(titleID) && !isWiiTitle(info)) {
+            //! no splash screen of our own: the system shows the game's intro with its boot
+            //! sound (the original launchiine had a silent splash screen in front of it)
+            Application *app = Application::instance();
+            if (app != nullptr && app->getBgMusic() != nullptr) {
+                app->getBgMusic()->SetVolume(0);
+            }
+            OnGameLaunchSplashScreenFinished(nullptr, info, true);
+            return;
+        }
         auto *splashScreenDRC = new GameSplashScreen(width, height, info, false);
         splashScreenDRC->setEffect(EFFECT_FADE, 15, 255);
         splashScreenDRC->setState(GuiElement::STATE_DISABLED);
@@ -530,6 +581,10 @@ void MainWindow::OnGameLaunchSplashScreenFinished(GuiElement *element, gameInfo 
             //! applets (eShop, browser, ...) come back to us, a failed launch too
             launchInProgress = false;
             gameList.setPaused(false);
+            Application *app = Application::instance();
+            if (app != nullptr && app->getBgMusic() != nullptr) {
+                app->getBgMusic()->SetVolume(50); // muted for the system intro
+            }
             DEBUG_FUNCTION_LINE("No full launch, loader resumed");
         }
     }
@@ -652,7 +707,16 @@ bool MainWindow::OnGameLaunch(uint64_t titleId) {
         }
         ACPAssignTitlePatch(&titleInfo);
         DEBUG_FUNCTION_LINE("Launching %016llX", titleId);
-        _SYSLaunchTitleWithStdArgsInNoSplash(titleId, nullptr);
+        gameInfo *info = gameList.getGameInfo(titleId);
+        if (info != nullptr && isWiiTitle(info)) {
+            //! Wii VC titles and injects (also GameCube via Nintendont) don't start with the
+            //! system intro ("The software could not be started")
+            _SYSLaunchTitleWithStdArgsInNoSplash(titleId, nullptr);
+        } else {
+            //! like the Wii U Menu: the system shows the game's boot image and plays its boot
+            //! sound while the game loads
+            SYSLaunchTitle(titleId);
+        }
         return true;
     }
 

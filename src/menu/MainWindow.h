@@ -21,8 +21,8 @@
 #include "MainDrcButtonsFrame.h"
 #include "game/GameList.h"
 #include "gui/GuiTitleBrowser.h"
-#include <gui/Gui.h>
 #include <future>
+#include <gui/Gui.h>
 #include <queue>
 #include <vector>
 
@@ -145,6 +145,8 @@ private:
     static void saveLastTitle(uint64_t titleId);
 
     void OnGameLaunchSplashScreenFinished(GuiElement *element, gameInfo *info, bool launchGame);
+
+    static bool isWiiTitle(gameInfo *info);
 
     void OnGameLaunchSplashScreen(GuiTitleBrowser *element, uint64_t titleId);
 
