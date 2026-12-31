@@ -78,6 +78,40 @@ private:
 
     void setTitleText(const std::string &text);
 
+    void showMessage(const std::string &text);
+
+    void loadDecorations();
+
+    void drawFolderLabels(CVideo *pVideo);
+
+    void drawPageDots(CVideo *pVideo);
+
+    void drawFolderBar(CVideo *pVideo);
+
+    void drawBubble(CVideo *pVideo);
+
+    bool isPlaced(GuiButton *button);
+
+    static uint32_t folderColor(uint64_t folder);
+
+    //! layout of the Wii U Menu (1280 x 720, y up from the middle)
+    static constexpr float COL_PITCH                = 188.0f;
+    static constexpr float ROW_PITCH                = 175.0f;
+    static constexpr float FIRST_ROW_Y              = 195.0f;
+    static constexpr int32_t PAGE_PITCH             = 976; // the next page's first column peeks in at the edge
+    static constexpr float DOTS_Y                   = 319.0f;
+    static constexpr float TEXTURE_TO_LAYOUT        = 1.0f / 1.5f; // textures are drawn for 1080p
+    static constexpr float BUBBLE_MAX_TEXT          = 640.0f;
+    static constexpr uint32_t FOLDER_COLOR_SYSTEM   = 0xF97DB7; // pink, like the System folder of the Wii U Menu
+    static constexpr uint32_t FOLDER_COLOR_HOMEBREW = 0xF5D105; // yellow
+
+    std::string bubbleName;
+    std::string folderBarName;
+    std::string folderLabelNames[2];
+    int32_t messageFrames = 0;
+    int32_t pageCount     = 1;
+    uint64_t lastFolder   = 0;
+
     bool bResort                 = false;
     uint32_t displayOrderVersion = 0;
 
@@ -108,10 +142,25 @@ private:
     GuiImageData *backgroundData = nullptr;
     GuiImage *backgroundImage    = nullptr;
     GuiParticleImage particleBgImage;
+    GuiImage folderTint;
 
     GuiSound *buttonClickSound;
 
     GuiText gameTitle;
+    GuiText bubbleText;
+    GuiText folderBarText;
+    GuiText folderLabels[2];
+
+    GuiImageData *dotData = nullptr, *dotActiveData = nullptr;
+    GuiImage *dotImage = nullptr, *dotActiveImage = nullptr;
+    GuiImageData *bubbleLeftData = nullptr, *bubbleMidData = nullptr, *bubbleRightData = nullptr, *bubbleDownData = nullptr, *bubbleUpData = nullptr;
+    GuiImage *bubbleLeft = nullptr, *bubbleMid = nullptr, *bubbleRight = nullptr, *bubbleDown = nullptr, *bubbleUp = nullptr;
+    GuiImageData *barLeftData = nullptr, *barMidData = nullptr, *barRightData = nullptr;
+    GuiImage *barLeft = nullptr, *barMid = nullptr, *barRight = nullptr;
+    GuiImageData *cornerData = nullptr, *backIconData = nullptr;
+    GuiImage cornerImage{(GuiImageData *) nullptr};
+    GuiImage backIconImage{(GuiImageData *) nullptr};
+    GuiButton cornerBackButton{150, 100};
     GuiTrigger touchTrigger;
     GuiTrigger wpadTouchTrigger;
     GuiTrigger leftTrigger;

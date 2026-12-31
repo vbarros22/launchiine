@@ -4,6 +4,7 @@
 #include "resources/Resources.h"
 #include "utils/logger.h"
 #include "utils/utils.h"
+#include <cmath>
 #include <gui/video/CVideo.h>
 #include <gui/video/shaders/Shader3D.h>
 #include <gui/video/shaders/ShaderFractalColor.h>
@@ -157,12 +158,17 @@ bool GameIcon::checkRayIntersection(const glm::vec3 &rayOrigin, const glm::vec3 
 }
 
 namespace {
-    //! Light theme tile, shared by every icon. The textures are 256 px and the icon model
-    //! (about +-0.93) covers the middle ~164 px, so the quad is the icon scaled by this:
-    constexpr float cfTileScale = 1.45f;
-    GuiImageData *tileData            = nullptr;
-    GuiImageData *tileSelectedData    = nullptr;
-    GuiImageData *tileSelectedOverlay = nullptr;
+    //! Sizes in layout pixels (1280 x 720), like the Wii U Menu: a 148 px glass tile around a
+    //! 126 px icon, the selected one grows by 1.2 and gets cyan corner brackets.
+    //! A GameIcon of 128 px draws the default quad (+-1) 128 px wide; the icon model spans
+    //! +-1.053, so it is scaled to 126 px.
+    constexpr float cfIconScale     = 126.0f / (128.0f * 1.053f);
+    constexpr float cfTileScale     = 176.0f / 128.0f; // tile.png: 176 px canvas
+    constexpr float cfBracketsScale = 230.0f / 128.0f; // selectionBrackets.png, made for the grown tile
+    constexpr float SELECTED_SCALE  = 1.2f;
+    GuiImageData *tileData          = nullptr;
+    GuiImageData *tileSelectedData  = nullptr;
+    GuiImageData *bracketsData      = nullptr;
 
     void drawQuad(GuiImageData *data, const glm::mat4 &projectionMtx, const glm::mat4 &viewMtx, const glm::mat4 &view,
                   const glm::vec4 &color, const glm::vec4 &alphaFadeOut) {
@@ -185,9 +191,9 @@ namespace {
 void GameIcon::loadTheme() {
     //! render thread (GameIcons are created there); kept for the whole run
     if (tileData == nullptr) {
-        tileData            = Resources::GetImageData("tile.png");
-        tileSelectedData    = Resources::GetImageData("tileSelected.png");
-        tileSelectedOverlay = Resources::GetImageData("tileSelectedOverlay.png");
+        tileData         = Resources::GetImageData("tile.png");
+        tileSelectedData = Resources::GetImageData("tileSelected.png");
+        bracketsData     = Resources::GetImageData("selectionBrackets.png");
     }
 }
 
@@ -195,42 +201,56 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
     if (imageData == nullptr) {
         return;
     }
+    //! the selection grows and shrinks over a few frames
+    float target = bSelected ? SELECTED_SCALE : 1.0f;
+    selectScale += (target - selectScale) * 0.35f;
+    if (fabsf(target - selectScale) < 0.002f) {
+        selectScale = target;
+    }
+
     float currPosX   = getCenterX() * pVideo->getWidthScaleFactor() * 2.0f;
     float currPosY   = getCenterY() * pVideo->getHeightScaleFactor() * 2.0f;
     float currPosZ   = getDepth() * pVideo->getDepthScaleFactor() * 2.0f;
-    float currScaleX = getScaleX() * (float) getWidth() * pVideo->getWidthScaleFactor();
-    float currScaleY = getScaleY() * (float) getHeight() * pVideo->getHeightScaleFactor();
-    float currScaleZ = getScaleZ() * (float) getWidth() * pVideo->getDepthScaleFactor();
+    float currScaleX = getScaleX() * (float) getWidth() * pVideo->getWidthScaleFactor() * selectScale;
+    float currScaleY = getScaleY() * (float) getHeight() * pVideo->getHeightScaleFactor() * selectScale;
+    float currScaleZ = getScaleZ() * (float) getWidth() * pVideo->getDepthScaleFactor() * selectScale;
 
-    glm::mat4 iconView = glm::translate(modelView, glm::vec3(currPosX, currPosY, currPosZ));
-    iconView           = glm::rotate(iconView, DegToRad(rotationX), glm::vec3(1.0f, 0.0f, 0.0f));
-    glm::mat4 tileView = glm::scale(iconView, glm::vec3(currScaleX * cfTileScale, currScaleY * cfTileScale, 1.0f));
-    iconView           = glm::scale(iconView, glm::vec3(currScaleX, currScaleY, currScaleZ));
+    glm::mat4 base     = glm::translate(modelView, glm::vec3(currPosX, currPosY, currPosZ));
+    base               = glm::rotate(base, DegToRad(rotationX), glm::vec3(1.0f, 0.0f, 0.0f));
+    glm::mat4 tileView = glm::scale(base, glm::vec3(currScaleX * cfTileScale, currScaleY * cfTileScale, 1.0f));
+    glm::mat4 iconView = glm::scale(base, glm::vec3(currScaleX * cfIconScale, currScaleY * cfIconScale, currScaleZ * cfIconScale));
 
     colorIntensity[3] = getAlpha();
-    glm::vec4 tileColor(1.0f, 1.0f, 1.0f, getAlpha());
+    //! the selected tile is cyan glass, not tinted by the folder
+    glm::vec4 tint = (bSelected && !bTileOnly) ? glm::vec4(1.0f) : tileTint;
+    glm::vec4 tileColor(tint.r, tint.g, tint.b, tint.a * getAlpha());
 
     //! 1. the glass tile behind the icon, without depth writes so it never hides an icon
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_DISABLE, GX2_COMPARE_FUNC_LEQUAL);
-    drawQuad(bSelected ? tileSelectedData : tileData, projectionMtx, viewMtx, tileView, tileColor, alphaFadeOutNorm);
+    drawQuad((bSelected && !bTileOnly) ? tileSelectedData : tileData, projectionMtx, viewMtx, tileView, tileColor, alphaFadeOutNorm);
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
 
     //! 2. the icon
-    Shader3D::instance()->setShaders();
-    Shader3D::instance()->setProjectionMtx(projectionMtx);
-    Shader3D::instance()->setViewMtx(viewMtx);
-    Shader3D::instance()->setTextureAndSampler(imageData->getTexture(), imageData->getSampler());
-    Shader3D::instance()->setAlphaFadeOut(alphaFadeOutNorm);
-    Shader3D::instance()->setDistanceFadeOut(distanceFadeout);
-    Shader3D::instance()->setModelViewMtx(iconView);
-    Shader3D::instance()->setColorIntensity(colorIntensity);
-    Shader3D::instance()->setAttributeBuffer(vtxCount, posVtxs, texCoords);
-    Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_QUADS, vtxCount);
+    if (!bTileOnly) {
+        Shader3D::instance()->setShaders();
+        Shader3D::instance()->setProjectionMtx(projectionMtx);
+        Shader3D::instance()->setViewMtx(viewMtx);
+        Shader3D::instance()->setTextureAndSampler(imageData->getTexture(), imageData->getSampler());
+        Shader3D::instance()->setAlphaFadeOut(alphaFadeOutNorm);
+        Shader3D::instance()->setDistanceFadeOut(distanceFadeout);
+        Shader3D::instance()->setModelViewMtx(iconView);
+        Shader3D::instance()->setColorIntensity(colorIntensity);
+        Shader3D::instance()->setAttributeBuffer(vtxCount, posVtxs, texCoords);
+        Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_QUADS, vtxCount);
+    }
 
-    //! 3. selection: corner brackets and the "Start" band on top of the icon
-    if (bSelected) {
+    //! 3. selection: cyan corner brackets, fading in while the tile grows
+    if (selectScale > 1.01f) {
+        float grown = (selectScale - 1.0f) / (SELECTED_SCALE - 1.0f);
+        //! made for the grown tile: scaled with it
+        glm::mat4 bracketsMv = glm::scale(base, glm::vec3(currScaleX * cfBracketsScale / SELECTED_SCALE, currScaleY * cfBracketsScale / SELECTED_SCALE, 1.0f));
         GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
-        drawQuad(tileSelectedOverlay, projectionMtx, viewMtx, tileView, tileColor, alphaFadeOutNorm);
+        drawQuad(bracketsData, projectionMtx, viewMtx, bracketsMv, glm::vec4(1.0f, 1.0f, 1.0f, getAlpha() * grown), alphaFadeOutNorm);
         GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
     }
 }

@@ -49,6 +49,16 @@ public:
         bIconLast = enable;
     }
 
+    //! color of the glass tile (white on the main grid, the folder color inside a folder)
+    void setTileTint(const glm::vec4 &tint) {
+        tileTint = tint;
+    }
+
+    //! an empty slot: only the tile
+    void setTileOnly(bool enable) {
+        bTileOnly = enable;
+    }
+
     void draw(CVideo *pVideo) {
         static const glm::mat4 identity(1.0f);
         draw(pVideo, identity, identity, identity);
@@ -70,6 +80,9 @@ private:
     bool bRenderStroke;
     bool bRenderReflection;
     bool bIconLast;
+    bool bTileOnly     = false;
+    float selectScale  = 1.0f; // grows to SELECTED_SCALE while selected
+    glm::vec4 tileTint = glm::vec4(1.0f);
     glm::vec4 colorIntensity;
     glm::vec4 colorIntensityMirror;
     glm::vec4 alphaFadeOutNorm;

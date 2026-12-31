@@ -20,15 +20,19 @@
 #include "gui/GameIcon.h"
 #include "utils/logger.h"
 #include <algorithm>
+#include <cmath>
 #include <coreinit/cache.h>
 #include <gui/GuiController.h>
 #include <gui/GuiIconGrid.h>
 #include <gui/video/CVideo.h>
+#include <gx2/registers.h>
 #include <map>
 
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
-      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), buttonClickSound(Resources::GetSound("button_click.mp3")), gameTitle((char *) nullptr, 52, glm::vec4(0.22f, 0.24f, 0.26f, 1.0f)),
+      particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){255, 255, 255, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")),
+      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 28, glm::vec4(0.29f, 0.29f, 0.29f, 1.0f)),
+      folderBarText((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),
@@ -44,15 +48,18 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
       noIcon(Resources::GetFile("noGameIcon.png"), Resources::GetFileSize("noGameIcon.png"), GX2_TEX_CLAMP_MODE_MIRROR),
       emptyIcon(Resources::GetFile("iconEmpty.png"), Resources::GetFileSize("iconEmpty.png"), GX2_TEX_CLAMP_MODE_MIRROR) {
 
-    //! light background, stored at half size
-    backgroundData  = Resources::GetImageData("background.png");
+    //! light background with soft controller shapes, like the Wii U Menu
+    backgroundData  = Resources::GetImageData("background.jpg");
     backgroundImage = new GuiImage(backgroundData);
     backgroundImage->setScaleX((float) w / backgroundImage->getWidth());
     backgroundImage->setScaleY((float) h / backgroundImage->getHeight());
     backgroundImage->setParent(this);
     particleBgImage.setParent(this);
-    //! grey-blue bubbles, the default white ones are invisible on the light background
-    particleBgImage.setColorIntensity(glm::vec4(0.66f, 0.75f, 0.82f, 1.0f));
+    //! inside a folder the whole screen takes on the folder's color
+    folderTint.setParent(this);
+    folderTint.setAlpha(0.0f);
+
+    loadDecorations();
     //! GameIndex is the title id to select once the list is loaded
     setSelectedGame(GameIndex);
     listOffset          = 0;
@@ -88,9 +95,14 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     folderToggleButton.clicked.connect(this, &GuiIconGrid::OnFolderToggleClick);
     this->append(&folderToggleButton);
 
+    //! the textures are 1.5x the layout size (sharp on a 1080p TV)
+    arrowLeftImage.setScale(TEXTURE_TO_LAYOUT);
+    arrowRightImage.setScale(TEXTURE_TO_LAYOUT);
+    arrowLeftButton.setSize(arrowLeftImage.getWidth() * TEXTURE_TO_LAYOUT, arrowLeftImage.getHeight() * TEXTURE_TO_LAYOUT);
+    arrowRightButton.setSize(arrowRightImage.getWidth() * TEXTURE_TO_LAYOUT, arrowRightImage.getHeight() * TEXTURE_TO_LAYOUT);
     arrowLeftButton.setImage(&arrowLeftImage);
     arrowLeftButton.setEffectGrow();
-    arrowLeftButton.setPosition(40, 0);
+    arrowLeftButton.setPosition(22, 4);
     arrowLeftButton.setAlignment(ALIGN_LEFT | ALIGN_MIDDLE);
     arrowLeftButton.setTrigger(&touchTrigger);
     arrowLeftButton.setTrigger(&wpadTouchTrigger);
@@ -102,7 +114,7 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
 
     arrowRightButton.setImage(&arrowRightImage);
     arrowRightButton.setEffectGrow();
-    arrowRightButton.setPosition(-40, 0);
+    arrowRightButton.setPosition(-22, 4);
     arrowRightButton.setAlignment(ALIGN_RIGHT | ALIGN_MIDDLE);
     arrowRightButton.setTrigger(&touchTrigger);
     arrowRightButton.setTrigger(&wpadTouchTrigger);
@@ -111,9 +123,10 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     arrowRightButton.clicked.connect(this, &GuiIconGrid::OnRightArrowClick);
     append(&arrowRightButton);
 
-    // at most we are rendering 2 screens at the same time
-    for (int i = 0; i < MAX_COLS * MAX_ROWS * 2; i++) {
+    //! the page on screen and the edges of the pages next to it (and both while scrolling)
+    for (int i = 0; i < MAX_COLS * MAX_ROWS * 4; i++) {
         GameIcon *image = new GameIcon(&emptyIcon);
+        image->setTileOnly(true);
         emptyIcons.push_back(image);
         GuiButton *button = new GuiButton(emptyIcon.getWidth(), emptyIcon.getHeight());
         button->setImage(image);
@@ -123,9 +136,63 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
         emptyButtons.push_back(button);
     }
 
-    gameTitle.setPosition(0, -320);
-    setTitleText("");
+    //! messages ("Moved out of the folder", "No matches") at the bottom; the name of the
+    //! selected title is in the bubble over it
+    gameTitle.setPosition(0, -300);
+    gameTitle.setText("");
     append(&gameTitle);
+
+    bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
+    folderBarText.setMaxWidth(560, GuiText::DOTTED);
+    for (auto &label : folderLabels) {
+        label.setFontSize(26);
+        label.setColor(glm::vec4(1.0f));
+        label.setBlurGlowColor(2.0f, glm::vec4(0.15f, 0.15f, 0.15f, 0.9f));
+        label.setMaxWidth(124, GuiText::WRAP);
+        label.setParent(this);
+    }
+
+    //! back to the main grid: the round corner at the bottom left (B does the same)
+    cornerBackButton.setSize(150, 100);
+    cornerBackButton.setImage(&cornerImage);
+    cornerBackButton.setIcon(&backIconImage);
+    cornerBackButton.setAlignment(ALIGN_LEFT | ALIGN_BOTTOM);
+    cornerBackButton.setTrigger(&touchTrigger);
+    cornerBackButton.setTrigger(&wpadTouchTrigger);
+    cornerBackButton.setSoundClick(buttonClickSound);
+    cornerBackButton.clicked.connect(this, &GuiIconGrid::OnBackClick);
+    cornerBackButton.setVisible(false);
+    append(&cornerBackButton);
+}
+
+//! page dots, name bubble, folder bar: own drawings (tools/gen_menu_assets.py)
+void GuiIconGrid::loadDecorations() {
+    auto load = [this](const char *name, GuiImageData *&data, GuiImage *&image) {
+        data  = Resources::GetImageData(name);
+        image = new GuiImage(data);
+        image->setScale(TEXTURE_TO_LAYOUT);
+        image->setParent(this);
+    };
+    load("pageDot.png", dotData, dotImage);
+    load("pageDotActive.png", dotActiveData, dotActiveImage);
+    load("bubbleLeft.png", bubbleLeftData, bubbleLeft);
+    load("bubbleMid.png", bubbleMidData, bubbleMid);
+    load("bubbleRight.png", bubbleRightData, bubbleRight);
+    load("bubblePointerDown.png", bubbleDownData, bubbleDown);
+    load("bubblePointerUp.png", bubbleUpData, bubbleUp);
+    load("folderBarLeft.png", barLeftData, barLeft);
+    load("folderBarMid.png", barMidData, barMid);
+    load("folderBarRight.png", barRightData, barRight);
+    bubbleText.setParent(this);
+    folderBarText.setParent(this);
+
+    cornerData = Resources::GetImageData("cornerButton.png");
+    cornerImage.setImageData(cornerData);
+    cornerImage.setScale(TEXTURE_TO_LAYOUT);
+    backIconData = Resources::GetImageData("backIcon.png");
+    backIconImage.setImageData(backIconData);
+    backIconImage.setScale(TEXTURE_TO_LAYOUT);
+    backIconImage.setPosition(-14, 0);
 }
 
 GuiIconGrid::~GuiIconGrid() {
@@ -154,11 +221,17 @@ GuiIconGrid::~GuiIconGrid() {
     }
     delete backgroundImage;
     Resources::RemoveImageData(backgroundData);
+    for (GuiImage *image : {dotImage, dotActiveImage, bubbleLeft, bubbleMid, bubbleRight, bubbleDown, bubbleUp, barLeft, barMid, barRight}) {
+        delete image;
+    }
+    for (GuiImageData *data : {dotData, dotActiveData, bubbleLeftData, bubbleMidData, bubbleRightData, bubbleDownData, bubbleUpData, barLeftData, barMidData, barRightData, cornerData, backIconData}) {
+        Resources::RemoveImageData(data);
+    }
 }
 
 void GuiIconGrid::setupFolders() {
     const uint64_t ids[2]    = {Folders::FOLDER_SYSTEM, Folders::FOLDER_HOMEBREW};
-    const uint32_t colors[2] = {0x3A7BD5, 0xE8892B};
+    const uint32_t colors[2] = {FOLDER_COLOR_SYSTEM, FOLDER_COLOR_HOMEBREW};
     for (int i = 0; i < 2; i++) {
         if (folderImages[i] == nullptr) {
             auto tga        = Folders::makeFolderIconTga(colors[i]);
@@ -260,7 +333,7 @@ void GuiIconGrid::OnFolderToggleClick(GuiButton *button, const GuiController *co
     folderMembershipChanged(this);
 
     std::string message = std::string(takeOut ? "Moved out of the " : "Moved back into the ") + Folders::folderName(folder) + " folder";
-    setTitleText(message);
+    showMessage(message);
 }
 
 int32_t GuiIconGrid::offsetForTitleId(uint64_t titleId) {
@@ -359,29 +432,19 @@ static std::string displayName(const gameInfo *info) {
     return result.empty() ? info->name : result;
 }
 
-//! Shrinks the font until the whole name fits above the grid, cutting it with "..." only
-//! when even the smallest size is too wide. Sizes are even numbers so the font keeps few
-//! glyph caches.
+//! the name in the bubble over the selected title
 void GuiIconGrid::setTitleText(const std::string &text) {
-    constexpr int32_t MAX_WIDTH = 1150;
-    constexpr int32_t MAX_SIZE  = 52;
-    constexpr int32_t MIN_SIZE  = 30;
-
-    gameTitle.setMaxWidth(0, GuiText::DOTTED); // measure without clamping
-    gameTitle.setFontSize(MAX_SIZE);
-    gameTitle.setText(text.c_str());
-
-    int32_t width = gameTitle.getTextWidth();
-    if (width > MAX_WIDTH) {
-        int32_t size = (MAX_SIZE * MAX_WIDTH / width) & ~1;
-        size         = std::max(size, MIN_SIZE);
-        gameTitle.setFontSize(size);
-        while (size > MIN_SIZE && gameTitle.getTextWidth() > MAX_WIDTH) {
-            size -= 2;
-            gameTitle.setFontSize(size);
-        }
+    if (text != bubbleName) {
+        bubbleName = text;
+        bubbleText.setText(text.c_str());
     }
-    gameTitle.setMaxWidth(MAX_WIDTH, GuiText::DOTTED);
+}
+
+//! a message at the bottom for a few seconds
+void GuiIconGrid::showMessage(const std::string &text) {
+    gameTitle.setMaxWidth(1150, GuiText::DOTTED);
+    gameTitle.setText(text.c_str());
+    messageFrames = 240;
 }
 
 //! System apps (System Settings, eShop, ...) first, then games, each group sorted by the
@@ -521,7 +584,7 @@ void GuiIconGrid::setFilter(const std::string &filter) {
     setSelectedGame(first);
     if (first == 0 && !filterText.empty()) {
         std::string text = "No matches for \"" + filter + "\"";
-        setTitleText(text);
+        showMessage(text);
     }
 }
 
@@ -909,20 +972,27 @@ void GuiIconGrid::process() {
         resortPositions();
     }
 
-    if (currentLeftPosition < targetLeftPosition) {
-        currentLeftPosition += 35;
-
-        if (currentLeftPosition > targetLeftPosition)
-            currentLeftPosition = targetLeftPosition;
-
+    //! eased page scrolling: fast at first, slowing down at the end
+    if (currentLeftPosition != targetLeftPosition) {
+        int32_t step = (targetLeftPosition - currentLeftPosition) / 5;
+        if (step == 0) {
+            step = targetLeftPosition > currentLeftPosition ? 1 : -1;
+        }
+        currentLeftPosition += step;
         bUpdatePositions = true;
-    } else if (currentLeftPosition > targetLeftPosition) {
-        currentLeftPosition -= 35;
-
-        if (currentLeftPosition < targetLeftPosition)
-            currentLeftPosition = targetLeftPosition;
-
-        bUpdatePositions = true;
+    }
+    if (messageFrames > 0 && --messageFrames == 0) {
+        gameTitle.setText("");
+    }
+    //! the folder's color fades in and out
+    float tintTarget = currentFolder != 0 ? 0.42f : 0.0f;
+    float tint       = folderTint.getAlpha();
+    if (tint != tintTarget) {
+        tint += (tintTarget - tint) * 0.25f;
+        if (fabsf(tint - tintTarget) < 0.01f) {
+            tint = tintTarget;
+        }
+        folderTint.setAlpha(tint);
     }
 
     if (bUpdatePositions) {
@@ -947,22 +1017,14 @@ void GuiIconGrid::updateButtonPositions() {
     arrowRightButton.setVisible(false);
     arrowLeftButton.setVisible(false);
 
-    int32_t col = 0, row = 0, listOff = 0;
-
-    // create an empty vector of pairs
     std::vector<std::pair<uint64_t, GameInfoContainer *>> vec;
-
     containerMutex.lock();
-
-    // copy key-value pairs from the map to the vector
     std::copy(gameInfoContainers.begin(), gameInfoContainers.end(), std::back_inserter<std::vector<std::pair<uint64_t, GameInfoContainer *>>>(vec));
-
     containerMutex.unlock();
 
     for (auto const &x : vec) {
         remove(x.second->button);
     }
-
     for (auto const &x : emptyButtons) {
         remove(x);
     }
@@ -970,103 +1032,98 @@ void GuiIconGrid::updateButtonPositions() {
     //! always the same list the navigation uses: search results, folder content or the
     //! main grid (which hides what is inside folders)
     const std::vector<uint64_t> layout = currentLayout();
+    const int32_t perPage              = MAX_COLS * MAX_ROWS;
 
-    uint32_t elementSize = layout.size();
-    uint32_t pages       = (elementSize / (MAX_COLS * MAX_ROWS)) + 1;
-    if (elementSize % (MAX_COLS * MAX_ROWS) == 0 && pages > 1) {
+    int32_t elementSize = layout.size();
+    int32_t pages       = elementSize / perPage + 1;
+    if (elementSize % perPage == 0 && pages > 1) {
         pages--;
     }
-
-    uint32_t emptyIconUse = 0;
-
+    pageCount = pages;
     if (curPage < 0) {
         curPage = 0;
     }
-    if ((uint32_t) curPage >= pages) {
+    if (curPage >= pages) {
         curPage = pages - 1;
     }
 
-    targetLeftPosition = -curPage * getWidth();
+    targetLeftPosition = -curPage * PAGE_PITCH;
 
-    if ((uint32_t) curPage < (pages - 1)) {
+    if (curPage < pages - 1) {
         arrowRightButton.setVisible(true);
-        bringToFront(&arrowRightButton);
     }
     if (curPage > 0) {
         arrowLeftButton.setVisible(true);
-        bringToFront(&arrowLeftButton);
     }
 
-    uint32_t startPage = -(currentLeftPosition / getWidth());
-    uint32_t endPage   = startPage;
-
-    if (targetLeftPosition != currentLeftPosition) {
-        endPage++;
-        if (endPage > pages) {
-            endPage = pages;
-        }
+    //! inside a folder the tiles take on its color
+    glm::vec4 tint(1.0f);
+    if (currentFolder != 0) {
+        uint32_t c = folderColor(currentFolder);
+        tint       = glm::vec4(0.55f + 0.45f * ((c >> 16) & 0xFF) / 255.0f, 0.55f + 0.45f * ((c >> 8) & 0xFF) / 255.0f, 0.55f + 0.45f * (c & 0xFF) / 255.0f, 1.0f);
     }
-    uint32_t startValue = startPage * (MAX_COLS * MAX_ROWS);
+
+    //! the pages on screen: the current one and the edges of its neighbours (like the Wii U
+    //! Menu, they peek in at the sides), more while scrolling
+    float shown   = (float) -currentLeftPosition / PAGE_PITCH;
+    int32_t first = std::max(0, (int32_t) floorf(shown) - 1);
+    int32_t last  = std::min(pages - 1, (int32_t) ceilf(shown) + 1);
+    //! empty slots mark free space like in the Wii U Menu (in folders too); search results
+    //! only show what was found
+    bool showEmptySlot    = filterText.empty();
+    uint32_t emptyIconUse = 0;
 
     positionButtons.clear();
-    for (uint32_t i = 0; i < startValue; i++) {
+    for (int32_t i = 0; i < first * perPage; i++) {
         positionButtons.push_back(nullptr);
     }
 
-    for (uint32_t i = startPage * (MAX_COLS * MAX_ROWS); i < (endPage + 1) * (MAX_COLS * MAX_ROWS); i++) {
-        listOff            = i / (MAX_COLS * MAX_ROWS);
-        GuiButton *element = nullptr;
-        float posX         = currentLeftPosition + listOff * width + (col * (noIcon.getWidth() + noIcon.getWidth() * 0.5f) - (MAX_COLS * 0.5f - 0.5f) * (noIcon.getWidth() + noIcon.getWidth() * 0.5f));
-        float posY         = -row * (noIcon.getHeight() + noIcon.getHeight() * 0.5f) + (MAX_ROWS * 0.5f - 0.5f) * (noIcon.getHeight() + noIcon.getHeight() * 0.5f) + 30.0f;
-
-        if (i < layout.size()) {
-            uint64_t titleID = layout.at(i);
-            if (titleID > 0) {
-                GameInfoContainer *container = nullptr;
-                containerMutex.lock();
-                if (gameInfoContainers.find(titleID) != gameInfoContainers.end()) {
-                    container = gameInfoContainers[titleID];
-                }
-                containerMutex.unlock();
-                if (container != nullptr) {
-                    element = container->button;
-                }
-            }
+    for (int32_t i = first * perPage; i < (last + 1) * perPage; i++) {
+        int32_t page = i / perPage;
+        int32_t slot = i % perPage;
+        int32_t col  = slot % MAX_COLS;
+        int32_t row  = slot / MAX_COLS;
+        float posX   = currentLeftPosition + page * PAGE_PITCH + (col - (MAX_COLS - 1) * 0.5f) * COL_PITCH;
+        float posY   = FIRST_ROW_Y - row * ROW_PITCH;
+        //! neighbour pages: only the column next to the screen edge is visible
+        if (fabsf(posX) > 640.0f + 90.0f) {
+            positionButtons.push_back(nullptr);
+            continue;
         }
 
-        //! Empty slots mark free space on the main grid like in the Wii U Menu; in search
-        //! results and folders they only bury the few real entries, leave the slot blank.
-        bool showEmptySlot = filterText.empty() && currentFolder == 0;
+        GuiButton *element = nullptr;
+        GameIcon *icon     = nullptr;
+        if (i < (int32_t) layout.size() && layout[i] > 0) {
+            containerMutex.lock();
+            auto it = gameInfoContainers.find(layout[i]);
+            if (it != gameInfoContainers.end()) {
+                element = it->second->button;
+                icon    = it->second->image;
+            }
+            containerMutex.unlock();
+        }
         if (element == nullptr && showEmptySlot) {
-            if (emptyButtons.size() <= emptyIconUse) {
-                break;
+            if (emptyIconUse >= emptyButtons.size()) {
+                positionButtons.push_back(nullptr);
+                continue;
             }
             element = emptyButtons.at(emptyIconUse);
+            icon    = (GameIcon *) emptyIcons.at(emptyIconUse);
             emptyIconUse++;
         }
         positionButtons.push_back(element);
         if (element == nullptr) {
-            col++;
-            if (col >= MAX_COLS) {
-                col = 0;
-                row++;
-            }
-            if (row >= MAX_ROWS) {
-                row = 0;
-            }
             continue;
+        }
+        //! the pages next to the screen are pale
+        float distance = fabsf(posX) - 470.0f;
+        float alpha    = distance <= 0.0f ? 1.0f : std::max(0.45f, 1.0f - distance / 300.0f);
+        element->setAlpha(alpha);
+        if (icon != nullptr) {
+            icon->setTileTint(tint);
         }
         element->setPosition(posX, posY);
         append(element);
-
-        col++;
-        if (col >= MAX_COLS) {
-            col = 0;
-            row++;
-        }
-        if (row >= MAX_ROWS) {
-            row = 0;
-        }
     }
 
     //! The arrows have to be drawn after the icons: they write depth for their whole
@@ -1078,19 +1135,151 @@ void GuiIconGrid::updateButtonPositions() {
     if (arrowLeftButton.isVisible()) {
         bringToFront(&arrowLeftButton);
     }
+    cornerBackButton.setVisible(currentFolder != 0);
+    bringToFront(&cornerBackButton);
     positionMutex.unlock();
+}
+
+//! on screen now (placed by updateButtonPositions)
+bool GuiIconGrid::isPlaced(GuiButton *button) {
+    return std::find(positionButtons.begin(), positionButtons.end(), button) != positionButtons.end();
+}
+
+uint32_t GuiIconGrid::folderColor(uint64_t folder) {
+    return folder == Folders::FOLDER_HOMEBREW ? FOLDER_COLOR_HOMEBREW : FOLDER_COLOR_SYSTEM;
 }
 
 void GuiIconGrid::draw(CVideo *pVideo) {
     //! the BG needs to be rendered to stencil
     pVideo->setStencilRender(true);
     backgroundImage->draw(pVideo);
-    particleBgImage.draw(pVideo);
+    if (folderTint.getAlpha() > 0.0f) {
+        uint32_t c = folderColor(currentFolder != 0 ? currentFolder : lastFolder);
+        folderTint.setImageColor((GX2Color){(uint8_t) (c >> 16), (uint8_t) (c >> 8), (uint8_t) c, 255});
+        folderTint.draw(pVideo);
+    }
     pVideo->setStencilRender(false);
+    if (currentFolder != 0) {
+        lastFolder = currentFolder;
+    }
 
     containerMutex.lock();
     positionMutex.lock();
     GuiFrame::draw(pVideo);
+
+    //! on top of the icons, without depth: they would be cut by the icons' depth
+    GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
+    drawFolderLabels(pVideo);
+    drawPageDots(pVideo);
+    drawFolderBar(pVideo);
+    drawBubble(pVideo);
+    GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
     positionMutex.unlock();
     containerMutex.unlock();
+}
+
+//! the folder's name over its icon, white with a dark shadow
+void GuiIconGrid::drawFolderLabels(CVideo *pVideo) {
+    for (int i = 0; i < 2; i++) {
+        auto it = gameInfoContainers.find(folderInfos[i].titleId);
+        if (it == gameInfoContainers.end() || !isPlaced(it->second->button)) {
+            continue;
+        }
+        GuiButton *button = it->second->button;
+        GuiText &label    = folderLabels[i];
+        if (folderLabelNames[i] != folderInfos[i].name) {
+            folderLabelNames[i] = folderInfos[i].name;
+            label.setText(folderLabelNames[i].c_str());
+        }
+        label.setPosition(button->getCenterX() - getCenterX(), button->getCenterY() - getCenterY());
+        label.setAlpha(button->getAlpha());
+        label.draw(pVideo);
+    }
+}
+
+//! small grey squares at the top, the current page a wider cyan one (the folder's color inside
+//! a folder)
+void GuiIconGrid::drawPageDots(CVideo *pVideo) {
+    if (pageCount <= 1 || dotImage == nullptr) {
+        return;
+    }
+    constexpr float SPACING = 31.6f;
+    glm::vec4 active(0.0f, 0.80f, 0.86f, 1.0f);
+    glm::vec4 idle(1.0f);
+    if (currentFolder != 0) {
+        uint32_t c = folderColor(currentFolder);
+        active     = glm::vec4(((c >> 16) & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f, (c & 0xFF) / 255.0f, 1.0f);
+        idle       = glm::vec4(0.72f, 0.72f, 0.72f, 1.0f);
+    }
+    int32_t shownPage = (int32_t) roundf((float) -currentLeftPosition / PAGE_PITCH);
+    for (int32_t i = 0; i < pageCount; i++) {
+        float x = (i - (pageCount - 1) * 0.5f) * SPACING;
+        if (i == shownPage) {
+            dotActiveImage->setColorIntensity(active);
+            dotActiveImage->setPosition(x, DOTS_Y);
+            dotActiveImage->draw(pVideo);
+        } else {
+            dotImage->setColorIntensity(idle);
+            dotImage->setPosition(x, DOTS_Y);
+            dotImage->draw(pVideo);
+        }
+    }
+}
+
+//! inside a folder: its name in a bar at the bottom
+void GuiIconGrid::drawFolderBar(CVideo *pVideo) {
+    if (currentFolder == 0 || barMid == nullptr) {
+        return;
+    }
+    constexpr float BAR_Y = -301.0f, BAR_W = 644.0f, CAP = 30.0f;
+    barLeft->setPosition(-BAR_W / 2 + CAP / 2, BAR_Y);
+    barRight->setPosition(BAR_W / 2 - CAP / 2, BAR_Y);
+    barMid->setScaleX((BAR_W - 2 * CAP) / barMid->getWidth());
+    barMid->setPosition(0, BAR_Y);
+    barLeft->draw(pVideo);
+    barMid->draw(pVideo);
+    barRight->draw(pVideo);
+    const char *name = Folders::folderName(currentFolder);
+    if (folderBarName != name) {
+        folderBarName = name;
+        folderBarText.setText(name);
+    }
+    folderBarText.setPosition(0, BAR_Y + 4);
+    folderBarText.draw(pVideo);
+}
+
+//! the white bubble with the name of the selected title: over it, below it on the top row
+void GuiIconGrid::drawBubble(CVideo *pVideo) {
+    if (bubbleName.empty() || bubbleMid == nullptr) {
+        return;
+    }
+    auto it = gameInfoContainers.find(selectedGame);
+    if (it == gameInfoContainers.end() || !isPlaced(it->second->button)) {
+        return;
+    }
+    GuiButton *button = it->second->button;
+    float x           = button->getCenterX() - getCenterX();
+    float y           = button->getCenterY() - getCenterY();
+    if (fabsf(x) > 470.0f) {
+        return; // on a page next to the screen (scrolling)
+    }
+    bool below      = y > FIRST_ROW_Y - ROW_PITCH * 0.5f;
+    float textWidth = std::min<float>(bubbleText.getTextWidth(), BUBBLE_MAX_TEXT);
+    float bodyW     = std::max(80.0f, textWidth + 24.0f);
+    //! the textures have 8 px of shadow below the 60 px body
+    float bodyY = below ? y - 89.0f - 14.0f - 30.0f : y + 89.0f + 14.0f + 30.0f;
+    float texY  = bodyY - 4.0f;
+    float cap   = bubbleLeft->getWidth() * TEXTURE_TO_LAYOUT;
+    bubbleLeft->setPosition(x - bodyW / 2 - cap / 2, texY);
+    bubbleRight->setPosition(x + bodyW / 2 + cap / 2, texY);
+    bubbleMid->setScaleX(bodyW / bubbleMid->getWidth());
+    bubbleMid->setPosition(x, texY);
+    bubbleLeft->draw(pVideo);
+    bubbleMid->draw(pVideo);
+    bubbleRight->draw(pVideo);
+    GuiImage *pointer = below ? bubbleUp : bubbleDown;
+    pointer->setPosition(x, below ? bodyY + 30.0f + 6.0f : bodyY - 30.0f - 6.0f);
+    pointer->draw(pVideo);
+    bubbleText.setPosition(x, bodyY + 2.0f);
+    bubbleText.draw(pVideo);
 }

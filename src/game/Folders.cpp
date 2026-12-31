@@ -2,14 +2,16 @@
 #include "fs/FSUtils.h"
 #include "game/GameList.h"
 #include "utils/logger.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <malloc.h>
 #include <set>
 
 namespace {
-    constexpr const char *SETTINGS_DIR     = "fs:/vol/external01/wiiu/launchiine";
-    constexpr const char *TAKEN_OUT_FILE   = "fs:/vol/external01/wiiu/launchiine/outsideFolders.txt";
-    bool sLoaded                           = false;
+    constexpr const char *SETTINGS_DIR   = "fs:/vol/external01/wiiu/launchiine";
+    constexpr const char *TAKEN_OUT_FILE = "fs:/vol/external01/wiiu/launchiine/outsideFolders.txt";
+    bool sLoaded                         = false;
     std::set<uint64_t> sTakenOut;
 
     void loadTakenOut() {
@@ -101,6 +103,7 @@ const char *Folders::folderName(uint64_t folder) {
 }
 
 std::vector<uint8_t> Folders::makeFolderIconTga(uint32_t rgb) {
+    //! like the Wii U Menu: nine rounded squares in the folder's color on a pale floor
     constexpr int SIZE = 128;
     std::vector<uint8_t> tga(18 + SIZE * SIZE * 4, 0);
     tga[2]  = 2; // uncompressed true color
@@ -109,39 +112,41 @@ std::vector<uint8_t> Folders::makeFolderIconTga(uint32_t rgb) {
     tga[16] = 32;
     tga[17] = 0x28; // top left origin, 8 alpha bits
 
-    const int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+    const float r = (float) ((rgb >> 16) & 0xFF), g = (float) ((rgb >> 8) & 0xFF), b = (float) (rgb & 0xFF);
 
-    //! inside a rounded rectangle?
-    auto inRounded = [](int x, int y, int x0, int y0, int x1, int y1, int radius) {
-        if (x < x0 || x > x1 || y < y0 || y > y1) {
-            return false;
-        }
-        int cx = x < x0 + radius ? x0 + radius : (x > x1 - radius ? x1 - radius : x);
-        int cy = y < y0 + radius ? y0 + radius : (y > y1 - radius ? y1 - radius : y);
-        int dx = x - cx, dy = y - cy;
-        return dx * dx + dy * dy <= radius * radius;
+    //! distance outside a rounded rectangle (<= 0 inside), for smooth edges
+    auto outside = [](float x, float y, float x0, float y0, float x1, float y1, float radius) {
+        float cx = x < x0 + radius ? x0 + radius : (x > x1 - radius ? x1 - radius : x);
+        float cy = y < y0 + radius ? y0 + radius : (y > y1 - radius ? y1 - radius : y);
+        float dx = x - cx, dy = y - cy;
+        return sqrtf(dx * dx + dy * dy) - radius;
     };
 
+    constexpr float MARGIN = 6.0f, CELL = 36.0f, GAP = 5.0f, RADIUS = 7.0f;
     for (int y = 0; y < SIZE; y++) {
         for (int x = 0; x < SIZE; x++) {
             uint8_t *px = &tga[18 + (y * SIZE + x) * 4];
-            float shade = 0.0f;
-            bool filled = false;
-            if (inRounded(x, y, 16, 34, 112, 106, 8)) {
-                //! front, slightly lighter towards the top
-                shade  = 1.0f - 0.25f * (float) (y - 34) / 72.0f;
-                filled = true;
-            } else if (inRounded(x, y, 16, 20, 112, 50, 6) || inRounded(x, y, 16, 14, 58, 30, 5)) {
-                //! back panel and tab
-                shade  = 0.65f;
-                filled = true;
+            float fx = x + 0.5f, fy = y + 0.5f;
+            //! floor: the folder color, very pale
+            float fr = 255.0f - (255.0f - r) * 0.30f, fg = 255.0f - (255.0f - g) * 0.30f, fb = 255.0f - (255.0f - b) * 0.30f;
+            float cover = 0.0f, shade = 1.0f;
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 3; col++) {
+                    float x0 = MARGIN + col * (CELL + GAP), y0 = MARGIN + row * (CELL + GAP);
+                    float d = outside(fx, fy, x0, y0, x0 + CELL, y0 + CELL, RADIUS);
+                    float c = d <= -0.5f ? 1.0f : (d >= 0.5f ? 0.0f : 0.5f - d);
+                    if (c > cover) {
+                        cover = c;
+                        //! lighter on the upper part, like the glossy squares of the menu
+                        float t = (fy - y0) / CELL;
+                        shade   = t < 0.45f ? 1.10f : 0.97f;
+                    }
+                }
             }
-            if (!filled) {
-                continue;
-            }
-            px[0] = (uint8_t) (b * shade);
-            px[1] = (uint8_t) (g * shade);
-            px[2] = (uint8_t) (r * shade);
+            float sr = std::min(255.0f, r * shade), sg = std::min(255.0f, g * shade), sb = std::min(255.0f, b * shade);
+            px[0] = (uint8_t) (fb + (sb - fb) * cover);
+            px[1] = (uint8_t) (fg + (sg - fg) * cover);
+            px[2] = (uint8_t) (fr + (sr - fr) * cover);
             px[3] = 0xFF;
         }
     }
