@@ -53,6 +53,9 @@ CXXFLAGS	:= $(CFLAGS)
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-g $(ARCH) $(RPXSPECS) -Wl,-Map,$(notdir $*.map)
 
+# libgui's audio callback goes through src/system/MenuAudio.cpp (guarded at start and exit)
+LDFLAGS += -Wl,--wrap=AXRegisterAppFrameCallback
+
 LIBS	:=  -lgui -lfreetype -lgd -lpng -ljpeg -lz -lmad -lvorbisidec -logg -lbz2 -lwut 
 
 #-------------------------------------------------------------------------------

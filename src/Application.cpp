@@ -21,6 +21,7 @@
 #include "game/Theme.h"
 #include "gui/WPadInput.h"
 #include "resources/Resources.h"
+#include "system/MenuAudio.h"
 #include "utils/AsyncExecutor.h"
 #include "utils/CustomFont.h"
 #include "utils/logger.h"
@@ -84,6 +85,9 @@ void Application::startForegroundServices() {
     WPADEnableURCC(1);
     WPADEnableWiiRemote(1);
 
+    //! the sound handler first, with its frame callback guarded (see MenuAudio)
+    MenuAudio::start();
+
     //! menu music: your own file on the SD card if there is one, otherwise the built-in loop
     const char *userMusic[] = {LAUNCHIINE_CUSTOM "/music.ogg", LAUNCHIINE_CUSTOM "/music.mp3", LAUNCHIINE_CUSTOM "/music.wav"};
     bgMusic                 = nullptr;
@@ -130,7 +134,7 @@ Application::~Application() {
     AsyncExecutor::abandonDeletes();
 
     DEBUG_FUNCTION_LINE("Stop sound handler");
-    SoundHandler::DestroyInstance();
+    MenuAudio::shutdown();
 
     DEBUG_FUNCTION_LINE("Clear AsyncExecutor");
     AsyncExecutor::destroyInstance();

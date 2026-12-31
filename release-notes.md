@@ -15,6 +15,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 - **Covers come faster:** 3D boxes are shown from the front at once, GameTDB's full cover replaces it when it arrives; covers are prepared about 4 times faster. GameTDB's database updates in the background, so the covers on the SD card no longer wait for it; boxes made from your own covers are kept on the SD card too.
 - **3D boxes:** the opening side is the blue plastic of a Wii U case, not the picture stretched.
 - **No more crackling** of the move sound when left / right are held.
+- **Safer menu sound at start and exit:** libgui's audio callback no longer runs before its sound handler exists or while it is deleted (approach from Victor Villacis' fork).
 - **Smoother page turns** on the grid; the page sound only when the grid is seen, and only from the GamePad when the TV shows the carousel.
 - **More covers for eShop games:** when GameTDB has no cover under a game's own ID (often eShop games, e.g. Axiom Verge), the cover of the same game from another region is used.
 - **Your own theme:** images in `custom/theme/` replace launchiine's own (background, tiles, arrows, dialogs, folder bar …), `colors.txt` changes the text colors and the background bubbles.
