@@ -904,9 +904,11 @@ void GuiIconGrid::update(GuiController *c) {
 
 void GuiIconGrid::updateButtonPositions() {
     positionMutex.lock();
-    arrowRightButton.setState(GuiElement::STATE_DISABLED);
+    //! The arrows are only hidden on the first / last page, never disabled: a button that
+    //! gets disabled while its trigger is held (L that just went to the first page) never
+    //! sees the release, keeps the press and ignored L (or R, or a tap) afterwards.
+    //! changePage() itself stops at the first and the last page.
     arrowRightButton.setVisible(false);
-    arrowLeftButton.setState(GuiElement::STATE_DISABLED);
     arrowLeftButton.setVisible(false);
 
     int32_t col = 0, row = 0, listOff = 0;
@@ -951,12 +953,10 @@ void GuiIconGrid::updateButtonPositions() {
     targetLeftPosition = -curPage * getWidth();
 
     if ((uint32_t) curPage < (pages - 1)) {
-        arrowRightButton.clearState(GuiElement::STATE_DISABLED);
         arrowRightButton.setVisible(true);
         bringToFront(&arrowRightButton);
     }
     if (curPage > 0) {
-        arrowLeftButton.clearState(GuiElement::STATE_DISABLED);
         arrowLeftButton.setVisible(true);
         bringToFront(&arrowLeftButton);
     }
