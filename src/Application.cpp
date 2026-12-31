@@ -17,6 +17,7 @@
 #include "Application.h"
 #include "common/common.h"
 #include "resources/Resources.h"
+#include "system/MenuAudio.h"
 #include "utils/AsyncExecutor.h"
 #include "utils/logger.h"
 #include <coreinit/core.h>
@@ -43,16 +44,28 @@ Application::Application()
     controller[3] = new WPadController(GuiTrigger::CHANNEL_4);
     controller[4] = new WPadController(GuiTrigger::CHANNEL_5);
 
-    //! create bgMusic
+    //! The system starts the menu (us) in the background as soon as a title is launched and
+    //! keeps it there while the title runs. In the background we only register with ProcUI:
+    //! the audio (menu music) waits for the first time we get the foreground
+    //! (startForegroundServices). Before, the background instance played the menu music while
+    //! e.g. RetroArch ran, and RetroArch froze the console when it switched to another .rpx.
+    exitApplication = false;
+    ProcUIInit(OSSavesDone_ReadyToRelease);
+}
+
+//! once, the first time we get the foreground (see the constructor)
+void Application::startForegroundServices() {
+    if (foregroundServicesStarted) {
+        return;
+    }
+    foregroundServicesStarted = true;
+
+    //! the sound handler first, with its frame callback guarded (see MenuAudio)
+    MenuAudio::start();
     bgMusic = new GuiSound(Resources::GetFile("bgMusic.ogg"), Resources::GetFileSize("bgMusic.ogg"));
     bgMusic->SetLoop(true);
     bgMusic->Play();
     bgMusic->SetVolume(50);
-
-
-    exitApplication = false;
-
-    ProcUIInit(OSSavesDone_ReadyToRelease);
 }
 
 Application::~Application() {
@@ -73,7 +86,7 @@ Application::~Application() {
     AsyncExecutor::abandonDeletes();
 
     DEBUG_FUNCTION_LINE("Stop sound handler");
-    SoundHandler::DestroyInstance();
+    MenuAudio::shutdown();
 
     DEBUG_FUNCTION_LINE("Clear AsyncExecutor");
     AsyncExecutor::destroyInstance();
@@ -169,6 +182,7 @@ bool Application::procUI() {
             if (!quitRequest) {
                 if (video == nullptr) {
                     DEBUG_FUNCTION_LINE("PROCUI_STATUS_IN_FOREGROUND");
+                    startForegroundServices();
                     DEBUG_FUNCTION_LINE("initialze memory");
                     libgui_memoryInitialize();
 
