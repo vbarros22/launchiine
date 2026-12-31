@@ -7,7 +7,7 @@ Coming from an older version: just overwrite the files. Your folders and setting
 
 ## Coming in the next version (not released yet)
 - **`cache/missing-covers.txt`** (was `cache/covers/missing.txt`) lists the games without a cover with their name, not only their ID.
-- **Download versions of disc games** get their info and cover from GameTDB too (e.g. Tank! Tank! Tank! from the eShop, listed there as the disc version).
+- **Download versions of disc games** get their info and cover from GameTDB too, found by their game code or by their name without notes like "(DL)" (e.g. Tank! Tank! Tank! from the eShop, listed there as the disc version).
 - **3D covers:** the covers are boxes in 3D with their spine, in the TV view and in the carousel, made from GameTDB's full covers in high quality.
 - **Covers for folders:** a picture named like the folder in `custom/covers/` (`Homebrew.png`). In the carousel, folders without one are boxes in their color with their icon.
 - **Carousel:** left / right go to the previous / next cover, in the carousel's order (they followed the grid before and skipped titles); held, they go faster and faster.

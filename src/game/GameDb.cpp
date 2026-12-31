@@ -33,6 +33,7 @@ namespace {
     constexpr int BOX_SPINE_W = 60;
     std::atomic<bool> boxes{true};        // the covers are always 3D boxes now
     std::set<std::string> fullMissing;    // "3d:<id>": no full cover on GameTDB (the front is used)
+    std::set<std::string> newlyFound;     // keys GameTDB knows since this start: no old "no cover" for them
     std::deque<std::string> fullUpgrades; // "3d:<id>" shown from the front, full cover still to look for
     std::set<std::string> upgraded;       // "3d:<id>" whose full cover arrived (for takeUpgradedCovers)
     constexpr const char *CACHE_FILE = LAUNCHIINE_CACHE "/gamedb8.txt";
@@ -337,11 +338,12 @@ namespace {
             pos              = end + 1;
             //! "checked2": since download versions of disc games are found too; an older
             //! cache ("checked") asks GameTDB again once for the games it misses
-            if (line.rfind("checked2 ", 0) == 0) {
+            //! "checked3": names with notes like "(DL)" are found too; older: asked again once
+            if (line.rfind("checked3 ", 0) == 0) {
                 checkedAt = strtoll(line.c_str() + 9, nullptr, 10);
                 continue;
             }
-            if (line.rfind("checked ", 0) == 0) {
+            if (line.rfind("checked", 0) == 0) {
                 continue;
             }
             auto f = splitTabs(line);
@@ -359,7 +361,7 @@ namespace {
     }
 
     void saveCache(const std::map<std::string, GameDb::Info> &data, int64_t checkedAt) {
-        std::string text = "checked2 " + std::to_string((long long) checkedAt) + "\n";
+        std::string text = "checked3 " + std::to_string((long long) checkedAt) + "\n";
         for (auto const &x : data) {
             const auto &i = x.second;
             text += x.first + "\t" + clean(i.title) + "\t" + clean(i.synopsis) + "\t" + clean(i.developer) + "\t" + clean(i.publisher) + "\t" +
@@ -629,11 +631,28 @@ namespace {
                                        : 0;
     }
 
+    //! "TANK! TANK! TANK! (DL)" -> "TANK! TANK! TANK! ": without the notes in brackets that
+    //! installers and dumps add to names ("(DL)", "[eShop]", "(USA)")
+    std::string withoutNotes(const std::string &in) {
+        std::string out;
+        int depth = 0;
+        for (char c : in) {
+            if (c == '(' || c == '[') {
+                depth++;
+            } else if ((c == ')' || c == ']') && depth > 0) {
+                depth--;
+            } else if (depth == 0) {
+                out += c;
+            }
+        }
+        return out;
+    }
+
     //! name -> key for the games still without info
     std::map<std::string, std::string> namesToMatch(const std::map<std::string, GameDb::Info> &known) {
         std::map<std::string, std::string> names;
         for (auto &x : wantedNames) {
-            std::string n = normalizeName(x.second);
+            std::string n = normalizeName(withoutNotes(x.second));
             if (known.count(x.first) == 0 && n.size() >= 4) {
                 names.emplace(n, x.first);
             }
@@ -1017,6 +1036,10 @@ namespace {
             int64_t since  = strtoll(line.c_str() + space + 1, nullptr, 10);
             //! a week later (or with a clock that went back) GameTDB is asked again; your own
             //! cover wins over the entry
+            std::string key = id.rfind("3d:", 0) == 0 ? id.substr(3) : id;
+            if (newlyFound.count(key) != 0) {
+                continue; // found on GameTDB just now (by name, by game code): try its cover
+            }
             if (since > 0 && since <= now && now - since < RECHECK_SECONDS && id.rfind("3d:", 0) == 0) {
                 coverNotOnServer[id] = since; // no full cover: the box is made from the front
                 fullMissing.insert(id);
@@ -1341,6 +1364,9 @@ namespace {
             std::map<std::string, GameDb::Info> fresh;
             if (loadDatabase(ids, fresh) && !stopRequested) {
                 for (auto &x : fresh) {
+                    if (cached.count(x.first) == 0) {
+                        newlyFound.insert(x.first); // its cover is asked for again (see loadMissingCovers)
+                    }
                     cached[x.first] = x.second;
                 }
                 //! the Wii / GameCube part failed: try again at the next start
