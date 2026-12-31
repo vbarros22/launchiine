@@ -170,7 +170,7 @@ private:
     int32_t currentLeftPosition;
     int32_t targetLeftPosition;
     uint32_t gameLaunchTimer;
-    bool bUpdatePositions         = false;
+    bool bUpdatePositions = false;
 
     class GameInfoContainer {
     public:

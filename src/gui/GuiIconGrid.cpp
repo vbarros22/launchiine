@@ -16,8 +16,8 @@
  ****************************************************************************/
 #include "Application.h"
 #include "common/common.h"
-#include "gui/GameIcon.h"
 #include "game/Folders.h"
+#include "gui/GameIcon.h"
 #include "utils/logger.h"
 #include <algorithm>
 #include <coreinit/cache.h>
@@ -794,8 +794,8 @@ void GuiIconGrid::OnLaunchClick(GuiButton *button, const GuiController *controll
         return;
     }
     containerMutex.lock();
-    auto it          = gameInfoContainers.find(titleId);
-    bool valid       = it != gameInfoContainers.end() && it->second->info != nullptr;
+    auto it    = gameInfoContainers.find(titleId);
+    bool valid = it != gameInfoContainers.end() && it->second->info != nullptr;
     containerMutex.unlock();
     if (!valid) {
         DEBUG_FUNCTION_LINE("Nothing selected (%016llX), ignoring launch", titleId);
