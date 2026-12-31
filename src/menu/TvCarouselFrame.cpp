@@ -11,6 +11,7 @@
 #include <gui/video/CVideo.h>
 #include <gui/video/shaders/Shader3D.h>
 #include <gx2/registers.h>
+#include <set>
 
 namespace {
     //! world units: the screen is 2 high (camera at CAMERA_Z, 45 degrees), 3.56 wide
@@ -254,6 +255,12 @@ void TvCarouselFrame::drawItem(CVideo *pVideo, uint64_t id, float offset, const 
         sampler = item.icon->getSampler();
         halfH   = halfW;
     } else {
+        //! once per title: why it shows nothing (no cover yet, no icon)
+        static std::set<uint64_t> told;
+        if (!reflection && told.insert(id).second) {
+            DEBUG_FUNCTION_LINE("Carousel: nothing to show for %016llX \"%s\" (key \"%s\", cover %s, icon %p)", id, item.name.c_str(), item.gameDbId.c_str(),
+                                cover == nullptr ? "not loaded" : "none", item.icon);
+        }
         return;
     }
 
