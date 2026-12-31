@@ -253,6 +253,7 @@ private:
                           FolderColor,
                           ConfirmDelete,
                           Settings,
+                          Screens,
                           WiiDisplay };
     enum class KeyboardPurpose { Search,
                                  NewFolder,
@@ -271,13 +272,25 @@ private:
     //! the TV shows the carousel instead of the game info (ZL menu); ZR shows the info of the
     //! selected title until the selection moves
     class TvCarouselFrame *tvCarousel = nullptr;
-    bool carouselEnabled              = false;
-    bool carouselInfoShown            = false;
-    uint64_t carouselSelected         = 0;
-    uint32_t carouselOrderVersion     = 0xFFFFFFFF;
+    //! the screens (ZL menu): 0 carousel on the TV and the GamePad (the grid stays behind
+    //! the GamePad's carousel for the buttons), 1 carousel on the TV and the grid on the
+    //! GamePad, 2 grid on the GamePad and game info on the TV (X swaps them)
+    int32_t screenMode                 = 0;
+    class TvCarouselFrame *drcCarousel = nullptr;
+    bool carouselInfoShown             = false;
+    uint64_t carouselSelected          = 0;
+    uint32_t carouselOrderVersion      = 0xFFFFFFFF;
+    uint32_t drcCarouselOrderVersion   = 0xFFFFFFFF;
+    bool drcTouchedBefore              = false;
     bool carouselOnTv() const {
-        return carouselEnabled && !gridOnTv && tvInfoEnabled;
+        return screenMode != 2 && !gridOnTv && tvInfoEnabled;
     }
+    bool carouselOnDrc() const {
+        return screenMode == 0 && !gridOnTv;
+    }
+    void setScreenMode(int32_t mode);
+    //! L / R in the carousel: the first title of the next / previous letter
+    void jumpLetter(int32_t dir);
     bool gameDbStarted = false;
     std::map<uint64_t, std::string> gameDbKeys; // title -> GameTDB key (games only)
     int32_t loaderDoneFrames = 0;

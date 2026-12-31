@@ -927,7 +927,7 @@ void GuiIconGrid::OnLeftClick(GuiButton *button, const GuiController *controller
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
-        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+        playMoveSound(pageBefore);
     }
 }
 
@@ -957,7 +957,7 @@ void GuiIconGrid::OnRightClick(GuiButton *button, const GuiController *controlle
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
-        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+        playMoveSound(pageBefore);
     }
 }
 
@@ -981,7 +981,7 @@ void GuiIconGrid::OnDownClick(GuiButton *button, const GuiController *controller
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
-        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+        playMoveSound(pageBefore);
     }
 }
 
@@ -1005,7 +1005,7 @@ void GuiIconGrid::OnUpClick(GuiButton *button, const GuiController *controller, 
         int32_t pageBefore = curPage;
         setSelectedGame(newTitleId);
         gameSelectionChanged(this, selectedGame);
-        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+        playMoveSound(pageBefore);
     }
 }
 
@@ -1128,16 +1128,25 @@ void GuiIconGrid::process() {
         resortPositions();
     }
 
-    //! ease out: fast at first, slowing down near the page
+    //! ease out (cubic) over 0.3 s; hidden behind the carousel: at once
     if (currentLeftPosition != targetLeftPosition) {
-        int32_t diff = targetLeftPosition - currentLeftPosition;
-        int32_t step = std::max<int32_t>(8, std::abs(diff) / 5);
-        if (std::abs(diff) <= step) {
+        constexpr int64_t PAGE_ANIM_MS = 300;
+        OSTime now                     = OSGetTime();
+        if (targetLeftPosition != pageAnimTarget) {
+            pageAnimFrom   = currentLeftPosition;
+            pageAnimTarget = targetLeftPosition;
+            pageAnimStart  = now;
+        }
+        float t = (float) OSTicksToMilliseconds(now - pageAnimStart) / PAGE_ANIM_MS;
+        if (instantPages || t >= 1.0f) {
             currentLeftPosition = targetLeftPosition;
         } else {
-            currentLeftPosition += diff > 0 ? step : -step;
+            float e             = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+            currentLeftPosition = pageAnimFrom + (int32_t) ((targetLeftPosition - pageAnimFrom) * e);
         }
         bUpdatePositions = true;
+    } else {
+        pageAnimTarget = targetLeftPosition;
     }
 
     if (bUpdatePositions) {
@@ -1230,8 +1239,22 @@ void GuiIconGrid::linearStep(int32_t dir, int32_t steps) {
         int32_t pageBefore = curPage;
         setSelectedGame(target);
         gameSelectionChanged(this, selectedGame);
-        Sounds::play(curPage != pageBefore ? Sounds::Id::Page : Sounds::Id::Select);
+        playMoveSound(pageBefore);
     }
+}
+
+void GuiIconGrid::playMoveSound(int32_t pageBefore) {
+    Sounds::play(curPage != pageBefore && pageSounds ? Sounds::Id::Page : Sounds::Id::Select);
+}
+
+void GuiIconGrid::selectTitle(uint64_t id) {
+    if (id == 0 || offsetForTitleId(id) < 0) {
+        return;
+    }
+    int32_t pageBefore = curPage;
+    setSelectedGame(id);
+    gameSelectionChanged(this, selectedGame);
+    playMoveSound(pageBefore);
 }
 
 void GuiIconGrid::update(GuiController *c) {

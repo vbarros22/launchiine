@@ -31,11 +31,17 @@ namespace {
     }
 } // namespace
 
+std::map<std::string, TvCarouselFrame::Cover> TvCarouselFrame::covers;
+std::list<std::string> TvCarouselFrame::coverAge;
+std::map<uint32_t, RawImage *> TvCarouselFrame::folderBoxes;
+int32_t TvCarouselFrame::instances = 0;
+
 TvCarouselFrame::TvCarouselFrame(int32_t w, int32_t h, std::function<Item(uint64_t)> r)
     : GuiFrame(w, h),
       resolver(std::move(r)),
       titleText((char *) nullptr, 42, Theme::textStrong()),
       metaText((char *) nullptr, 26, Theme::textMuted()) {
+    instances++;
     backgroundData = Resources::GetImageData("background.png");
     background     = new GuiImage(backgroundData);
     background->setScaleX((float) w / background->getWidth());
@@ -54,16 +60,22 @@ TvCarouselFrame::TvCarouselFrame(int32_t w, int32_t h, std::function<Item(uint64
 TvCarouselFrame::~TvCarouselFrame() {
     delete background;
     Resources::RemoveImageData(backgroundData);
+    if (--instances > 0) {
+        return; // the other carousel still uses the textures
+    }
     for (auto &box : folderBoxes) {
         if (box.second != nullptr) {
             AsyncExecutor::pushForDelete(box.second);
         }
     }
+    folderBoxes.clear();
     for (auto &cover : covers) {
         if (cover.second.image != nullptr) {
             AsyncExecutor::pushForDelete(cover.second.image);
         }
     }
+    covers.clear();
+    coverAge.clear();
 }
 
 void TvCarouselFrame::show(const std::vector<uint64_t> &newOrder, uint32_t version, uint64_t newSelected) {

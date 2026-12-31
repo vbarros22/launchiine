@@ -65,9 +65,13 @@ public:
 
     uint64_t neighborOf(uint64_t titleId) override;
 
-    void setLinearNavigation(bool linear) override {
+    void setLinearNavigation(bool linear, bool pageSound, bool instant) override {
         linearNavigation = linear;
+        pageSounds       = pageSound;
+        instantPages     = instant;
     }
+
+    void selectTitle(uint64_t id) override;
 
     GuiImageData *folderIcon(uint64_t id) override {
         auto it = folderInfos.find(id);
@@ -108,6 +112,13 @@ private:
     //! folder whose content is shown, 0 for the main grid
     uint64_t currentFolder = 0;
     bool linearNavigation  = false;
+    bool pageSounds        = true;
+    bool instantPages      = false;
+    //! page animation: from where, since when, to where (ease-out over PAGE_ANIM_MS)
+    int32_t pageAnimFrom   = 0;
+    int32_t pageAnimTarget = 0;
+    OSTime pageAnimStart   = 0;
+    void playMoveSound(int32_t pageBefore);
     //! holding left / right in linear mode: repeats, faster and in bigger steps the longer
     struct Hold {
         int32_t dir  = 0;

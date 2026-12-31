@@ -59,7 +59,12 @@ public:
 
     //! left / right go to the previous / next title in display order (the TV carousel shows
     //! that order) instead of the neighbour on the grid
-    virtual void setLinearNavigation(bool linear) {}
+    //! pageSound: the page sound when the selection goes to another page (only when the
+    //! grid is seen); instantPages: no page animation (the grid is hidden behind the carousel)
+    virtual void setLinearNavigation(bool linear, bool pageSound = true, bool instantPages = false) {}
+
+    //! select a title and tell it like a move with the D-pad (the carousel's L / R)
+    virtual void selectTitle(uint64_t id) {}
 
     //! the icon of a folder of this view (for the TV carousel), nullptr if it is none
     virtual GuiImageData *folderIcon(uint64_t id) {

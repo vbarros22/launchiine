@@ -51,9 +51,11 @@ The original was published as an unfinished work in progress; this fork picks it
   Homebrew, system apps and games without a cover show their icon.
 - **3D covers:** the covers are boxes in 3D, with their spine, on the TV view and in the carousel – made from GameTDB's full covers
   (back, spine and front), or from the front with a plain spine. Kept in `cache/covers3d/`.
-- **Carousel on the TV** (ZL menu → *Carousel on the TV*): the covers in a row in 3D, the selected one big in the middle, with its name below.
-  Left / right go through the covers in their order; held, faster and faster. ZR shows the description of the selected title,
-  moving the selection goes back to the carousel. Folders are boxes in their color with their icon, or show a cover of their own.
+- **Carousel** (the start; ZL menu → *Screens*): the covers in a row in 3D, the selected one big in the middle, with its name below –
+  on the TV and the GamePad, or on the TV with the grid on the GamePad, or the grid with the game info on the TV like before.
+  Left / right go through the covers in their order (held, faster and faster), L / R jump to the next / previous letter.
+  On the GamePad a tap on the left or right moves one cover, a tap in the middle starts it. ZR shows the description, B goes back to the carousel.
+  Folders are boxes in their color with their icon, or show a cover of their own.
 - **Wii and GameCube games:** Wii and GameCube injects get high quality covers and info from GameTDB, found by their name.
 - **Your own covers:** a picture in `custom/covers/` gives any title a cover, homebrew too – see [Your own covers](#your-own-covers).
 - **Your own font:** a `font.ttf` in `custom/` replaces the built-in font – see [Your own font](#your-own-font).
@@ -90,12 +92,12 @@ There are no button hints on screen, like in the Wii U Menu – only the switch 
 | A (or tap the selected icon) | A | Start the title / open the folder |
 | B (or the back tab) | B | Leave the folder or the search / close a dialog |
 | Y | 2 | Move the selected title (to a folder, the main grid or a new folder); on a folder: folder settings |
-| X (or the button top right) | 1 | Switch screens: icon grid on the TV, game info on the GamePad (remembered) |
-| L / R | - / + | Previous / next page |
+| X (or the button top right) | 1 | Grid and game info (ZL → Screens): switch screens – grid on the TV, game info on the GamePad (remembered) |
+| L / R | - / + | Previous / next page; carousel on the GamePad: next / previous letter |
 | + | – | Search (empty search shows everything again) |
 | - (or tap the Mii) | – | Choose the user |
-| ZR | – | Next page of a long game description (the pages also turn by themselves); with the carousel: show the description |
-| ZL | B (on the main grid) | Menu: System Settings / original Wii U Menu; inside a folder also its settings (like the wrench) |
+| ZR | – | Carousel: the description of the selected title (B goes back); in the description its next page (the pages also turn by themselves) |
+| ZL | B (on the main grid) | Menu: System Settings / original Wii U Menu / Screens / theme; inside a folder also its settings (like the wrench) |
 | HOME | HOME | Wii U HOME Menu (from the system, e.g. to pair controllers) |
 
 **Pairing new controllers** (Wii Remote, Pro Controller): press HOME to open the Wii U HOME Menu, choose *Controller Settings* → *Pair* and press the SYNC button on the controller, like on the original menu. Launchiine has no pairing screen of its own.

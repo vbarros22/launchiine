@@ -51,7 +51,7 @@ private:
     Cover *coverFor(const std::string &gameDbId, bool &budget);
     //! a small box picture in a folder's color (spine darker), its icon is drawn on the front
     RawImage *folderBox(uint32_t rgb);
-    std::map<uint32_t, RawImage *> folderBoxes;
+    static std::map<uint32_t, RawImage *> folderBoxes;
     void updateTexts();
     void drawItem(CVideo *pVideo, uint64_t id, float offset, const glm::mat4 &projection, const glm::mat4 &view, bool reflection);
 
@@ -70,8 +70,10 @@ private:
     bool positionSet      = false;
 
     std::map<uint64_t, Item> items; // resolved items of the visible range
-    std::map<std::string, Cover> covers;
-    std::list<std::string> coverAge; // least recently used first
+    //! shared by the carousels on the TV and the GamePad: the same textures once
+    static std::map<std::string, Cover> covers;
+    static std::list<std::string> coverAge; // least recently used first
+    static int32_t instances;
     std::string shownTitle;
     uint64_t textFor         = 0;
     uint32_t textVersion     = 0;
