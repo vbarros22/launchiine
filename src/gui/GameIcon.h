@@ -54,6 +54,11 @@ public:
         tileTint = tint;
     }
 
+    //! 1.0, up to 1.24 while selected (the grid scales the folder names with it)
+    float getSelectScale() const {
+        return selectScale;
+    }
+
     //! an empty slot: only the tile
     void setTileOnly(bool enable) {
         bTileOnly = enable;

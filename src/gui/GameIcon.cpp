@@ -165,10 +165,11 @@ namespace {
     constexpr float cfIconScale     = 126.0f / 128.0f; // the flat icon below spans +-1
     constexpr float cfTileScale     = 176.0f / 128.0f; // tile.png: 176 px canvas
     constexpr float cfBracketsScale = 230.0f / 128.0f; // selectionBrackets.png, made for the grown tile
-    constexpr float SELECTED_SCALE  = 1.2f;
+    constexpr float SELECTED_SCALE  = 1.24f;
     GuiImageData *tileData          = nullptr;
     GuiImageData *tileSelectedData  = nullptr;
     GuiImageData *bracketsData      = nullptr;
+    GuiImageData *bandData          = nullptr;
 
     //! The icon: flat, with the small rounded corners of the Wii U Menu (12 of 126 px) that
     //! fit the tile's inset. The original 3D model had much rounder corners (about 29 px).
@@ -239,6 +240,7 @@ void GameIcon::loadTheme() {
         tileData         = Resources::GetImageData("tile.png");
         tileSelectedData = Resources::GetImageData("tileSelected.png");
         bracketsData     = Resources::GetImageData("selectionBrackets.png");
+        bandData         = Resources::GetImageData("tileBand.png");
         makeIconMesh();
     }
 }
@@ -290,13 +292,12 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
         Shader3D::instance()->draw(GX2_PRIMITIVE_MODE_TRIANGLES, ICON_VERTICES);
     }
 
-    //! 3. selection: cyan corner brackets, fading in while the tile grows
-    if (selectScale > 1.01f) {
+    //! 3. selected: the cyan band at the bottom of the tile, over the icon ("Start" / "Open"
+    //! is written on it by the grid), fading in while the tile grows
+    if (selectScale > 1.01f && !bTileOnly) {
         float grown = (selectScale - 1.0f) / (SELECTED_SCALE - 1.0f);
-        //! made for the grown tile: scaled with it
-        glm::mat4 bracketsMv = glm::scale(base, glm::vec3(currScaleX * cfBracketsScale / SELECTED_SCALE, currScaleY * cfBracketsScale / SELECTED_SCALE, 1.0f));
         GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
-        drawQuad(bracketsData, projectionMtx, viewMtx, bracketsMv, glm::vec4(1.0f, 1.0f, 1.0f, getAlpha() * grown), alphaFadeOutNorm);
+        drawQuad(bandData, projectionMtx, viewMtx, tileView, glm::vec4(1.0f, 1.0f, 1.0f, getAlpha() * grown), alphaFadeOutNorm);
         GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
     }
 }

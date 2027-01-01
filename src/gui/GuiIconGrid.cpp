@@ -31,7 +31,7 @@
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
       particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){255, 255, 255, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")),
-      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 28, glm::vec4(0.29f, 0.29f, 0.29f, 1.0f)),
+      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 38, glm::vec4(0.27f, 0.27f, 0.27f, 1.0f)), startText("Start", 26, glm::vec4(1.0f)),
       folderBarText((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
@@ -142,13 +142,22 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     gameTitle.setText("");
     append(&gameTitle);
 
+    //! Text is drawn at twice its size and scaled down (SSAA): the layout is 1280 x 720 and the
+    //! TV 1920 x 1080, text drawn at the layout size was enlarged and looked blurry.
     bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
+    bubbleText.setSSAA(1);
     folderBarText.setMaxWidth(560, GuiText::DOTTED);
+    folderBarText.setSSAA(1);
+    gameTitle.setSSAA(1);
+    startText.setSSAA(1);
+    startText.setBlurGlowColor(3.0f, glm::vec4(0.0f, 0.35f, 0.45f, 0.8f));
+    startText.setParent(this);
     //! white names with a dark drop shadow (a second, dark copy drawn first, a bit lower)
     for (int i = 0; i < 2; i++) {
         for (GuiText *label : {&folderLabels[i], &folderLabelShadows[i]}) {
             label->setFontSize(28);
             label->setMaxWidth(124, GuiText::WRAP);
+            label->setSSAA(1);
             label->setParent(this);
         }
         folderLabels[i].setColor(glm::vec4(1.0f));
@@ -1197,6 +1206,12 @@ void GuiIconGrid::drawFolderLabels(CVideo *pVideo) {
         }
         float x = button->getCenterX() - getCenterX();
         float y = button->getCenterY() - getCenterY();
+        //! grows and shrinks with the icon, like in the Wii U Menu
+        float scale = it->second->image->getSelectScale();
+        folderLabels[i].setScale(scale);
+        folderLabelShadows[i].setScale(scale);
+        folderLabels[i].setMaxWidth(124 * scale, GuiText::WRAP);
+        folderLabelShadows[i].setMaxWidth(124 * scale, GuiText::WRAP);
         folderLabelShadows[i].setPosition(x + 1.5f, y - 2.0f);
         folderLabelShadows[i].setAlpha(button->getAlpha() * 0.9f);
         folderLabelShadows[i].draw(pVideo);
@@ -1272,11 +1287,26 @@ void GuiIconGrid::drawBubble(CVideo *pVideo) {
     if (fabsf(x) > 470.0f) {
         return; // on a page next to the screen (scrolling)
     }
+    //! "Start" on the cyan band of the selected tile ("Open" for a folder)
+    float scale = it->second->image->getSelectScale();
+    if (scale > 1.01f) {
+        bool folder         = it->first == Folders::FOLDER_SYSTEM || it->first == Folders::FOLDER_HOMEBREW;
+        const char *bandTxt = folder ? "Open" : "Start";
+        if (startName != bandTxt) {
+            startName = bandTxt;
+            startText.setText(bandTxt);
+        }
+        startText.setScale(scale / 1.24f);
+        startText.setAlpha(button->getAlpha() * (scale - 1.0f) / 0.24f);
+        startText.setPosition(x, y - 56.0f * scale);
+        startText.draw(pVideo);
+    }
+
     bool below      = y > FIRST_ROW_Y - ROW_PITCH * 0.5f;
     float textWidth = std::min<float>(bubbleText.getTextWidth(), BUBBLE_MAX_TEXT);
-    float bodyW     = std::max(80.0f, textWidth + 24.0f);
-    //! the textures have 8 px of shadow below the 60 px body
-    float bodyY = below ? y - 89.0f - 14.0f - 30.0f : y + 89.0f + 14.0f + 30.0f;
+    float bodyW     = std::max(80.0f, textWidth + 8.0f);
+    //! the body is 96 px, the textures have 8 px of shadow below it
+    float bodyY = below ? y - 166.0f : y + 163.0f;
     float texY  = bodyY - 4.0f;
     float cap   = bubbleLeft->getWidth() * TEXTURE_TO_LAYOUT;
     bubbleLeft->setPosition(x - bodyW / 2 - cap / 2, texY);
@@ -1287,8 +1317,8 @@ void GuiIconGrid::drawBubble(CVideo *pVideo) {
     bubbleMid->draw(pVideo);
     bubbleRight->draw(pVideo);
     GuiImage *pointer = below ? bubbleUp : bubbleDown;
-    pointer->setPosition(x, below ? bodyY + 30.0f + 6.0f : bodyY - 30.0f - 6.0f);
+    pointer->setPosition(x, below ? bodyY + 48.0f + 7.0f : bodyY - 48.0f - 7.0f);
     pointer->draw(pVideo);
-    bubbleText.setPosition(x, bodyY + 2.0f);
+    bubbleText.setPosition(x, bodyY + 1.0f);
     bubbleText.draw(pVideo);
 }

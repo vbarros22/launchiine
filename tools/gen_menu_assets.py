@@ -109,6 +109,26 @@ def tile(rim_top, rim_bottom, body_top, body_bottom, inner_alpha):
 
 
 # --------------------------------------------------------------------------------------
+def start_band():
+    """The cyan band at the bottom of the selected tile ("Start" / "Open" is written on it by
+    the menu). Same canvas as tile.png; drawn over the icon."""
+    n = px(TILE_CANVAS)
+    img = canvas(n, n)
+    x0 = (n - px(ICON)) / 2 - px(1)
+    box = (x0, px(130), n - x0, px(158))
+    m = rrect_mask(n, n, box, px(13))
+    # square top corners: only the bottom is rounded, like the tile's inside
+    top = Image.new("L", m.size, 0)
+    ImageDraw.Draw(top).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(14)) * SS), fill=255)
+    m = ImageChops.lighter(m, top)
+    img = paste_masked(img, vgrad(n, n, (120, 222, 242, 255), (10, 170, 212, 255)), m)
+    # a thin light line on top
+    line = Image.new("L", m.size, 0)
+    ImageDraw.Draw(line).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(1.5)) * SS), fill=255)
+    img = paste_masked(img, Image.new("RGBA", m.size, (210, 246, 252, 255)), line)
+    return down(img, n, n)
+
+
 def brackets():
     """Cyan corner brackets around the selected tile. Layout canvas 230: brackets on a 204
     square (the tile grown to 178 plus room)."""
@@ -191,22 +211,25 @@ def dot(wl, hl, radius, color):
 
 
 # --------------------------------------------------------------------------------------
-BUBBLE_H = 60   # layout height of the bubble body
+BUBBLE_H = 96   # layout height of the bubble body (the name bubble of the Wii U Menu)
 BUBBLE_PAD = 8  # room for the shadow
 
 
 def bubble_parts():
     h = px(BUBBLE_H + BUBBLE_PAD)
-    r = px(26)
-    capw = px(30)
+    r = px(30)
+    capw = px(32)
 
     def part(kind):
         w = capw if kind != "mid" else px(4)
         full_w = capw * 2 + px(40)
         big = canvas(full_w, h)
         box = (0, px(2), full_w - 1, px(BUBBLE_H + 2))
-        big = Image.alpha_composite(big, shadow(full_w, h, box, r, (0, px(2)), px(3), 60))
-        big = paste_masked(big, vgrad(full_w, h, (255, 255, 255, 255), (246, 247, 247, 255)), rrect_mask(full_w, h, box, r))
+        big = Image.alpha_composite(big, shadow(full_w, h, box, r, (0, px(2)), px(4), 55))
+        # slightly see-through glass: a light grey edge, white on top, a bit greyer below
+        big = paste_masked(big, Image.new("RGBA", big.size, (205, 212, 212, 235)), rrect_mask(full_w, h, box, r))
+        inner = (box[0] + px(1.5), box[1] + px(1.5), box[2] - px(1.5), box[3] - px(1.5))
+        big = paste_masked(big, vgrad(full_w, h, (255, 255, 255, 240), (228, 233, 233, 232)), rrect_mask(full_w, h, inner, r - px(1.5)))
         big = down(big, full_w, h)
         if kind == "left":
             return big.crop((0, 0, capw, h))
@@ -216,10 +239,10 @@ def bubble_parts():
         return big.crop((mid - w // 2, 0, mid - w // 2 + w, h))
 
     def pointer(up):
-        w, ph = px(26), px(16)
+        w, ph = px(30), px(18)
         img = canvas(w, ph)
         pts = [(0, 0), (w, 0), (w / 2, ph)] if not up else [(0, ph), (w, ph), (w / 2, 0)]
-        ImageDraw.Draw(img).polygon([(x * SS, y * SS) for x, y in pts], fill=(255, 255, 255, 255) if up else (247, 248, 248, 255))
+        ImageDraw.Draw(img).polygon([(x * SS, y * SS) for x, y in pts], fill=(254, 254, 254, 240) if up else (229, 234, 234, 232))
         return down(img, w, ph)
 
     return part("left"), part("mid"), part("right"), pointer(False), pointer(True)
@@ -345,8 +368,9 @@ def folder_square():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     save(tile((255, 255, 255, 235), (214, 220, 220, 225), (238, 242, 242, 200), (224, 230, 230, 200), 150), "tile.png")
-    save(tile((170, 236, 248, 255), (40, 180, 215, 255), (150, 225, 242, 235), (90, 200, 228, 235), 170), "tileSelected.png")
+    save(tile((150, 230, 246, 255), (20, 172, 212, 255), (110, 212, 238, 245), (40, 184, 222, 245), 170), "tileSelected.png")
     save(brackets(), "selectionBrackets.png")
+    save(start_band(), "tileBand.png")
     a = arrow()
     save(a, "rightArrow.png")
     save(a.transpose(Image.FLIP_LEFT_RIGHT), "leftArrow.png")
