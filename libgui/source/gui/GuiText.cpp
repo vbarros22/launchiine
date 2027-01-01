@@ -49,7 +49,7 @@ GuiText::GuiText() {
     textScrollPos = 0;
     textScrollInitialDelay = TEXT_SCROLL_INITIAL_DELAY;
     textScrollDelay = TEXT_SCROLL_DELAY;
-    defaultBlur = 4.0f;
+    defaultBlur = 0.0f; // launchiine: sharp text
     blurGlowIntensity = 0.0f;
     blurAlpha = 0.0f;
     blurGlowColor = glm::vec4(0.0f);
@@ -71,7 +71,7 @@ GuiText::GuiText(const char *t, int32_t s, const glm::vec4 &c) {
     textScrollPos = 0;
     textScrollInitialDelay = TEXT_SCROLL_INITIAL_DELAY;
     textScrollDelay = TEXT_SCROLL_DELAY;
-    defaultBlur = 4.0f;
+    defaultBlur = 0.0f; // launchiine: sharp text
     blurGlowIntensity = 0.0f;
     blurAlpha = 0.0f;
     blurGlowColor = glm::vec4(0.0f);
@@ -99,7 +99,7 @@ GuiText::GuiText(const wchar_t *t, int32_t s, const glm::vec4 &c) {
     textScrollPos = 0;
     textScrollInitialDelay = TEXT_SCROLL_INITIAL_DELAY;
     textScrollDelay = TEXT_SCROLL_DELAY;
-    defaultBlur = 4.0f;
+    defaultBlur = 0.0f; // launchiine: sharp text
     blurGlowIntensity = 0.0f;
     blurAlpha = 0.0f;
     blurGlowColor = glm::vec4(0.0f);
@@ -136,7 +136,7 @@ GuiText::GuiText(const char *t) {
     textScrollPos = 0;
     textScrollInitialDelay = TEXT_SCROLL_INITIAL_DELAY;
     textScrollDelay = TEXT_SCROLL_DELAY;
-    defaultBlur = 4.0f;
+    defaultBlur = 0.0f; // launchiine: sharp text
     blurGlowIntensity = 0.0f;
     blurAlpha = 0.0f;
     blurGlowColor = glm::vec4(0.0f);
@@ -629,10 +629,23 @@ void GuiText::draw(CVideo *pVideo) {
     color[3] = getAlpha();
     blurGlowColor[3] = blurAlpha * getAlpha();
 
-    auto internalRenderingScale = internalSSAA == 0 ? 1 : internalSSAA << 1;
-
+    //! launchiine: the glyphs are made at the size the text has on the screen being drawn
+    //! (the TV and the GamePad have different pixel sizes), drawn 1:1 and unblurred: sharp on
+    //! both. libgui made them at 4x and shrank and blurred them.
     int32_t normal_size = currentSize * getScale();
-    int32_t internalRenderingSize = normal_size * internalRenderingScale;
+    if (normal_size < 1) {
+        normal_size = 1;
+    }
+    int32_t internalRenderingSize = (int32_t) (normal_size * pVideo->getPixelScale() + 0.5f);
+    if (internalRenderingSize < 1) {
+        internalRenderingSize = 1;
+    }
+    float internalRenderingScale = (float) internalRenderingSize / (float) normal_size;
+    //! the measured widths of the lines depend on that size (the TV and the GamePad alternate)
+    if (internalRenderingSize != lastRenderingSize) {
+        lastRenderingSize = internalRenderingSize;
+        textDynWidth.clear();
+    }
 
     auto textWidth = font->getWidth(text, normal_size);
 

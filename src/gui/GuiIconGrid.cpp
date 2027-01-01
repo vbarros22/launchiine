@@ -142,15 +142,9 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     gameTitle.setText("");
     append(&gameTitle);
 
-    //! libgui blurs all text by 4 texels of its glyphs on purpose (soft edges). The glyphs are
-    //! drawn at 2x the layout size (1.33x a 1080p TV's pixels) and only slightly blurred:
-    //! sharp on the TV, still smooth on the GamePad.
+    //! text is sharp on both screens: libgui/README.md
     bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
     folderBarText.setMaxWidth(560, GuiText::DOTTED);
-    for (GuiText *text : {&bubbleText, &folderBarText, &gameTitle, &startText}) {
-        text->setSSAA(1);
-        text->setTextBlur(TEXT_BLUR);
-    }
     startText.setBlurGlowColor(3.0f, glm::vec4(0.0f, 0.35f, 0.45f, 0.8f));
     startText.setParent(this);
     //! white names with a dark drop shadow (a second, dark copy drawn first, a bit lower)
@@ -158,8 +152,6 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
         for (GuiText *label : {&folderLabels[i], &folderLabelShadows[i]}) {
             label->setFontSize(26);
             label->setMaxWidth(124, GuiText::WRAP);
-            label->setSSAA(1);
-            label->setTextBlur(TEXT_BLUR);
             label->setParent(this);
         }
         folderLabels[i].setColor(glm::vec4(1.0f));
@@ -1212,8 +1204,6 @@ void GuiIconGrid::drawFolderLabels(CVideo *pVideo) {
         float scale = it->second->image->getSelectScale();
         folderLabels[i].setScale(scale);
         folderLabelShadows[i].setScale(scale);
-        folderLabels[i].setMaxWidth(124 * scale, GuiText::WRAP);
-        folderLabelShadows[i].setMaxWidth(124 * scale, GuiText::WRAP);
         folderLabelShadows[i].setPosition(x + 1.5f, y - 2.0f);
         folderLabelShadows[i].setAlpha(button->getAlpha() * 0.9f);
         folderLabelShadows[i].draw(pVideo);

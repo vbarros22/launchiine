@@ -193,6 +193,7 @@ protected:
     wchar_t *text;
     std::vector<wchar_t *> textDyn;
     std::vector<uint16_t> textDynWidth;
+    int32_t lastRenderingSize = 0;
     int32_t wrapMode; //!< Wrapping toggle
     int32_t textScrollPos; //!< Current starting index of text string for scrolling
     int32_t textScrollInitialDelay; //!< Delay to wait before starting to scroll

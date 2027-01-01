@@ -40,6 +40,7 @@ public:
         currContextState = tvContextState;
         currColorBuffer = &tvColorBuffer;
         currDepthBuffer = &tvDepthBuffer;
+        pixelScale = (float) tvColorBuffer.surface.width * widthScaleFactor;
         prepareRendering();
     }
 
@@ -47,6 +48,7 @@ public:
         currContextState = drcContextState;
         currColorBuffer = &drcColorBuffer;
         currDepthBuffer = &drcDepthBuffer;
+        pixelScale = (float) drcColorBuffer.surface.width * widthScaleFactor;
         prepareRendering();
     }
 
@@ -136,6 +138,12 @@ public:
         return viewMtx;
     }
 
+    //! launchiine: pixels of the screen being drawn per layout unit (1.5 on a 1080p TV, 0.67 on
+    //! the GamePad), for text rendered at each screen's own size
+    float getPixelScale(void) const {
+        return pixelScale;
+    }
+
     float getWidthScaleFactor(void) const {
         return widthScaleFactor;
     }
@@ -184,6 +192,7 @@ private:
 
     uint32_t frameCount;
     float widthScaleFactor;
+    float pixelScale = 1.0f;
     float heightScaleFactor;
     float depthScaleFactor;
 

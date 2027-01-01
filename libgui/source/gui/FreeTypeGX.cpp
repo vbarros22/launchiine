@@ -553,6 +553,15 @@ void FreeTypeGX::copyTextureToFramebuffer(CVideo *pVideo, GX2Texture *texture, i
     //! set text color
     Texture2DShader::instance()->setColorIntensity(color);
 
+    //! launchiine: unblurred text is drawn once (twice made the edges heavier)
+    if (defaultBlur <= 0.0f) {
+        blurDirection[0] = 0.0f;
+        blurDirection[1] = 0.0f;
+        Texture2DShader::instance()->setBlurring(blurDirection);
+        Texture2DShader::instance()->draw();
+        return;
+    }
+
     //! blur horizontal
     blurDirection[0] = defaultBlur;
     blurDirection[1] = 0.0f;
