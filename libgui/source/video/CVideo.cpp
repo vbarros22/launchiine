@@ -28,7 +28,7 @@
 #include <gui/video/shaders/Shader3D.h>
 #include <gui/video/shaders/ShaderFractalColor.h>
 #include <gui/video/shaders/FXAAShader.h>
-#include "utils/utils.h"
+#include "../utils/utils.h"
 
 namespace {
     //! layout units of the whole UI, for TV and GamePad

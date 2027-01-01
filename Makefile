@@ -27,12 +27,18 @@ SOURCES		:=	src \
 				src/resources \
 				src/system \
 				src/utils \
-				src/video
+				libgui/source/gui \
+				libgui/source/sounds \
+				libgui/source/system \
+				libgui/source/video \
+				libgui/source/video/shaders
 DATA		:=	data \
 				data/images \
 				data/sounds \
 				data/fonts
-INCLUDES	:=	src
+# libgui (wiiu-env/libgui, 2022-01-09) is part of the project: libgui/README.md
+INCLUDES	:=	src \
+				libgui/include
 
 #-------------------------------------------------------------------------------
 # options for code generation
@@ -55,7 +61,7 @@ LDFLAGS	=	-g $(ARCH) $(RPXSPECS) -Wl,-Map,$(notdir $*.map)
 # libgui's audio callback goes through src/system/MenuAudio.cpp (guarded at start and exit)
 LDFLAGS += -Wl,--wrap=AXRegisterAppFrameCallback
 
-LIBS	:=  -lgui -lfreetype -lgd -lpng -ljpeg -lz -lmad -lvorbisidec -logg -lbz2 -lwut 
+LIBS	:=  -lfreetype -lgd -lpng -ljpeg -lz -lmad -lvorbisidec -logg -lbz2 -lwut 
 
 #-------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level
