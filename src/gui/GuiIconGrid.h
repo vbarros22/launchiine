@@ -102,6 +102,7 @@ private:
     static constexpr float DOTS_Y                   = 319.0f;
     static constexpr float TEXTURE_TO_LAYOUT        = 1.0f / 1.5f; // textures are drawn for 1080p
     static constexpr float BUBBLE_MAX_TEXT          = 640.0f;
+    static constexpr float TEXT_BLUR                = 1.0f;     // libgui blurs text by 4 by default
     static constexpr uint32_t FOLDER_COLOR_SYSTEM   = 0xF97DB7; // pink, like the System folder of the Wii U Menu
     static constexpr uint32_t FOLDER_COLOR_HOMEBREW = 0xF5D105; // yellow
 

@@ -31,8 +31,8 @@
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
       particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){255, 255, 255, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")),
-      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 38, glm::vec4(0.27f, 0.27f, 0.27f, 1.0f)), startText("Start", 26, glm::vec4(1.0f)),
-      folderBarText((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)),
+      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 34, glm::vec4(0.27f, 0.27f, 0.27f, 1.0f)), startText("Start", 24, glm::vec4(1.0f)),
+      folderBarText((char *) nullptr, 26, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
       leftTrigger(GuiTrigger::CHANNEL_ALL, GuiTrigger::BUTTON_LEFT | GuiTrigger::STICK_L_LEFT, true),
@@ -142,22 +142,24 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     gameTitle.setText("");
     append(&gameTitle);
 
-    //! Text is drawn at twice its size and scaled down (SSAA): the layout is 1280 x 720 and the
-    //! TV 1920 x 1080, text drawn at the layout size was enlarged and looked blurry.
+    //! libgui blurs all text by 4 texels of its glyphs on purpose (soft edges). The glyphs are
+    //! drawn at 2x the layout size (1.33x a 1080p TV's pixels) and only slightly blurred:
+    //! sharp on the TV, still smooth on the GamePad.
     bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
-    bubbleText.setSSAA(1);
     folderBarText.setMaxWidth(560, GuiText::DOTTED);
-    folderBarText.setSSAA(1);
-    gameTitle.setSSAA(1);
-    startText.setSSAA(1);
+    for (GuiText *text : {&bubbleText, &folderBarText, &gameTitle, &startText}) {
+        text->setSSAA(1);
+        text->setTextBlur(TEXT_BLUR);
+    }
     startText.setBlurGlowColor(3.0f, glm::vec4(0.0f, 0.35f, 0.45f, 0.8f));
     startText.setParent(this);
     //! white names with a dark drop shadow (a second, dark copy drawn first, a bit lower)
     for (int i = 0; i < 2; i++) {
         for (GuiText *label : {&folderLabels[i], &folderLabelShadows[i]}) {
-            label->setFontSize(28);
+            label->setFontSize(26);
             label->setMaxWidth(124, GuiText::WRAP);
             label->setSSAA(1);
+            label->setTextBlur(TEXT_BLUR);
             label->setParent(this);
         }
         folderLabels[i].setColor(glm::vec4(1.0f));
