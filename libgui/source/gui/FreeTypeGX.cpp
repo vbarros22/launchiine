@@ -232,7 +232,10 @@ ftgxCharData *FreeTypeGX::cacheGlyphData(wchar_t charCode, int16_t pixelSize) {
             //! Initialize texture
             charData->texture = new GX2Texture;
             if (charData->texture) {
-                GX2InitTexture(charData->texture, textureWidth, textureHeight, 1, 0, GX2_SURFACE_FORMAT_UNORM_R5_G5_B5_A1, GX2_SURFACE_DIM_TEXTURE_2D, GX2_TILE_MODE_LINEAR_ALIGNED);
+                //! launchiine: white with the glyph's coverage as alpha (8 bits). libgui stored the
+                //! coverage in the color with a 1 bit alpha and relied on its blur to smooth it;
+                //! unblurred, every edge pixel was opaque and dark.
+                GX2InitTexture(charData->texture, textureWidth, textureHeight, 1, 0, GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8, GX2_SURFACE_DIM_TEXTURE_2D, GX2_TILE_MODE_LINEAR_ALIGNED);
 
                 if (!loadGlyphData(glyphBitmap, charData)) {
                     delete charData->texture;
@@ -291,13 +294,13 @@ bool FreeTypeGX::loadGlyphData(FT_Bitmap *bmp, ftgxCharData *charData) {
     memset(charData->texture->surface.image, 0x00, charData->texture->surface.imageSize);
 
     uint8_t *src = (uint8_t *) bmp->buffer;
-    uint16_t *dst = (uint16_t *) charData->texture->surface.image;
+    uint32_t *dst = (uint32_t *) charData->texture->surface.image;
     uint32_t x, y;
 
     for (y = 0; y < bmp->rows; y++) {
         for (x = 0; x < bmp->width; x++) {
-            uint8_t intensity = src[y * bmp->width + x] >> 3;
-            dst[y * charData->texture->surface.pitch + x] = intensity ? ((intensity << 11) | (intensity << 6) | (intensity << 1) | 1) : 0;
+            uint8_t coverage = src[y * bmp->pitch + x];
+            dst[y * charData->texture->surface.pitch + x] = coverage ? (0xFFFFFF00u | coverage) : 0;
         }
     }
     GX2Invalidate(GX2_INVALIDATE_MODE_CPU_TEXTURE, charData->texture->surface.image, charData->texture->surface.imageSize);
