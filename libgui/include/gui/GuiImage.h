@@ -67,6 +67,11 @@ public:
         return imageData;
     }
 
+    //! launchiine: the same picture at the GamePad's size (not owned)
+    void setImageDataSmall(GuiImageData *img) {
+        imageDataSmall = img;
+    }
+
     //!Sets up a new image using the GuiImageData object specified
     //!\param img Pointer to GuiImageData object
     void setImageData(GuiImageData *img);
@@ -105,6 +110,7 @@ protected:
 
     int32_t imgType;                //!< Type of image data (IMAGE_TEXTURE, IMAGE_COLOR, IMAGE_DATA)
     GuiImageData *imageData;   //!< Poiner to image data. May be shared with GuiImageData data
+    GuiImageData *imageDataSmall = NULL; //!< launchiine: drawn instead on the GamePad
     int32_t tileHorizontal;         //!< Number of times to draw (tile) the image horizontally
     int32_t tileVertical;           //!< Number of times to draw (tile) the image vertically
 

@@ -265,7 +265,10 @@ void GuiImage::draw(CVideo *pVideo) {
         Texture2DShader::instance()->setScale(scaleFactor);
         Texture2DShader::instance()->setColorIntensity(colorIntensity);
         Texture2DShader::instance()->setBlurring(blurDirection);
-        Texture2DShader::instance()->setTextureAndSampler(imageData->getTexture(), imageData->getSampler());
+        //! launchiine: the GamePad (fewer pixels than the layout) gets the small version of the
+        //! picture when there is one: a texture shrunk more than 2x without mipmaps looks rough
+        GuiImageData *data = (imageDataSmall != NULL && imageDataSmall->getTexture() != NULL && pVideo->getPixelScale() < 1.0f) ? imageDataSmall : imageData;
+        Texture2DShader::instance()->setTextureAndSampler(data->getTexture(), data->getSampler());
         Texture2DShader::instance()->draw(primitive, vtxCount);
     }
 }

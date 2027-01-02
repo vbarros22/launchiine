@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-#define LAUNCHIINE_VERSION "v1-visual-8"
+#define LAUNCHIINE_VERSION "v1-visual-9"
 #define META_PATH          "/meta"
 
 #ifdef __cplusplus

@@ -170,6 +170,8 @@ namespace {
     GuiImageData *tileSelectedData  = nullptr;
     GuiImageData *bracketsData      = nullptr;
     GuiImageData *bandData          = nullptr;
+    //! the GamePad's versions (tools/gen_menu_assets.py)
+    GuiImageData *tileSmall = nullptr, *tileSelectedSmall = nullptr, *bandSmall = nullptr;
 
     //! The icon: flat, with the small rounded corners of the Wii U Menu (12 of 126 px) that
     //! fit the tile's inset. The original 3D model had much rounder corners (about 29 px).
@@ -237,10 +239,13 @@ namespace {
 void GameIcon::loadTheme() {
     //! render thread (GameIcons are created there); kept for the whole run
     if (tileData == nullptr) {
-        tileData         = Resources::GetImageData("tile.png");
-        tileSelectedData = Resources::GetImageData("tileSelected.png");
-        bracketsData     = Resources::GetImageData("selectionBrackets.png");
-        bandData         = Resources::GetImageData("tileBand.png");
+        tileData          = Resources::GetImageData("tile.png");
+        tileSelectedData  = Resources::GetImageData("tileSelected.png");
+        bracketsData      = Resources::GetImageData("selectionBrackets.png");
+        bandData          = Resources::GetImageData("tileBand.png");
+        tileSmall         = Resources::GetImageData("tile_drc.png");
+        tileSelectedSmall = Resources::GetImageData("tileSelected_drc.png");
+        bandSmall         = Resources::GetImageData("tileBand_drc.png");
         makeIconMesh();
     }
 }
@@ -273,9 +278,12 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
     glm::vec4 tint = (bSelected && !bTileOnly) ? glm::vec4(1.0f) : tileTint;
     glm::vec4 tileColor(tint.r, tint.g, tint.b, tint.a * getAlpha());
 
+    const bool gamePad = pVideo->getPixelScale() < 1.0f;
+    auto pick          = [gamePad](GuiImageData *big, GuiImageData *small) { return (gamePad && small != nullptr) ? small : big; };
+
     //! 1. the glass tile behind the icon, without depth writes so it never hides an icon
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_DISABLE, GX2_COMPARE_FUNC_LEQUAL);
-    drawQuad((bSelected && !bTileOnly) ? tileSelectedData : tileData, projectionMtx, viewMtx, tileView, tileColor, alphaFadeOutNorm);
+    drawQuad((bSelected && !bTileOnly) ? pick(tileSelectedData, tileSelectedSmall) : pick(tileData, tileSmall), projectionMtx, viewMtx, tileView, tileColor, alphaFadeOutNorm);
     GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
 
     //! 2. the icon
@@ -297,7 +305,7 @@ void GameIcon::draw(CVideo *pVideo, const glm::mat4 &projectionMtx, const glm::m
     if (selectScale > 1.01f && !bTileOnly) {
         float grown = (selectScale - 1.0f) / (SELECTED_SCALE - 1.0f);
         GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
-        drawQuad(bandData, projectionMtx, viewMtx, tileView, glm::vec4(1.0f, 1.0f, 1.0f, getAlpha() * grown), alphaFadeOutNorm);
+        drawQuad(pick(bandData, bandSmall), projectionMtx, viewMtx, tileView, glm::vec4(1.0f, 1.0f, 1.0f, getAlpha() * grown), alphaFadeOutNorm);
         GX2SetDepthOnlyControl(GX2_ENABLE, GX2_ENABLE, GX2_COMPARE_FUNC_LEQUAL);
     }
 }

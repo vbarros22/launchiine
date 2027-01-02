@@ -365,29 +365,42 @@ def folder_square():
     pass
 
 
+def generate(suffix=""):
+    """All pictures; suffix "_drc" for the GamePad's size (K = 2/3)."""
+    def name(n):
+        base, ext = os.path.splitext(n)
+        return base + suffix + ext
+
+    pass
+    save(tile((255, 255, 255, 235), (214, 220, 220, 225), (238, 242, 242, 200), (224, 230, 230, 200), 150), name("tile.png"))
+    save(tile((150, 230, 246, 255), (20, 172, 212, 255), (110, 212, 238, 245), (40, 184, 222, 245), 170), name("tileSelected.png"))
+    save(brackets(), name("selectionBrackets.png"))
+    save(start_band(), name("tileBand.png"))
+    a = arrow()
+    save(a, name("rightArrow.png"))
+    save(a.transpose(Image.FLIP_LEFT_RIGHT), name("leftArrow.png"))
+    save(dot(12, 12, 3, (200, 202, 202, 255)), name("pageDot.png"))
+    save(dot(26, 18, 5, (255, 255, 255, 255)), name("pageDotActive.png"))
+    left, mid, right, pdown, pup = bubble_parts()
+    save(left, name("bubbleLeft.png"))
+    save(mid, name("bubbleMid.png"))
+    save(right, name("bubbleRight.png"))
+    save(pdown, name("bubblePointerDown.png"))
+    save(pup, name("bubblePointerUp.png"))
+    l, m, r = folder_bar()
+    save(l, name("folderBarLeft.png"))
+    save(m, name("folderBarMid.png"))
+    save(r, name("folderBarRight.png"))
+    save(corner_button(False), name("cornerButton.png"))
+    save(back_icon(), name("backIcon.png"))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    save(tile((255, 255, 255, 235), (214, 220, 220, 225), (238, 242, 242, 200), (224, 230, 230, 200), 150), "tile.png")
-    save(tile((150, 230, 246, 255), (20, 172, 212, 255), (110, 212, 238, 245), (40, 184, 222, 245), 170), "tileSelected.png")
-    save(brackets(), "selectionBrackets.png")
-    save(start_band(), "tileBand.png")
-    a = arrow()
-    save(a, "rightArrow.png")
-    save(a.transpose(Image.FLIP_LEFT_RIGHT), "leftArrow.png")
-    save(dot(12, 12, 3, (200, 202, 202, 255)), "pageDot.png")
-    save(dot(26, 18, 5, (255, 255, 255, 255)), "pageDotActive.png")
-    left, mid, right, pdown, pup = bubble_parts()
-    save(left, "bubbleLeft.png")
-    save(mid, "bubbleMid.png")
-    save(right, "bubbleRight.png")
-    save(pdown, "bubblePointerDown.png")
-    save(pup, "bubblePointerUp.png")
-    l, m, r = folder_bar()
-    save(l, "folderBarLeft.png")
-    save(m, "folderBarMid.png")
-    save(r, "folderBarRight.png")
-    save(corner_button(False), "cornerButton.png")
-    save(back_icon(), "backIcon.png")
+    generate()
+    K = 2.0 / 3.0  # the GamePad: 854 of 1280 layout pixels
+    generate("_drc")
+    K = 1.5
     bg = background()
     bg.save(os.path.join(OUT, "background.jpg"), quality=92)
     print("background.jpg", os.path.getsize(os.path.join(OUT, "background.jpg")), "bytes")

@@ -92,6 +92,10 @@ private:
 
     bool isPlaced(GuiButton *button);
 
+    void attachSmall(GuiImage *image, const char *name);
+
+    std::vector<GuiImageData *> smallImages;
+
     static uint32_t folderColor(uint64_t folder);
 
     //! layout of the Wii U Menu (1280 x 720, y up from the middle)

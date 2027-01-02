@@ -179,6 +179,7 @@ void GuiIconGrid::loadDecorations() {
         image = new GuiImage(data);
         image->setScale(TEXTURE_TO_LAYOUT);
         image->setParent(this);
+        attachSmall(image, name);
     };
     load("pageDot.png", dotData, dotImage);
     load("pageDotActive.png", dotActiveData, dotActiveImage);
@@ -196,9 +197,13 @@ void GuiIconGrid::loadDecorations() {
     cornerData = Resources::GetImageData("cornerButton.png");
     cornerImage.setImageData(cornerData);
     cornerImage.setScale(TEXTURE_TO_LAYOUT);
+    attachSmall(&cornerImage, "cornerButton.png");
     backIconData = Resources::GetImageData("backIcon.png");
     backIconImage.setImageData(backIconData);
     backIconImage.setScale(TEXTURE_TO_LAYOUT);
+    attachSmall(&backIconImage, "backIcon.png");
+    attachSmall(&arrowLeftImage, "leftArrow.png");
+    attachSmall(&arrowRightImage, "rightArrow.png");
     backIconImage.setPosition(-14, 0);
 }
 
@@ -230,6 +235,9 @@ GuiIconGrid::~GuiIconGrid() {
     Resources::RemoveImageData(backgroundData);
     for (GuiImage *image : {dotImage, dotActiveImage, bubbleLeft, bubbleMid, bubbleRight, bubbleDown, bubbleUp, barLeft, barMid, barRight}) {
         delete image;
+    }
+    for (GuiImageData *data : smallImages) {
+        Resources::RemoveImageData(data);
     }
     for (GuiImageData *data : {dotData, dotActiveData, bubbleLeftData, bubbleMidData, bubbleRightData, bubbleDownData, bubbleUpData, barLeftData, barMidData, barRightData, cornerData, backIconData}) {
         Resources::RemoveImageData(data);
@@ -1145,6 +1153,18 @@ void GuiIconGrid::updateButtonPositions() {
     cornerBackButton.setVisible(currentFolder != 0);
     bringToFront(&cornerBackButton);
     positionMutex.unlock();
+}
+
+//! the GamePad's version of a picture ("name_drc.png"), drawn there instead of shrinking the
+//! TV's version more than 2x
+void GuiIconGrid::attachSmall(GuiImage *image, const char *name) {
+    std::string small = name;
+    small.insert(small.rfind('.'), "_drc");
+    GuiImageData *data = Resources::GetImageData(small.c_str());
+    if (data != nullptr) {
+        smallImages.push_back(data);
+        image->setImageDataSmall(data);
+    }
 }
 
 //! on screen now (placed by updateButtonPositions)
