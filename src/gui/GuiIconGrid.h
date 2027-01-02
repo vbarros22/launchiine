@@ -96,6 +96,15 @@ private:
 
     std::vector<GuiImageData *> smallImages;
 
+    struct BgObject {
+        int kind;
+        float x, y, vx, vy, angle, spin, scale, alpha;
+    };
+    static constexpr int BG_OBJECTS = 14;
+    BgObject bgObjects[BG_OBJECTS]{};
+    GuiImageData *bgObjectData[6]{};
+    GuiImage *bgObjectImage[6]{};
+
     static uint32_t folderColor(uint64_t folder);
 
     //! layout of the Wii U Menu (1280 x 720, y up from the middle)

@@ -194,6 +194,31 @@ void GuiIconGrid::loadDecorations() {
     load("folderBarLeft.png", barLeftData, barLeft);
     load("folderBarMid.png", barMidData, barMid);
     load("folderBarRight.png", barRightData, barRight);
+
+    //! the white controller pieces floating in the background, like in the Wii U Menu: they
+    //! drift slowly across the screen and turn; near ones are bigger, faster and fainter
+    const char *kinds[6] = {"bg_remote.png", "bg_pad.png", "bg_nunchuk.png", "bg_button.png", "bg_ring.png", "bg_dpad.png"};
+    for (int i = 0; i < 6; i++) {
+        load(kinds[i], bgObjectData[i], bgObjectImage[i]);
+    }
+    uint32_t seed = 0x1234567u;
+    auto random   = [&seed](float lo, float hi) {
+        seed = seed * 1664525u + 1013904223u;
+        return lo + (hi - lo) * ((seed >> 8) & 0xFFFF) / 65535.0f;
+    };
+    for (int i = 0; i < BG_OBJECTS; i++) {
+        BgObject &o = bgObjects[i];
+        o.kind      = i % 6;
+        float depth = random(0.0f, 1.0f); // 0 far, 1 near
+        o.scale     = (0.45f + depth * 1.1f) * TEXTURE_TO_LAYOUT;
+        o.alpha     = 0.95f - depth * 0.45f;
+        o.x         = random(-700.0f, 700.0f);
+        o.y         = random(-400.0f, 400.0f);
+        o.vx        = random(0.10f, 0.25f) * (0.5f + depth);
+        o.vy        = random(-0.08f, 0.12f) * (0.5f + depth);
+        o.angle     = random(0.0f, 360.0f);
+        o.spin      = random(-0.12f, 0.12f);
+    }
     bubbleText.setParent(this);
     folderBarText.setParent(this);
 
@@ -236,6 +261,10 @@ GuiIconGrid::~GuiIconGrid() {
     }
     delete backgroundImage;
     Resources::RemoveImageData(backgroundData);
+    for (int i = 0; i < 6; i++) {
+        delete bgObjectImage[i];
+        Resources::RemoveImageData(bgObjectData[i]);
+    }
     for (GuiImage *image : {dotImage, dotActiveImage, bubbleLeft, bubbleMid, bubbleRight, bubbleDown, bubbleUp, barLeft, barMid, barRight}) {
         delete image;
     }
@@ -990,6 +1019,21 @@ void GuiIconGrid::process() {
         resortPositions();
     }
 
+    //! the background pieces drift (leaving one side, they come back on the other)
+    for (auto &o : bgObjects) {
+        o.x += o.vx;
+        o.y += o.vy;
+        o.angle += o.spin;
+        if (o.x > 760.0f) {
+            o.x = -760.0f;
+        }
+        if (o.y > 480.0f) {
+            o.y = -480.0f;
+        } else if (o.y < -480.0f) {
+            o.y = 480.0f;
+        }
+    }
+
     //! eased page scrolling: fast at first, slowing down at the end
     if (currentLeftPosition != targetLeftPosition) {
         int32_t step = (targetLeftPosition - currentLeftPosition) / 5;
@@ -1183,6 +1227,17 @@ void GuiIconGrid::draw(CVideo *pVideo) {
     //! the BG needs to be rendered to stencil
     pVideo->setStencilRender(true);
     backgroundImage->draw(pVideo);
+    for (auto &o : bgObjects) {
+        GuiImage *image = bgObjectImage[o.kind];
+        if (image == nullptr) {
+            continue;
+        }
+        image->setScale(o.scale);
+        image->setAngle(o.angle);
+        image->setAlpha(o.alpha);
+        image->setPosition(o.x, o.y);
+        image->draw(pVideo);
+    }
     if (folderTint.getAlpha() > 0.0f) {
         uint32_t c = folderColor(currentFolder != 0 ? currentFolder : lastFolder);
         folderTint.setImageColor((GX2Color){(uint8_t) (c >> 16), (uint8_t) (c >> 8), (uint8_t) c, 255});

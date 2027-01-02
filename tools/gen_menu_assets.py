@@ -310,46 +310,7 @@ def background():
         c = (int(240 - 6 * t), int(243 - 5 * t), int(242 - 6 * t), 255)
         base.putpixel((0, y), c)
     img = base.resize((W, H))
-    shapes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(shapes)
-    grey = (150, 160, 160, 48)
-    light = (255, 255, 255, 150)
-
-    def pill(x0, y0, x1, y1, width=10, letter=None):
-        d.rounded_rectangle((x0, y0, x1, y1), radius=(y1 - y0) // 2, outline=grey, width=width)
-        d.rounded_rectangle((x0 + width, y0 + width, x1 - width, y1 - width), radius=(y1 - y0) // 2 - width, outline=light, width=4)
-        if letter == "L":
-            cx = (x0 + x1) // 2
-            d.line((cx - 12, y0 + 18, cx - 12, y1 - 18), fill=grey, width=9)
-            d.line((cx - 12, y1 - 18, cx + 18, y1 - 18), fill=grey, width=9)
-        if letter == "R":
-            cx = (x0 + x1) // 2
-            d.line((cx - 14, y0 + 16, cx - 14, y1 - 16), fill=grey, width=8)
-            d.arc((cx - 14, y0 + 16, cx + 16, y0 + 40), start=-90, end=90, fill=grey, width=8)
-            d.line((cx, y0 + 40, cx + 16, y1 - 16), fill=grey, width=8)
-
-    def pad(x0, y0, x1, y1):
-        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=grey, width=12)
-        d.rounded_rectangle((x0 + 40, y0 + 25, x1 - 40, y1 - 25), radius=8, outline=grey, width=8)
-
-    def remote(x, y, angle, length=150, thick=26):
-        a = math.radians(angle)
-        dx, dy = math.cos(a) * length / 2, math.sin(a) * length / 2
-        d.line((x - dx, y - dy, x + dx, y + dy), fill=grey, width=thick)
-        d.line((x - dx, y - dy, x + dx, y + dy), fill=light, width=thick // 3)
-
-    pill(455, 15, 630, 95, letter="L")
-    pill(940, 335, 1065, 395, width=8, letter="R")
-    pad(1185, 130, 1330, 240)
-    remote(205, 140, -25)
-    remote(80, 330, -60, 120, 22)
-    remote(310, 420, -55, 130, 22)
-    remote(720, 95, 30, 110, 18)
-    remote(1180, 600, -35, 140, 20)
-    remote(930, 690, 25, 120, 20)
-    d.ellipse((-60, 180, 40, 280), outline=grey, width=10)
-    shapes = shapes.filter(ImageFilter.GaussianBlur(8))
-    img = Image.alpha_composite(img, shapes)
+    # the floating controller pieces are drawn by the menu (bg*.png), moving
     # a soft white glow from the bottom, like the menu's floor light
     glow = Image.new("L", (W, H), 0)
     ImageDraw.Draw(glow).ellipse((-200, 520, W + 200, H + 380), fill=120)
@@ -358,6 +319,67 @@ def background():
     white.putalpha(glow)
     img = Image.alpha_composite(img, white)
     return img.convert("RGB")
+
+
+# --------------------------------------------------------------------------------------
+def bg_object(kind):
+    """A white controller piece floating in the background (own drawings): soft, with grey
+    ambient occlusion along its edges and in its hollows, slightly out of focus."""
+    W = H = px(160)
+    S = SS
+    m = Image.new("L", (W * S, H * S), 0)
+    holes = Image.new("L", m.size, 0)
+    d, dh = ImageDraw.Draw(m), ImageDraw.Draw(holes)
+    c = W * S / 2
+
+    def rr(draw, cx, cy, w, h, r, fill=255):
+        draw.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), radius=r, fill=fill)
+
+    u = W * S / 160.0  # one layout unit of the 160 px canvas (at K)
+    if kind == "remote":
+        rr(d, c, c, 34 * u, 140 * u, 17 * u)
+        rr(dh, c, c - 45 * u, 16 * u, 16 * u, 4 * u)     # d-pad
+        dh.ellipse((c - 7 * u, c - 18 * u, c + 7 * u, c - 4 * u), fill=255)   # A
+        for k in range(2):
+            dh.ellipse((c - 5 * u, c + (28 + k * 16) * u, c + 5 * u, c + (38 + k * 16) * u), fill=255)
+    elif kind == "pad":
+        rr(d, c, c, 150 * u, 86 * u, 30 * u)
+        rr(dh, c, c, 78 * u, 52 * u, 6 * u)               # screen
+        dh.ellipse((c - 66 * u, c - 30 * u, c - 48 * u, c - 12 * u), fill=255)
+        dh.ellipse((c + 48 * u, c - 30 * u, c + 66 * u, c - 12 * u), fill=255)
+    elif kind == "nunchuk":
+        d.ellipse((c - 34 * u, c - 60 * u, c + 34 * u, c + 10 * u), fill=255)
+        rr(d, c, c + 30 * u, 36 * u, 70 * u, 18 * u)
+        dh.ellipse((c - 12 * u, c - 38 * u, c + 12 * u, c - 14 * u), fill=255)
+    elif kind == "button":
+        rr(d, c, c, 120 * u, 44 * u, 22 * u)
+        rr(dh, c, c, 104 * u, 28 * u, 14 * u)
+        rr(d, c, c, 80 * u, 14 * u, 7 * u)
+    elif kind == "ring":
+        d.ellipse((c - 62 * u, c - 62 * u, c + 62 * u, c + 62 * u), fill=255)
+        dh.ellipse((c - 40 * u, c - 40 * u, c + 40 * u, c + 40 * u), fill=255)
+    elif kind == "dpad":
+        rr(d, c, c, 110 * u, 36 * u, 8 * u)
+        rr(d, c, c, 36 * u, 110 * u, 8 * u)
+        dh.ellipse((c - 10 * u, c - 10 * u, c + 10 * u, c + 10 * u), fill=255)
+    shape = ImageChops.subtract(m, holes.filter(ImageFilter.GaussianBlur(1 * S)).point(lambda v: v // 2))
+    inner = ImageChops.subtract(m, holes)
+    img = Image.new("RGBA", m.size, (0, 0, 0, 0))
+    # body: white, a touch cooler at the bottom
+    img = paste_masked(img, vgrad(W, H, (252, 253, 253, 235), (230, 236, 238, 225)), shape)
+    # ambient occlusion: grey where the body meets its edges and its hollows
+    edge = ImageChops.subtract(shape, inner.filter(ImageFilter.MinFilter(int(px(5)) * 2 * S // 2 * 2 + 1)))
+    edge = edge.filter(ImageFilter.GaussianBlur(px(4) * S))
+    ao = Image.new("RGBA", m.size, (150, 160, 165, 0))
+    ao.putalpha(ImageChops.multiply(edge, shape).point(lambda v: v * 150 // 255))
+    img = Image.alpha_composite(img, ao)
+    # a light from the top left
+    hi = Image.new("L", m.size, 0)
+    ImageDraw.Draw(hi).ellipse((0, 0, W * S * 0.7, H * S * 0.55), fill=120)
+    hi = ImageChops.multiply(hi.filter(ImageFilter.GaussianBlur(px(18) * S)), inner)
+    img = paste_masked(img, Image.new("RGBA", m.size, (255, 255, 255, 255)), hi)
+    img = img.filter(ImageFilter.GaussianBlur(px(2.5) * S))  # out of focus
+    return down(img, W, H)
 
 
 def folder_square():
@@ -395,6 +417,8 @@ def generate(suffix=""):
     save(r, name("folderBarRight.png"))
     save(corner_button(False), name("cornerButton.png"))
     save(back_icon(), name("backIcon.png"))
+    for kind in ("remote", "pad", "nunchuk", "button", "ring", "dpad"):
+        save(bg_object(kind), name("bg_" + kind + ".png"))
 
 
 if __name__ == "__main__":
