@@ -98,12 +98,18 @@ private:
 
     struct BgObject {
         int kind;
-        float x, y, vx, vy, angle, spin, scale, alpha;
+        float x, y, vx, vy, angle, phase, rock, scale, radius, alpha;
     };
-    static constexpr int BG_OBJECTS = 14;
+    static constexpr int BG_KINDS   = 20;
+    static constexpr int BG_OBJECTS = 24;
     BgObject bgObjects[BG_OBJECTS]{};
-    GuiImageData *bgObjectData[6]{};
-    GuiImage *bgObjectImage[6]{};
+    GuiImageData *bgObjectData[BG_KINDS]{};
+    GuiImage *bgObjectImage[BG_KINDS]{};
+    uint32_t bgSeed = 0x1234567u;
+
+    float bgRandom(float lo, float hi);
+
+    void placeFree(int index, bool fromLeft = false);
 
     static uint32_t folderColor(uint64_t folder);
 

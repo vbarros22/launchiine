@@ -195,29 +195,27 @@ void GuiIconGrid::loadDecorations() {
     load("folderBarMid.png", barMidData, barMid);
     load("folderBarRight.png", barRightData, barRight);
 
-    //! the white controller pieces floating in the background, like in the Wii U Menu: they
-    //! drift slowly across the screen and turn; near ones are bigger, faster and fainter
-    const char *kinds[6] = {"bg_remote.png", "bg_pad.png", "bg_nunchuk.png", "bg_button.png", "bg_ring.png", "bg_dpad.png"};
-    for (int i = 0; i < 6; i++) {
+    //! the white pieces floating in the background, like in the Wii U Menu (the menu's button
+    //! and icon symbols as thick white plates): they drift slowly and rock a little; near ones
+    //! are bigger, faster and fainter. They never pass through each other.
+    const char *kinds[BG_KINDS] = {"bg_coinA.png", "bg_coinB.png", "bg_coinX.png", "bg_coin2.png", "bg_pillL.png", "bg_pillR.png", "bg_home.png",
+                                   "bg_gamepad.png", "bg_remote.png", "bg_dpad.png", "bg_globe.png", "bg_bubble.png", "bg_bubbleLines.png", "bg_wrench.png",
+                                   "bg_hand.png", "bg_back.png", "bg_diamondX.png", "bg_bag.png", "bg_screen.png", "bg_at.png"};
+    for (int i = 0; i < BG_KINDS; i++) {
         load(kinds[i], bgObjectData[i], bgObjectImage[i]);
     }
-    uint32_t seed = 0x1234567u;
-    auto random   = [&seed](float lo, float hi) {
-        seed = seed * 1664525u + 1013904223u;
-        return lo + (hi - lo) * ((seed >> 8) & 0xFFFF) / 65535.0f;
-    };
     for (int i = 0; i < BG_OBJECTS; i++) {
         BgObject &o = bgObjects[i];
-        o.kind      = i % 6;
-        float depth = random(0.0f, 1.0f); // 0 far, 1 near
-        o.scale     = (0.45f + depth * 1.1f) * TEXTURE_TO_LAYOUT;
-        o.alpha     = 0.95f - depth * 0.45f;
-        o.x         = random(-700.0f, 700.0f);
-        o.y         = random(-400.0f, 400.0f);
-        o.vx        = random(0.10f, 0.25f) * (0.5f + depth);
-        o.vy        = random(-0.08f, 0.12f) * (0.5f + depth);
-        o.angle     = random(0.0f, 360.0f);
-        o.spin      = random(-0.12f, 0.12f);
+        o.kind      = i % BG_KINDS;
+        float depth = bgRandom(0.0f, 1.0f); // 0 far, 1 near
+        o.scale     = (0.55f + depth * 0.75f) * TEXTURE_TO_LAYOUT;
+        o.radius    = 46.0f * o.scale / TEXTURE_TO_LAYOUT;
+        o.alpha     = 0.95f - depth * 0.35f;
+        o.vx        = bgRandom(0.10f, 0.22f) * (0.6f + depth);
+        o.vy        = bgRandom(-0.10f, 0.10f) * (0.6f + depth);
+        o.phase     = bgRandom(0.0f, 6.283f);
+        o.rock      = bgRandom(0.004f, 0.010f);
+        placeFree(i);
     }
     bubbleText.setParent(this);
     folderBarText.setParent(this);
@@ -261,7 +259,7 @@ GuiIconGrid::~GuiIconGrid() {
     }
     delete backgroundImage;
     Resources::RemoveImageData(backgroundData);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < BG_KINDS; i++) {
         delete bgObjectImage[i];
         Resources::RemoveImageData(bgObjectData[i]);
     }
@@ -1019,18 +1017,49 @@ void GuiIconGrid::process() {
         resortPositions();
     }
 
-    //! the background pieces drift (leaving one side, they come back on the other)
-    for (auto &o : bgObjects) {
+    //! the background pieces drift (leaving the right side, they come back on the left)
+    for (int i = 0; i < BG_OBJECTS; i++) {
+        BgObject &o = bgObjects[i];
         o.x += o.vx;
         o.y += o.vy;
-        o.angle += o.spin;
-        if (o.x > 760.0f) {
-            o.x = -760.0f;
+        o.phase += o.rock;
+        o.angle = sinf(o.phase) * 14.0f;
+        if (o.x > 700.0f || o.y > 440.0f || o.y < -440.0f) {
+            placeFree(i, true);
         }
-        if (o.y > 480.0f) {
-            o.y = -480.0f;
-        } else if (o.y < -480.0f) {
-            o.y = 480.0f;
+    }
+    //! two pieces that touch bounce off each other: they never pass through one another
+    for (int i = 0; i < BG_OBJECTS; i++) {
+        for (int j = i + 1; j < BG_OBJECTS; j++) {
+            BgObject &a = bgObjects[i], &b = bgObjects[j];
+            float dx = b.x - a.x, dy = b.y - a.y;
+            float minDist = a.radius + b.radius;
+            float dist2   = dx * dx + dy * dy;
+            if (dist2 >= minDist * minDist || dist2 < 0.0001f) {
+                continue;
+            }
+            float dist = sqrtf(dist2);
+            float nx = dx / dist, ny = dy / dist;
+            //! apart, then their speeds along the contact swapped (an even bounce)
+            float push = (minDist - dist) * 0.5f;
+            a.x -= nx * push;
+            a.y -= ny * push;
+            b.x += nx * push;
+            b.y += ny * push;
+            float va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+            if (va - vb > 0.0f) {
+                a.vx += (vb - va) * nx;
+                a.vy += (vb - va) * ny;
+                b.vx += (va - vb) * nx;
+                b.vy += (va - vb) * ny;
+            }
+            //! always keep drifting to the right, like the menu's pieces
+            if (a.vx < 0.05f) {
+                a.vx = 0.05f;
+            }
+            if (b.vx < 0.05f) {
+                b.vx = 0.05f;
+            }
         }
     }
 
@@ -1211,6 +1240,34 @@ void GuiIconGrid::attachSmall(GuiImage *image, const char *name) {
     if (data != nullptr) {
         smallImages.push_back(data);
         image->setImageDataSmall(data);
+    }
+}
+
+float GuiIconGrid::bgRandom(float lo, float hi) {
+    bgSeed = bgSeed * 1664525u + 1013904223u;
+    return lo + (hi - lo) * ((bgSeed >> 8) & 0xFFFF) / 65535.0f;
+}
+
+//! a place for a background piece where it touches no other one (re-entering: at the left)
+void GuiIconGrid::placeFree(int index, bool fromLeft) {
+    BgObject &o = bgObjects[index];
+    for (int attempt = 0; attempt < 40; attempt++) {
+        o.x       = fromLeft ? bgRandom(-760.0f, -690.0f) : bgRandom(-680.0f, 680.0f);
+        o.y       = bgRandom(-400.0f, 400.0f);
+        bool free = true;
+        for (int j = 0; j < BG_OBJECTS && free; j++) {
+            if (j == index || bgObjects[j].radius <= 0.0f) {
+                continue;
+            }
+            float dx = bgObjects[j].x - o.x, dy = bgObjects[j].y - o.y, r = bgObjects[j].radius + o.radius;
+            free = dx * dx + dy * dy >= r * r;
+        }
+        if (free) {
+            break;
+        }
+    }
+    if (o.vx < 0.05f) {
+        o.vx = 0.05f;
     }
 }
 

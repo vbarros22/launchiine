@@ -322,64 +322,130 @@ def background():
 
 
 # --------------------------------------------------------------------------------------
-def bg_object(kind):
-    """A white controller piece floating in the background (own drawings): soft, with grey
-    ambient occlusion along its edges and in its hollows, slightly out of focus."""
-    W = H = px(160)
-    S = SS
-    m = Image.new("L", (W * S, H * S), 0)
-    holes = Image.new("L", m.size, 0)
-    d, dh = ImageDraw.Draw(m), ImageDraw.Draw(holes)
-    c = W * S / 2
+BG_KINDS = ["coinA", "coinB", "coinX", "coin2", "pillL", "pillR", "home", "gamepad", "remote",
+            "dpad", "globe", "bubble", "bubbleLines", "wrench", "hand", "back", "diamondX", "bag",
+            "screen", "at"]
+BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-    def rr(draw, cx, cy, w, h, r, fill=255):
-        draw.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), radius=r, fill=fill)
 
-    u = W * S / 160.0  # one layout unit of the 160 px canvas (at K)
-    if kind == "remote":
-        rr(d, c, c, 34 * u, 140 * u, 17 * u)
-        rr(dh, c, c - 45 * u, 16 * u, 16 * u, 4 * u)     # d-pad
-        dh.ellipse((c - 7 * u, c - 18 * u, c + 7 * u, c - 4 * u), fill=255)   # A
-        for k in range(2):
-            dh.ellipse((c - 5 * u, c + (28 + k * 16) * u, c + 5 * u, c + (38 + k * 16) * u), fill=255)
-    elif kind == "pad":
-        rr(d, c, c, 150 * u, 86 * u, 30 * u)
-        rr(dh, c, c, 78 * u, 52 * u, 6 * u)               # screen
-        dh.ellipse((c - 66 * u, c - 30 * u, c - 48 * u, c - 12 * u), fill=255)
-        dh.ellipse((c + 48 * u, c - 30 * u, c + 66 * u, c - 12 * u), fill=255)
-    elif kind == "nunchuk":
-        d.ellipse((c - 34 * u, c - 60 * u, c + 34 * u, c + 10 * u), fill=255)
-        rr(d, c, c + 30 * u, 36 * u, 70 * u, 18 * u)
-        dh.ellipse((c - 12 * u, c - 38 * u, c + 12 * u, c - 14 * u), fill=255)
-    elif kind == "button":
-        rr(d, c, c, 120 * u, 44 * u, 22 * u)
-        rr(dh, c, c, 104 * u, 28 * u, 14 * u)
-        rr(d, c, c, 80 * u, 14 * u, 7 * u)
-    elif kind == "ring":
-        d.ellipse((c - 62 * u, c - 62 * u, c + 62 * u, c + 62 * u), fill=255)
-        dh.ellipse((c - 40 * u, c - 40 * u, c + 40 * u, c + 40 * u), fill=255)
+def bg_shape(kind, n):
+    """Top face of a background piece: an L mask of n x n (own drawings of the menu's
+    button and icon symbols)."""
+    from PIL import ImageFont
+    m = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(m)
+    c = n / 2
+    u = n / 100.0
+
+    def letter(ch, size, fill=0, dy=0):
+        f = ImageFont.truetype(BOLD, int(size * u))
+        d.text((c, c + dy * u), ch, font=f, fill=fill, anchor="mm")
+
+    if kind.startswith("coin"):
+        d.ellipse((c - 44 * u, c - 44 * u, c + 44 * u, c + 44 * u), fill=255)
+        d.ellipse((c - 34 * u, c - 34 * u, c + 34 * u, c + 34 * u), fill=0)
+        d.ellipse((c - 28 * u, c - 28 * u, c + 28 * u, c + 28 * u), fill=255)
+        letter(kind[4:], 46)
+    elif kind.startswith("pill"):
+        d.rounded_rectangle((c - 46 * u, c - 26 * u, c + 46 * u, c + 26 * u), radius=26 * u, fill=255)
+        d.rounded_rectangle((c - 36 * u, c - 17 * u, c + 36 * u, c + 17 * u), radius=17 * u, fill=0)
+        f = ImageFont.truetype(BOLD, int(30 * u))
+        d.text((c, c), kind[4:], font=f, fill=255, anchor="mm")
+    elif kind == "home":
+        d.polygon([(c, c - 40 * u), (c + 42 * u, c), (c + 30 * u, c), (c + 30 * u, c + 36 * u), (c - 30 * u, c + 36 * u), (c - 30 * u, c), (c - 42 * u, c)], fill=255)
+        d.rectangle((c - 9 * u, c + 8 * u, c + 9 * u, c + 36 * u), fill=0)
+    elif kind == "gamepad":
+        d.rounded_rectangle((c - 48 * u, c - 28 * u, c + 48 * u, c + 28 * u), radius=20 * u, fill=255)
+        d.rounded_rectangle((c - 24 * u, c - 17 * u, c + 24 * u, c + 17 * u), radius=3 * u, fill=0)
+        for x in (-38, 38):
+            d.ellipse((c + (x - 5) * u, c - 14 * u, c + (x + 5) * u, c - 4 * u), fill=0)
+    elif kind == "remote":
+        d.rounded_rectangle((c - 12 * u, c - 48 * u, c + 12 * u, c + 48 * u), radius=10 * u, fill=255)
+        d.rectangle((c - 5 * u, c - 38 * u, c + 5 * u, c - 28 * u), fill=0)
+        for y in (-12, 10, 22, 34):
+            d.ellipse((c - 3 * u, c + (y - 3) * u, c + 3 * u, c + (y + 3) * u), fill=0)
     elif kind == "dpad":
-        rr(d, c, c, 110 * u, 36 * u, 8 * u)
-        rr(d, c, c, 36 * u, 110 * u, 8 * u)
-        dh.ellipse((c - 10 * u, c - 10 * u, c + 10 * u, c + 10 * u), fill=255)
-    shape = ImageChops.subtract(m, holes.filter(ImageFilter.GaussianBlur(1 * S)).point(lambda v: v // 2))
-    inner = ImageChops.subtract(m, holes)
-    img = Image.new("RGBA", m.size, (0, 0, 0, 0))
-    # body: white, a touch cooler at the bottom
-    img = paste_masked(img, vgrad(W, H, (252, 253, 253, 235), (230, 236, 238, 225)), shape)
-    # ambient occlusion: grey where the body meets its edges and its hollows
-    edge = ImageChops.subtract(shape, inner.filter(ImageFilter.MinFilter(int(px(5)) * 2 * S // 2 * 2 + 1)))
-    edge = edge.filter(ImageFilter.GaussianBlur(px(4) * S))
-    ao = Image.new("RGBA", m.size, (150, 160, 165, 0))
-    ao.putalpha(ImageChops.multiply(edge, shape).point(lambda v: v * 150 // 255))
-    img = Image.alpha_composite(img, ao)
-    # a light from the top left
-    hi = Image.new("L", m.size, 0)
-    ImageDraw.Draw(hi).ellipse((0, 0, W * S * 0.7, H * S * 0.55), fill=120)
-    hi = ImageChops.multiply(hi.filter(ImageFilter.GaussianBlur(px(18) * S)), inner)
-    img = paste_masked(img, Image.new("RGBA", m.size, (255, 255, 255, 255)), hi)
-    img = img.filter(ImageFilter.GaussianBlur(px(2.5) * S))  # out of focus
-    return down(img, W, H)
+        d.rounded_rectangle((c - 44 * u, c - 15 * u, c + 44 * u, c + 15 * u), radius=5 * u, fill=255)
+        d.rounded_rectangle((c - 15 * u, c - 44 * u, c + 15 * u, c + 44 * u), radius=5 * u, fill=255)
+        d.rounded_rectangle((c - 36 * u, c - 7 * u, c + 36 * u, c + 7 * u), radius=2 * u, fill=0)
+        d.rounded_rectangle((c - 7 * u, c - 36 * u, c + 7 * u, c + 36 * u), radius=2 * u, fill=0)
+        d.rectangle((c - 5 * u, c - 5 * u, c + 5 * u, c + 5 * u), fill=255)
+    elif kind == "globe":
+        d.ellipse((c - 44 * u, c - 44 * u, c + 44 * u, c + 44 * u), fill=255)
+        d.ellipse((c - 36 * u, c - 36 * u, c + 36 * u, c + 36 * u), fill=0)
+        d.polygon([(c - 28 * u, c - 18 * u), (c - 4 * u, c - 30 * u), (c + 6 * u, c - 12 * u), (c - 10 * u, c + 4 * u), (c - 26 * u, c)], fill=255)
+        d.polygon([(c + 8 * u, c + 2 * u), (c + 30 * u, c - 6 * u), (c + 26 * u, c + 22 * u), (c + 6 * u, c + 30 * u)], fill=255)
+    elif kind == "bubble":
+        d.ellipse((c - 44 * u, c - 32 * u, c + 44 * u, c + 28 * u), fill=255)
+        d.polygon([(c - 10 * u, c + 20 * u), (c + 8 * u, c + 20 * u), (c - 14 * u, c + 40 * u)], fill=255)
+    elif kind == "bubbleLines":
+        d.rounded_rectangle((c - 44 * u, c - 32 * u, c + 44 * u, c + 26 * u), radius=12 * u, fill=255)
+        d.polygon([(c - 8 * u, c + 20 * u), (c + 10 * u, c + 20 * u), (c, c + 40 * u)], fill=255)
+        d.rounded_rectangle((c - 34 * u, c - 22 * u, c + 34 * u, c + 16 * u), radius=5 * u, fill=0)
+        for y in (-13, -3, 7):
+            d.rectangle((c - 26 * u, c + (y - 2.5) * u, c + 26 * u, c + (y + 2.5) * u), fill=255)
+    elif kind == "wrench":
+        d.line((c - 38 * u, c + 20 * u, c + 14 * u, c - 6 * u), fill=255, width=int(18 * u))
+        d.ellipse((c + 2 * u, c - 36 * u, c + 46 * u, c + 8 * u), fill=255)
+        d.polygon([(c + 20 * u, c - 14 * u), (c + 50 * u, c - 40 * u), (c + 50 * u, c - 6 * u)], fill=0)
+        d.ellipse((c - 44 * u, c + 14 * u, c - 32 * u, c + 26 * u), fill=0)
+    elif kind == "hand":
+        d.rounded_rectangle((c - 26 * u, c - 4 * u, c + 30 * u, c + 42 * u), radius=12 * u, fill=255)
+        d.rounded_rectangle((c - 26 * u, c - 46 * u, c - 8 * u, c + 10 * u), radius=9 * u, fill=255)
+        for x in (-4, 10, 24):
+            d.line((c + x * u, c + 2 * u, c + x * u, c + 18 * u), fill=0, width=int(3 * u))
+    elif kind == "back":
+        d.arc((c - 30 * u, c - 30 * u, c + 40 * u, c + 40 * u), start=-100, end=110, fill=255, width=int(16 * u))
+        d.polygon([(c - 46 * u, c - 22 * u), (c - 6 * u, c - 46 * u), (c - 6 * u, c + 2 * u)], fill=255)
+        d.line((c - 12 * u, c + 32 * u, c + 8 * u, c + 36 * u), fill=255, width=int(16 * u))
+    elif kind == "diamondX":
+        d.polygon([(c, c - 46 * u), (c + 46 * u, c), (c, c + 46 * u), (c - 46 * u, c)], fill=255)
+        letter("X", 44)
+    elif kind == "bag":
+        d.polygon([(c - 34 * u, c - 16 * u), (c + 34 * u, c - 16 * u), (c + 40 * u, c + 42 * u), (c - 40 * u, c + 42 * u)], fill=255)
+        d.arc((c - 18 * u, c - 44 * u, c + 18 * u, c - 4 * u), start=180, end=360, fill=255, width=int(8 * u))
+    elif kind == "screen":
+        d.rounded_rectangle((c - 42 * u, c - 32 * u, c + 42 * u, c + 22 * u), radius=6 * u, fill=255)
+        d.rectangle((c - 32 * u, c - 23 * u, c + 32 * u, c + 13 * u), fill=0)
+        d.rectangle((c - 6 * u, c + 22 * u, c + 6 * u, c + 34 * u), fill=255)
+        d.rounded_rectangle((c - 22 * u, c + 32 * u, c + 22 * u, c + 40 * u), radius=3 * u, fill=255)
+    elif kind == "at":
+        d.ellipse((c - 44 * u, c - 44 * u, c + 44 * u, c + 44 * u), fill=255)
+        letter("@", 60)
+    return m
+
+
+def bg_object(kind, tilt=0.62, yaw=0.0):
+    """A white piece from the menu's background: the symbol as a thick white plate seen from
+    above at an angle (its side a light grey), soft shading, slightly out of focus."""
+    N = px(120)
+    S = SS
+    big = N * S
+    top = bg_shape(kind, int(big * 0.78))
+    top = top.rotate(yaw, resample=Image.BICUBIC, expand=False)
+    # seen at an angle: the face is shorter, and the plate's thickness shows below it
+    face = top.resize((top.width, max(1, int(top.height * tilt))), Image.LANCZOS)
+    canvas_l = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    ox = (big - face.width) // 2
+    oy = (big - face.height) // 2 - int(big * 0.03)
+    thick = int(big * 0.07)
+    side = Image.new("RGBA", face.size, (196, 204, 207, 255))
+    for k in range(thick, 0, -1):
+        shade = 196 - int(18 * k / thick)
+        side = Image.new("RGBA", face.size, (shade, shade + 6, shade + 9, 255))
+        side.putalpha(face)
+        canvas_l.alpha_composite(side, (ox, oy + k))
+    # the face: white, a little grey towards the far edge and where it meets its hollows
+    facergb = vgrad(N, N, (236, 240, 242, 255), (255, 255, 255, 255)).crop((0, 0, face.width, face.height))
+    ao = ImageChops.subtract(face, face.filter(ImageFilter.MinFilter(int(big * 0.012) * 2 + 1)))
+    ao = ao.filter(ImageFilter.GaussianBlur(big * 0.01))
+    shade = Image.new("RGBA", face.size, (175, 185, 190, 0))
+    shade.putalpha(ImageChops.multiply(ao, face).point(lambda v: v * 120 // 255))
+    facergb.putalpha(face)
+    facergb = Image.alpha_composite(facergb, shade)
+    canvas_l.alpha_composite(facergb, (ox, oy))
+    canvas_l = canvas_l.filter(ImageFilter.GaussianBlur(px(1.2) * S))  # out of focus
+    return down(canvas_l, N, N)
 
 
 def folder_square():
@@ -417,8 +483,10 @@ def generate(suffix=""):
     save(r, name("folderBarRight.png"))
     save(corner_button(False), name("cornerButton.png"))
     save(back_icon(), name("backIcon.png"))
-    for kind in ("remote", "pad", "nunchuk", "button", "ring", "dpad"):
-        save(bg_object(kind), name("bg_" + kind + ".png"))
+    import random
+    rnd = random.Random(7)
+    for kind in BG_KINDS:
+        save(bg_object(kind, tilt=rnd.uniform(0.5, 0.8), yaw=rnd.uniform(-35, 35)), name("bg_" + kind + ".png"))
 
 
 if __name__ == "__main__":
