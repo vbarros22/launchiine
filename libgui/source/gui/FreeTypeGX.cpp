@@ -57,6 +57,10 @@ FreeTypeGX::~FreeTypeGX() {
     unloadFont();
 
     faceMutex.lock();
+    if (ftStroker) {
+        FT_Stroker_Done(ftStroker);
+        ftStroker = NULL;
+    }
     FT_Done_Face(ftFace);
     faceMutex.unlock();
     FT_Done_FreeType(ftLibrary);
@@ -164,6 +168,15 @@ void FreeTypeGX::unloadFont() {
     }
 
     fontData.clear();
+    for (auto &size : outlineData) {
+        for (auto &glyph : size.second) {
+            if (glyph.second.texture) {
+                free(glyph.second.texture->surface.image);
+                delete glyph.second.texture;
+            }
+        }
+    }
+    outlineData.clear();
     fontDataMutex.unlock();
 }
 
@@ -253,6 +266,100 @@ ftgxCharData *FreeTypeGX::cacheGlyphData(wchar_t charCode, int16_t pixelSize) {
     faceMutex.unlock();
     fontDataMutex.unlock();
     return NULL;
+}
+
+//! launchiine: the glyph with a round stroke around it, filled (for outlined text)
+ftgxCharData *FreeTypeGX::cacheOutlineGlyph(wchar_t charCode, int16_t pixelSize, int16_t radius64) {
+    int32_t key = ((int32_t) pixelSize << 16) | (uint16_t) radius64;
+    fontDataMutex.lock();
+    auto &glyphs = outlineData[key];
+    auto found   = glyphs.find(charCode);
+    if (found != glyphs.end()) {
+        fontDataMutex.unlock();
+        return found->second.texture ? &found->second : NULL;
+    }
+    ftgxCharData &charData = glyphs[charCode];
+    charData.texture       = NULL;
+
+    faceMutex.lock();
+    if (ftStroker == NULL) {
+        FT_Stroker_New(ftLibrary, &ftStroker);
+    }
+    FT_Set_Pixel_Sizes(ftFace, 0, pixelSize);
+    FT_UInt gIndex = FT_Get_Char_Index(ftFace, (FT_ULong) charCode);
+    FT_Glyph glyph = NULL;
+    if (ftStroker && gIndex != 0 && FT_Load_Glyph(ftFace, gIndex, FT_LOAD_DEFAULT) == 0 && FT_Get_Glyph(ftFace->glyph, &glyph) == 0) {
+        FT_Stroker_Set(ftStroker, radius64, FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
+        if (FT_Glyph_StrokeBorder(&glyph, ftStroker, 0, 1) == 0 && FT_Glyph_To_Bitmap(&glyph, FT_RENDER_MODE_NORMAL, NULL, 1) == 0) {
+            FT_BitmapGlyph bitmapGlyph = (FT_BitmapGlyph) glyph;
+            FT_Bitmap *bitmap          = &bitmapGlyph->bitmap;
+            uint16_t textureWidth      = ALIGN4(bitmap->width);
+            uint16_t textureHeight     = ALIGN4(bitmap->rows);
+            if (textureWidth == 0) {
+                textureWidth = 4;
+            }
+            if (textureHeight == 0) {
+                textureHeight = 4;
+            }
+            charData.renderOffsetX = (int16_t) bitmapGlyph->left;
+            charData.renderOffsetY = (int16_t) bitmapGlyph->top;
+            charData.glyphIndex    = (uint32_t) gIndex;
+            charData.texture       = new GX2Texture;
+            GX2InitTexture(charData.texture, textureWidth, textureHeight, 1, 0, GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8, GX2_SURFACE_DIM_TEXTURE_2D, GX2_TILE_MODE_LINEAR_ALIGNED);
+            if (!loadGlyphData(bitmap, &charData)) {
+                delete charData.texture;
+                charData.texture = NULL;
+            }
+        }
+    }
+    if (glyph) {
+        FT_Done_Glyph(glyph);
+    }
+    faceMutex.unlock();
+    ftgxCharData *result = charData.texture ? &charData : NULL;
+    fontDataMutex.unlock();
+    return result;
+}
+
+//! launchiine: like drawText (same positions and advances), with the outlined glyphs
+uint16_t FreeTypeGX::drawTextOutline(CVideo *video, int16_t x, int16_t y, int16_t z, const wchar_t *text, int16_t pixelSize, const glm::vec4 &color, uint16_t textStyle, uint16_t textWidth,
+                                     int16_t radius64, const float &superSamplingScale) {
+    if (!text) {
+        return 0;
+    }
+    uint16_t fullTextWidth = (textWidth > 0) ? textWidth : getWidth(text, pixelSize);
+    uint16_t x_pos = x, printed = 0;
+    uint16_t x_offset = 0, y_offset = 0;
+    FT_Vector pairDelta;
+    if (textStyle & FTGX_JUSTIFY_MASK) {
+        x_offset = getStyleOffsetWidth(fullTextWidth, textStyle);
+    }
+    if (textStyle & FTGX_ALIGN_MASK) {
+        y_offset = getStyleOffsetHeight(textStyle, pixelSize);
+    }
+    static const glm::vec4 noBlurColor(0.0f);
+    for (int32_t i = 0; text[i]; i++) {
+        ftgxCharData *glyphData = cacheGlyphData(text[i], pixelSize);
+        if (glyphData == NULL) {
+            continue;
+        }
+        if (ftKerningEnabled && i > 0) {
+            fontDataMutex.lock();
+            faceMutex.lock();
+            FT_Set_Pixel_Sizes(ftFace, 0, pixelSize);
+            FT_Get_Kerning(ftFace, fontData[pixelSize].ftgxCharMap[text[i - 1]].glyphIndex, glyphData->glyphIndex, FT_KERNING_DEFAULT, &pairDelta);
+            faceMutex.unlock();
+            fontDataMutex.unlock();
+            x_pos += (pairDelta.x >> 6);
+        }
+        ftgxCharData *outline = cacheOutlineGlyph(text[i], pixelSize, radius64);
+        if (outline != NULL) {
+            copyTextureToFramebuffer(video, outline->texture, x_pos + outline->renderOffsetX + x_offset, y + outline->renderOffsetY - y_offset, z, color, 0.0f, 0.0f, noBlurColor, superSamplingScale);
+            ++printed;
+        }
+        x_pos += glyphData->glyphAdvanceX;
+    }
+    return printed;
 }
 
 /**
@@ -407,6 +514,7 @@ uint16_t FreeTypeGX::drawText(CVideo *video, int16_t x, int16_t y, int16_t z, co
             if (ftKerningEnabled && i > 0) {
                 fontDataMutex.lock();
                 faceMutex.lock();
+                FT_Set_Pixel_Sizes(ftFace, 0, pixelSize); // launchiine: kerning at this size
                 FT_Get_Kerning(ftFace, fontData[pixelSize].ftgxCharMap[text[i - 1]].glyphIndex, glyphData->glyphIndex, FT_KERNING_DEFAULT, &pairDelta);
                 faceMutex.unlock();
                 fontDataMutex.unlock();

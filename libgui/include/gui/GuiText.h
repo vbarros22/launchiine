@@ -194,6 +194,17 @@ protected:
     std::vector<wchar_t *> textDyn;
     std::vector<uint16_t> textDynWidth;
     int32_t lastRenderingSize = 0;
+    float outlineSize         = 0.0f; //!< launchiine: outline around the letters (layout pixels)
+    glm::vec4 outlineColor    = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+public:
+    //! launchiine: an outline of that size (layout pixels) and color around the letters
+    void setOutline(float size, const glm::vec4 &color) {
+        outlineSize  = size;
+        outlineColor = color;
+    }
+
+protected:
     int32_t wrapMode; //!< Wrapping toggle
     int32_t textScrollPos; //!< Current starting index of text string for scrolling
     int32_t textScrollInitialDelay; //!< Delay to wait before starting to scroll

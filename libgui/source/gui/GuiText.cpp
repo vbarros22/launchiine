@@ -714,6 +714,12 @@ void GuiText::draw(CVideo *pVideo) {
         }
     }
     auto newTextWidth = font->getWidth(text, internalRenderingSize);
+    if (outlineSize > 0.0f) {
+        glm::vec4 outline = outlineColor;
+        outline[3] *= getAlpha();
+        int16_t radius64 = (int16_t) (outlineSize * internalRenderingScale * 64.0f + 0.5f);
+        font->drawTextOutline(pVideo, x_pos, y_pos, getDepth(), text, internalRenderingSize, outline, alignment, newTextWidth, radius64, internalRenderingScale);
+    }
     font->drawText(pVideo, x_pos, y_pos, getDepth(), text, internalRenderingSize, color, alignment, newTextWidth, defaultBlur, blurGlowIntensity, blurGlowColor, internalRenderingScale);
     textMutex.unlock();
 }

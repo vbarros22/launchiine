@@ -26,6 +26,8 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_BITMAP_H
+#include FT_GLYPH_H
+#include FT_STROKER_H
 
 #include <malloc.h>
 #include <string.h>
@@ -127,6 +129,11 @@ private:
     } ftGX2Data;
 
     std::map<int16_t, ftGX2Data> fontData; /**< Map which holds the glyph data structures for the corresponding characters in one size. */
+    //! launchiine: outlined glyphs, by (pixel size << 16 | outline radius in 1/64 px)
+    std::map<int32_t, std::map<wchar_t, ftgxCharData>> outlineData;
+    FT_Stroker ftStroker = NULL;
+
+    ftgxCharData *cacheOutlineGlyph(wchar_t charCode, int16_t pixelSize, int16_t radius64);
 
     int16_t getStyleOffsetWidth(uint16_t width, uint16_t format);
 
@@ -151,6 +158,11 @@ public:
     uint16_t drawText(CVideo *pVideo, int16_t x, int16_t y, int16_t z, const wchar_t *text, int16_t pixelSize, const glm::vec4 &color,
                       uint16_t textStyling, uint16_t textWidth, const float &textBlur, const float &colorBlurIntensity, const glm::vec4 &blurColor, const float &superSamplingScale);
 
+
+    //! launchiine: the outline (a stroke around each glyph, radius in 1/64 px) drawn where
+    //! drawText with the same arguments draws the text; drawn before it, in another color
+    uint16_t drawTextOutline(CVideo *pVideo, int16_t x, int16_t y, int16_t z, const wchar_t *text, int16_t pixelSize, const glm::vec4 &color, uint16_t textStyling, uint16_t textWidth,
+                             int16_t radius64, const float &superSamplingScale);
 
     uint16_t getWidth(const wchar_t *text, int16_t pixelSize);
 

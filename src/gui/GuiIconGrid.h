@@ -153,7 +153,6 @@ private:
     GuiText gameTitle;
     GuiText bubbleText;
     GuiText startText;
-    GuiText startOutline;
     std::string startName = "Start";
     GuiText folderBarText;
     GuiText folderLabels[2];
