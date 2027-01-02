@@ -116,14 +116,16 @@ def start_band():
     the icon."""
     n = px(TILE_CANVAS)
     img = canvas(n, n)
-    x0 = (n - px(ICON)) / 2 - px(1)
-    box = (x0, px(129), n - x0, px(157))
-    m = rrect_mask(n, n, box, px(12))
+    # as wide as the inside of the frame and down to its bottom, so the band's edges fall
+    # on the frame (same cyan) and no seam shows next to the icon's edge
+    t0 = (n - px(TILE)) / 2 + px(3)
+    box = (t0, px(129), n - t0, n - t0)
+    m = rrect_mask(n, n, box, px(21))
     # square top corners: only the bottom is rounded, like the tile's inside
     top = Image.new("L", m.size, 0)
-    ImageDraw.Draw(top).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(14)) * SS), fill=255)
+    ImageDraw.Draw(top).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(22)) * SS), fill=255)
     m = ImageChops.lighter(m, top)
-    img = paste_masked(img, vgrad(n, n, (74, 212, 232, 215), (62, 196, 220, 225)), m)
+    img = paste_masked(img, vgrad(n, n, (72, 212, 232, 215), (66, 200, 222, 235)), m)
     return down(img, n, n)
 
 
