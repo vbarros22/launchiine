@@ -556,11 +556,14 @@ void FreeTypeGX::copyTextureToFramebuffer(CVideo *pVideo, GX2Texture *texture, i
     //! set text color
     Texture2DShader::instance()->setColorIntensity(color);
 
-    //! launchiine: unblurred text is drawn once (twice made the edges heavier)
+    //! launchiine: unblurred text is drawn once, exactly like GuiImage draws a texture: the
+    //! quad at the glyph's own size and blur (0, 0, 0). The blur passes use a quad twice as
+    //! big with the glyph in its middle (blur z = 1); a single pass in that mode drew the
+    //! glyphs twice too big, on top of each other.
     if (defaultBlur <= 0.0f) {
-        blurDirection[0] = 0.0f;
-        blurDirection[1] = 0.0f;
-        Texture2DShader::instance()->setBlurring(blurDirection);
+        glm::vec3 plainScale(0.5f * widthScale, 0.5f * heightScale, 1.0f);
+        Texture2DShader::instance()->setScale(plainScale);
+        Texture2DShader::instance()->setBlurring(glm::vec3(0.0f));
         Texture2DShader::instance()->draw();
         return;
     }
