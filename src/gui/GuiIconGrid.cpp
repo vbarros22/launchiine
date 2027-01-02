@@ -31,7 +31,7 @@
 GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByName)
     : GuiTitleBrowser(w, h, GameIndex),
       particleBgImage(w, h, 50, 60.0f, 90.0f, 0.6f, 1.0f), folderTint(w, h, (GX2Color){255, 255, 255, 255}), buttonClickSound(Resources::GetSound("button_click.mp3")),
-      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 34, glm::vec4(0.27f, 0.27f, 0.27f, 1.0f)), startText("Start", 24, glm::vec4(1.0f)),
+      gameTitle((char *) nullptr, 30, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)), bubbleText((char *) nullptr, 34, glm::vec4(0.27f, 0.27f, 0.27f, 1.0f)), startText("Start", 26, glm::vec4(1.0f)), startOutline("Start", 26, glm::vec4(0.03f, 0.25f, 0.31f, 1.0f)),
       folderBarText((char *) nullptr, 26, glm::vec4(0.32f, 0.31f, 0.31f, 1.0f)),
       touchTrigger(GuiTrigger::CHANNEL_1, GuiTrigger::VPAD_TOUCH),
       wpadTouchTrigger(GuiTrigger::CHANNEL_2 | GuiTrigger::CHANNEL_3 | GuiTrigger::CHANNEL_4 | GuiTrigger::CHANNEL_5, GuiTrigger::BUTTON_A),
@@ -147,8 +147,9 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     //! text is sharp on both screens: libgui/README.md
     bubbleText.setMaxWidth(BUBBLE_MAX_TEXT, GuiText::DOTTED);
     folderBarText.setMaxWidth(560, GuiText::DOTTED);
-    startText.setBlurGlowColor(3.0f, glm::vec4(0.0f, 0.35f, 0.45f, 0.8f));
+    //! white with a dark teal outline, like "Iniciar" in the Wii U Menu
     startText.setParent(this);
+    startOutline.setParent(this);
     //! white names with a dark drop shadow (a second, dark copy drawn first, a bit lower)
     for (int i = 0; i < 2; i++) {
         for (GuiText *label : {&folderLabels[i], &folderLabelShadows[i]}) {
@@ -1314,10 +1315,21 @@ void GuiIconGrid::drawBubble(CVideo *pVideo) {
         if (startName != bandTxt) {
             startName = bandTxt;
             startText.setText(bandTxt);
+            startOutline.setText(bandTxt);
+        }
+        float alpha = button->getAlpha() * (scale - 1.0f) / 0.24f;
+        float textY = y - 56.0f * scale;
+        startOutline.setScale(scale / 1.24f);
+        startOutline.setAlpha(alpha);
+        //! the outline: the dark text drawn around the white one (about 1.5 px)
+        static const float ring[8][2] = {{-1.5f, 0.0f}, {1.5f, 0.0f}, {0.0f, -1.5f}, {0.0f, 1.5f}, {-1.1f, -1.1f}, {1.1f, -1.1f}, {-1.1f, 1.1f}, {1.1f, 1.1f}};
+        for (auto &o : ring) {
+            startOutline.setPosition(x + o[0], textY + o[1]);
+            startOutline.draw(pVideo);
         }
         startText.setScale(scale / 1.24f);
-        startText.setAlpha(button->getAlpha() * (scale - 1.0f) / 0.24f);
-        startText.setPosition(x, y - 56.0f * scale);
+        startText.setAlpha(alpha);
+        startText.setPosition(x, textY);
         startText.draw(pVideo);
     }
 

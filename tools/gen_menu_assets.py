@@ -110,22 +110,20 @@ def tile(rim_top, rim_bottom, body_top, body_bottom, inner_alpha):
 
 # --------------------------------------------------------------------------------------
 def start_band():
-    """The cyan band at the bottom of the selected tile ("Start" / "Open" is written on it by
-    the menu). Same canvas as tile.png; drawn over the icon."""
+    """The band at the bottom of the selected tile ("Start" / "Open" is written on it by the
+    menu). Like the Wii U Menu: the cyan of the frame, slightly see-through so the bottom of
+    the icon shows a little, joined to the frame below. Same canvas as tile.png; drawn over
+    the icon."""
     n = px(TILE_CANVAS)
     img = canvas(n, n)
     x0 = (n - px(ICON)) / 2 - px(1)
-    box = (x0, px(130), n - x0, px(158))
-    m = rrect_mask(n, n, box, px(13))
+    box = (x0, px(129), n - x0, px(157))
+    m = rrect_mask(n, n, box, px(12))
     # square top corners: only the bottom is rounded, like the tile's inside
     top = Image.new("L", m.size, 0)
     ImageDraw.Draw(top).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(14)) * SS), fill=255)
     m = ImageChops.lighter(m, top)
-    img = paste_masked(img, vgrad(n, n, (120, 222, 242, 255), (10, 170, 212, 255)), m)
-    # a thin light line on top
-    line = Image.new("L", m.size, 0)
-    ImageDraw.Draw(line).rectangle((box[0] * SS, box[1] * SS, box[2] * SS, (box[1] + px(1.5)) * SS), fill=255)
-    img = paste_masked(img, Image.new("RGBA", m.size, (210, 246, 252, 255)), line)
+    img = paste_masked(img, vgrad(n, n, (74, 212, 232, 215), (62, 196, 220, 225)), m)
     return down(img, n, n)
 
 
@@ -374,7 +372,8 @@ def generate(suffix=""):
 
     pass
     save(tile((255, 255, 255, 235), (214, 220, 220, 225), (238, 242, 242, 200), (224, 230, 230, 200), 150), name("tile.png"))
-    save(tile((150, 230, 246, 255), (20, 172, 212, 255), (110, 212, 238, 245), (40, 184, 222, 245), 170), name("tileSelected.png"))
+    # the selected tile: the flat cyan frame of the Wii U Menu, a bit darker at the bottom edge
+    save(tile((96, 222, 240, 255), (44, 164, 192, 255), (72, 214, 233, 255), (66, 200, 222, 255), 170), name("tileSelected.png"))
     save(brackets(), name("selectionBrackets.png"))
     save(start_band(), name("tileBand.png"))
     a = arrow()
