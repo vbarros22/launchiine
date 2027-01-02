@@ -185,7 +185,8 @@ def arrow():
 
     m = Image.new("L", (w * S, h * S), 0)
     ImageDraw.Draw(m).polygon(shape(0), fill=255)
-    m = m.filter(ImageFilter.GaussianBlur(px(3) * S)).point(lambda v: 255 if v > 128 else v * 2)  # round the corners
+    # round the corners, then a hard edge: the supersampling gives it a clean 1 px smoothing
+    m = m.filter(ImageFilter.GaussianBlur(px(2.5) * S)).point(lambda v: 255 if v > 128 else 0)
     sh = m.filter(ImageFilter.GaussianBlur(px(4) * S))
     shl = Image.new("RGBA", m.size, (70, 80, 80, 0))
     shl.putalpha(ImageChops.offset(sh, px(2) * S, px(3) * S).point(lambda v: v * 90 // 255))

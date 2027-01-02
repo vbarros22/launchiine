@@ -100,7 +100,9 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
     arrowRightImage.setScale(TEXTURE_TO_LAYOUT);
     arrowLeftButton.setSize(arrowLeftImage.getWidth() * TEXTURE_TO_LAYOUT, arrowLeftImage.getHeight() * TEXTURE_TO_LAYOUT);
     arrowRightButton.setSize(arrowRightImage.getWidth() * TEXTURE_TO_LAYOUT, arrowRightImage.getHeight() * TEXTURE_TO_LAYOUT);
-    arrowLeftButton.setImage(&arrowLeftImage);
+    //! the arrows are drawn by draw() on top of everything, without depth: drawn by the
+    //! button, the icons of the next page (which write depth) showed through them
+    arrowLeftImage.setParent(&arrowLeftButton);
     arrowLeftButton.setEffectGrow();
     arrowLeftButton.setPosition(22, 4);
     arrowLeftButton.setAlignment(ALIGN_LEFT | ALIGN_MIDDLE);
@@ -112,7 +114,7 @@ GuiIconGrid::GuiIconGrid(int32_t w, int32_t h, uint64_t GameIndex, bool sortByNa
 
     append(&arrowLeftButton);
 
-    arrowRightButton.setImage(&arrowRightImage);
+    arrowRightImage.setParent(&arrowRightButton);
     arrowRightButton.setEffectGrow();
     arrowRightButton.setPosition(-22, 4);
     arrowRightButton.setAlignment(ALIGN_RIGHT | ALIGN_MIDDLE);
@@ -1197,6 +1199,11 @@ void GuiIconGrid::draw(CVideo *pVideo) {
     //! on top of the icons, without depth: they would be cut by the icons' depth
     GX2SetDepthOnlyControl(GX2_DISABLE, GX2_DISABLE, GX2_COMPARE_FUNC_ALWAYS);
     drawFolderLabels(pVideo);
+    for (GuiButton *arrow : {&arrowLeftButton, &arrowRightButton}) {
+        if (arrow->isVisible()) {
+            (arrow == &arrowLeftButton ? arrowLeftImage : arrowRightImage).draw(pVideo);
+        }
+    }
     drawPageDots(pVideo);
     drawFolderBar(pVideo);
     drawBubble(pVideo);
